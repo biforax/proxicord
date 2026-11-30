@@ -1,8 +1,18 @@
 "use strict";
 
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const koffi = require("koffi");
+const {
+  DEFAULT_EMBED_MODEL,
+  DEFAULT_EMBED_ENDPOINT,
+  ProxicordEmbedError,
+  Embedder,
+  configureEmbedding,
+  getEmbedder,
+  embed,
+} = require("./embed.js");
 
 const LIB_DIR = path.join(__dirname, "lib");
 
@@ -147,6 +157,16 @@ class BaseIndex {
     return results;
   }
 
+  searchBatch(queries, k = 10) {
+    return Array.from(queries, (q) => this.search(q, k));
+  }
+
+  async searchText(text, k = 10, embedder = null) {
+    const client = embedder || getEmbedder();
+    const vec = await client.embed(text);
+    return this.search(vec, k);
+  }
+
   close() {
     if (this._handle) {
       const closeFn = this._verified ? this._api.closeVerified : this._api.close;
@@ -182,14 +202,38 @@ function cliRun(args = []) {
   return api.cliRun(argv.length, argv);
 }
 
+function captureCli(args) {
+  const binPath = path.join(__dirname, "bin", "proxicord.js");
+  return execFileSync(process.execPath, [binPath, ...args], {
+    encoding: "utf8",
+  }).trim();
+}
+
+function version() {
+  return captureCli(["--version"]);
+}
+
+function stats() {
+  return JSON.parse(captureCli(["--stats", "--json"]));
+}
+
 module.exports = {
+  DEFAULT_EMBED_MODEL,
+  DEFAULT_EMBED_ENDPOINT,
   Index,
   VerifiedIndex,
+  Embedder,
   ProxicordError,
   ProxicordLoadError,
   ProxicordSearchError,
+  ProxicordEmbedError,
   open,
   openVerified,
+  configureEmbedding,
+  getEmbedder,
+  embed,
   cliRun,
+  version,
+  stats,
   resolveLibraryPath,
 };

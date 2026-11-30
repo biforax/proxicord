@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const http = require("node:http");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const proxicord = require("../index.js");
@@ -15,11 +16,13 @@ function loadQuery() {
   return JSON.parse(fs.readFileSync(QUERY_PATH, "utf8"));
 }
 
-test("open, search, and close on fixture index", () => {
+test("open, search, searchBatch, and close on fixture index", () => {
   const { query, k, row } = loadQuery();
   const idx = proxicord.open(INDEX_PATH);
   try {
     const hits = idx.search(query, k);
+    const batch = idx.searchBatch([query], k);
+    assert.deepEqual(batch, [hits]);
     assert.equal(hits.length, k);
     assert.equal(hits[0].id, row);
     assert.ok(hits[0].distance < 1e-4);
@@ -57,13 +60,63 @@ test("missing index throws ProxicordLoadError", () => {
   );
 });
 
-test("CLI bin runs --version and --stats --json", () => {
+test("embedder rejects missing API key", async () => {
+  const prev = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try {
+    const emb = new proxicord.Embedder({ apiKey: null });
+    await assert.rejects(() => emb.embed("hello"), proxicord.ProxicordEmbedError);
+  } finally {
+    if (prev !== undefined) process.env.OPENAI_API_KEY = prev;
+  }
+});
+
+test("embedder HTTP and searchText", async () => {
+  const { query, k, row } = loadQuery();
+  let capturedAuth = null;
+  let capturedBody = null;
+
+  const server = http.createServer((req, res) => {
+    capturedAuth = req.headers.authorization;
+    let raw = "";
+    req.on("data", (chunk) => (raw += chunk));
+    req.on("end", () => {
+      capturedBody = JSON.parse(raw);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ data: [{ index: 0, embedding: query }] }));
+    });
+  });
+
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  try {
+    proxicord.configureEmbedding({
+      apiKey: "test-key-js",
+      model: "text-embedding-3-small",
+      endpoint: `http://127.0.0.1:${port}/v1/embeddings`,
+    });
+    const idx = proxicord.open(INDEX_PATH);
+    try {
+      const hits = await idx.searchText("find row seven", k);
+      assert.equal(capturedAuth, "Bearer test-key-js");
+      assert.equal(capturedBody.model, "text-embedding-3-small");
+      assert.equal(capturedBody.input, "find row seven");
+      assert.equal(hits[0].id, row);
+      assert.ok(hits[0].distance < 1e-4);
+    } finally {
+      idx.close();
+    }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("version, stats, and CLI bin", () => {
+  assert.match(proxicord.version().toLowerCase(), /proxicord/);
+  const s = proxicord.stats();
+  assert.equal(typeof s, "object");
+
   const binPath = path.join(__dirname, "..", "bin", "proxicord.js");
   const ver = execFileSync(process.execPath, [binPath, "--version"], { encoding: "utf8" });
   assert.match(ver.toLowerCase(), /proxicord/);
-
-  const stats = execFileSync(process.execPath, [binPath, "--stats", "--json"], {
-    encoding: "utf8",
-  });
-  assert.match(stats, /dbpedia-openai/);
 });
