@@ -1,0 +1,37 @@
+{
+  "name": "proxicord",
+  "version": "0.2.0",
+  "description": "Proxicord 2.0: CPU-first semantic retrieval engine (IVF-PQ + dynamic precision quantization, verified loading, and CLI).",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "bin": {
+    "proxicord": "bin/proxicord.js"
+  },
+  "scripts": {
+    "test": "node --test test/proxicord.test.js"
+  },
+  "keywords": [
+    "vector-search",
+    "ann",
+    "nearest-neighbor",
+    "ivf-pq",
+    "simd",
+    "semantic-search"
+  ],
+  "license": "AGPL-3.0",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "bin/",
+    "lib/",
+    "include/",
+    "LICENSE",
+    "README.md"
+  ]
+}
