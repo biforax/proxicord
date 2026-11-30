@@ -1,6 +1,10 @@
-# Proxicord (Node.js / npm)
+# Proxicord (Node.js)
 
-Node.js bindings, embedding client, and embedded CLI for **Proxicord 2.0** — a CPU-first semantic retrieval engine (IVF-PQ + dynamic precision quantization, predictive routing, guarded multi-stage retrieval, and 12-check verified index loading).
+**CPU-first semantic retrieval engine — Node.js bindings, TypeScript types, OpenAI-compatible embedding client, and embedded CLI.**
+
+- **Repository:** https://github.com/biforax/proxicord
+- **Organization:** Biforax (`https://biforax.com`)
+- **License:** AGPL-3.0
 
 ## Installation
 
@@ -17,8 +21,8 @@ const proxicord = require("proxicord");
 
 const idx = proxicord.open("path/to/index.bin");
 try {
-  const hits = idx.search([0.1, 0.2, ...], 10);
-  const batch = idx.searchBatch([[0.1, 0.2, ...]], 10);
+  const hits = idx.search([0.1, 0.2, 0.3], 10);
+  const batch = idx.searchBatch([[0.1, 0.2, 0.3]], 10);
   console.log(hits); // [{ id, distance }, ...]
 } finally {
   idx.close();
@@ -33,19 +37,21 @@ const verified = proxicord.openVerified("path/to/index.bin");
 ```js
 const proxicord = require("proxicord");
 
-// OpenAI-compatible HTTP endpoint (or set OPENAI_API_KEY env var)
 proxicord.configureEmbedding({
   apiKey: "sk-...",
   model: "text-embedding-3-small",
   endpoint: "https://api.openai.com/v1/embeddings",
 });
 
-const vec = await proxicord.embed("semantic retrieval");
-const vecs = await proxicord.embed(["query one", "query two"]);
+const vec = await proxicord.embed("CPU-first semantic retrieval");
 
 const idx = proxicord.open("path/to/index.bin");
-const hits = await idx.searchText("semantic retrieval", 10);
-idx.close();
+try {
+  const hits = await idx.searchText("CPU-first semantic retrieval", 10);
+  console.log(hits);
+} finally {
+  idx.close();
+}
 ```
 
 ### CLI & Diagnostics
@@ -60,11 +66,8 @@ console.log(proxicord.version());
 console.log(proxicord.stats());
 ```
 
-> Note: The bundled C ABI shared libraries (`lib/`) are built with `--no-default-features` (engine + C ABI + embedded CLI without the 10-stage benchmark download pipeline).
+> Note: The bundled C ABI shared libraries (`lib/`) are built with `--no-default-features` (engine + C ABI + embedded CLI; for the full 10-stage `--benchmark` pipeline, install via `cargo install proxicord`).
 
-## Publish to npm
+## License
 
-```bash
-npm publish --dry-run
-npm publish
-```
+Copyright (C) 2026 **Biforax**. Licensed under **AGPL-3.0**. See `LICENSE` for full terms and commercial licensing details.
