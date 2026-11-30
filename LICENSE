@@ -1,7 +1,7 @@
 GNU AFFERO GENERAL PUBLIC LICENSE
 Version 3, 19 November 2007
 
-Copyright (C) 2026 Abhishek (abhis-byte)
+Copyright (C) 2026 Biforax.
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published
@@ -10,15 +10,44 @@ by the Free Software Foundation, either version 3 of the License, or
 
 This program is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
 GNU Affero General Public License for more details.
 
 You should have received a copy of the GNU Affero General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
+along with this program. If not, see <https://www.gnu.org/licenses/agpl-3.0.html>.
 
----
+--------------------------------------------------------------------------------
+NETWORK INTERACTION NOTICE (AGPL-3.0 SECTION 13)
+--------------------------------------------------------------------------------
+If you modify this program and run a modified version on a server or other
+system that users interact with remotely over a computer network, you must
+provide those users with the opportunity to receive the Corresponding Source
+of your modified version under the terms of the GNU Affero General Public
+License, Version 3.
 
-COMMERCIAL USE
-If you wish to use this software in a product or service that is not
-distributed under the terms of the AGPL, you may purchase a commercial
-license from the copyright holder.
+--------------------------------------------------------------------------------
+DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY (AGPL-3.0 SECTIONS 15-17)
+--------------------------------------------------------------------------------
+THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY APPLICABLE LAW.
+EXCEPT WHEN OTHERWISE STATED IN WRITING, BIFORAX AND/OR OTHER COPYRIGHT HOLDERS
+PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESSED OR
+IMPLIED, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE. THE ENTIRE RISK AS TO THE
+QUALITY AND PERFORMANCE OF THE PROGRAM IS WITH YOU.
+
+IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING WILL
+BIFORAX, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS THE PROGRAM AS PERMITTED
+ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY GENERAL, SPECIAL, INCIDENTAL,
+OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE USE OR INABILITY TO USE THE PROGRAM
+(INCLUDING BUT NOT LIMITED TO LOSS OF DATA OR DATA BEING RENDERED INACCURATE OR
+LOSSES SUSTAINED BY YOU OR THIRD PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE
+WITH ANY OTHER PROGRAMS), EVEN IF BIFORAX OR OTHER PARTY HAS BEEN ADVISED OF
+THE POSSIBILITY OF SUCH DAMAGES.
+
+--------------------------------------------------------------------------------
+COMMERCIAL LICENSING
+--------------------------------------------------------------------------------
+Organizations that wish to embed, distribute, or operate this software as part
+of a proprietary product or hosted service without the copyleft and source
+disclosure obligations of the GNU Affero General Public License v3.0 may
+obtain a separate commercial license directly from Biforax.
