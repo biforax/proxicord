@@ -24,57 +24,146 @@ pub fn dataset_model() -> &'static str {
     "text-embedding-3-small (1536-d, the dbpedia-openai corpus's embedding family)"
 }
 
+/// Configurable OpenAI-compatible HTTP embedding client.
+#[derive(Debug, Clone)]
+pub struct Embedder {
+    api_key: String,
+    model: String,
+    endpoint: String,
+    timeout: std::time::Duration,
+}
+
+impl Embedder {
+    /// Create an embedder with an explicit API key and default model/endpoint.
+    pub fn new(api_key: impl Into<String>) -> Result<Self, String> {
+        let key = api_key.into();
+        if key.trim().is_empty() {
+            return Err("embedding API key must not be empty".into());
+        }
+        Ok(Self {
+            api_key: key.trim().to_string(),
+            model: std::env::var("L2_EMBED_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string()),
+            endpoint: std::env::var("L2_EMBED_ENDPOINT")
+                .unwrap_or_else(|_| DEFAULT_ENDPOINT.to_string()),
+            timeout: std::time::Duration::from_secs(30),
+        })
+    }
+
+    /// Create an embedder from `OPENAI_API_KEY` (+ optional `L2_EMBED_MODEL` / `L2_EMBED_ENDPOINT`).
+    pub fn from_env() -> Result<Self, String> {
+        let key = std::env::var("OPENAI_API_KEY").map_err(|_| {
+            format!(
+                "--search text queries require OPENAI_API_KEY: the dbpedia-openai corpus \
+                 lives in the {} space and the query MUST be embedded by the same model \
+                 family or the distances are meaningless. Set OPENAI_API_KEY, or use \
+                 --search-vector with a pre-computed {}-d embedding (no network, no key).",
+                dataset_model(),
+                expected_dim(&L2Config::default())
+            )
+        })?;
+        if key.trim().is_empty() {
+            return Err("OPENAI_API_KEY is set but empty".into());
+        }
+        Self::new(key)
+    }
+
+    pub fn with_model(mut self, model: impl Into<String>) -> Self {
+        self.model = model.into();
+        self
+    }
+
+    pub fn with_endpoint(mut self, endpoint: impl Into<String>) -> Self {
+        self.endpoint = endpoint.into();
+        self
+    }
+
+    pub fn with_timeout(mut self, timeout: std::time::Duration) -> Self {
+        self.timeout = timeout;
+        self
+    }
+
+    /// Embed a single text string into a float vector.
+    pub fn embed(&self, text: &str) -> Result<Vec<f32>, String> {
+        if text.is_empty() {
+            return Err("text must not be empty".into());
+        }
+        let mut batch = self.embed_batch(&[text])?;
+        batch
+            .pop()
+            .ok_or_else(|| "embedding provider returned no vector".to_string())
+    }
+
+    /// Embed one or more texts in a single HTTP request.
+    pub fn embed_batch(&self, texts: &[&str]) -> Result<Vec<Vec<f32>>, String> {
+        if texts.is_empty() {
+            return Err("texts must not be empty".into());
+        }
+        let client = reqwest::blocking::Client::builder()
+            .timeout(self.timeout)
+            .build()
+            .map_err(|e| format!("http client: {e}"))?;
+        let input = if texts.len() == 1 {
+            serde_json::json!(texts[0])
+        } else {
+            serde_json::json!(texts)
+        };
+        let resp = client
+            .post(&self.endpoint)
+            .bearer_auth(&self.api_key)
+            .json(&serde_json::json!({ "model": self.model, "input": input }))
+            .send()
+            .map_err(|e| format!("embedding request failed: {e} (endpoint {})", self.endpoint))?;
+        let status = resp.status();
+        if !status.is_success() {
+            let body = resp.text().unwrap_or_default();
+            let body = if body.len() > 400 {
+                body[..400].to_string()
+            } else {
+                body
+            };
+            return Err(format!("embedding provider returned {status}: {body}"));
+        }
+        let v: serde_json::Value = resp.json().map_err(|e| format!("embedding response: {e}"))?;
+        let data = v
+            .get("data")
+            .and_then(|d| d.as_array())
+            .ok_or("embedding response has no data array")?;
+        if data.len() != texts.len() {
+            return Err(format!(
+                "expected {} embeddings in response, got {}",
+                texts.len(),
+                data.len()
+            ));
+        }
+        let mut indexed: Vec<(usize, Vec<f32>)> = Vec::with_capacity(data.len());
+        for (pos, entry) in data.iter().enumerate() {
+            let idx = entry
+                .get("index")
+                .and_then(|i| i.as_u64())
+                .map(|i| i as usize)
+                .unwrap_or(pos);
+            let arr = entry
+                .get("embedding")
+                .and_then(|e| e.as_array())
+                .ok_or("embedding entry missing embedding array")?;
+            let vec: Vec<f32> = arr
+                .iter()
+                .map(|x| x.as_f64().map(|f| f as f32))
+                .collect::<Option<Vec<_>>>()
+                .ok_or("embedding vector contains non-numeric values")?;
+            if vec.is_empty() {
+                return Err("embedding provider returned an empty vector".into());
+            }
+            indexed.push((idx, vec));
+        }
+        indexed.sort_by_key(|(idx, _)| *idx);
+        Ok(indexed.into_iter().map(|(_, v)| v).collect())
+    }
+}
+
 /// Embed one text query through the configured provider.
 pub fn embed_query(text: &str) -> Result<Vec<f32>, String> {
-    let key = std::env::var("OPENAI_API_KEY").map_err(|_| {
-        format!(
-            "--search text queries require OPENAI_API_KEY: the dbpedia-openai corpus \
-             lives in the {} space and the query MUST be embedded by the same model \
-             family or the distances are meaningless. Set OPENAI_API_KEY, or use \
-             --search-vector with a pre-computed {}-d embedding (no network, no key).",
-            dataset_model(),
-            expected_dim(&L2Config::default())
-        )
-    })?;
-    if key.trim().is_empty() {
-        return Err("OPENAI_API_KEY is set but empty".into());
-    }
-    let model = std::env::var("L2_EMBED_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_string());
-    let endpoint =
-        std::env::var("L2_EMBED_ENDPOINT").unwrap_or_else(|_| DEFAULT_ENDPOINT.to_string());
-
-    let client = reqwest::blocking::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .map_err(|e| format!("http client: {e}"))?;
-    let resp = client
-        .post(&endpoint)
-        .bearer_auth(key.trim())
-        .json(&serde_json::json!({ "model": model, "input": text }))
-        .send()
-        .map_err(|e| format!("embedding request failed: {e} (endpoint {endpoint})"))?;
-    let status = resp.status();
-    if !status.is_success() {
-        let body = resp.text().unwrap_or_default();
-        let body = if body.len() > 400 { body[..400].to_string() } else { body };
-        return Err(format!("embedding provider returned {status}: {body}"));
-    }
-    let v: serde_json::Value = resp.json().map_err(|e| format!("embedding response: {e}"))?;
-    let arr = v
-        .get("data")
-        .and_then(|d| d.get(0))
-        .and_then(|d| d.get("embedding"))
-        .and_then(|e| e.as_array())
-        .ok_or("embedding response has no data[0].embedding")?;
-    let vec: Vec<f32> = arr
-        .iter()
-        .map(|x| x.as_f64().map(|f| f as f32))
-        .collect::<Option<Vec<_>>>()
-        .ok_or("embedding vector contains non-numeric values")?;
-    if vec.is_empty() {
-        return Err("embedding provider returned an empty vector".into());
-    }
-    Ok(vec)
+    Embedder::from_env()?.embed(text)
 }
 
 /// Parse a pre-computed vector from `--search-vector "0.1,0.2,..."`.

@@ -30,6 +30,7 @@ pub mod calibration;
 pub mod cli;
 pub mod core;
 pub mod distributed;
+pub use crate::cli::embed;
 pub mod engine_interface;
 pub mod engines;
 pub mod events;
@@ -49,6 +50,7 @@ pub mod vendor_failsafe_engine;
 
 pub mod prelude {
     pub use crate::api::ProxicordEngine;
+    pub use crate::cli::embed::Embedder;
     // BMP uniform engine interface (Orbmem common interface replica): the
     // same `BmpEngine` trait + `EngineRequest`/`EngineResponse` envelopes
     // every Orbmem engine exposes, so orchestrator tooling can drive Proxicord
