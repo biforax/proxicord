@@ -1,0 +1,14 @@
+# Python dependencies for the Proxicord overnight benchmark campaign.
+#
+# Install (once):
+#     python -m pip install -r scripts/requirements-bench.txt
+#
+# Versions below are the ones this repository was verified against on the
+# benchmark host (Python 3.12, Windows). Only Redis needs a server beyond
+# pip: it runs from the Docker image built by scripts/engines_docker.py, and
+# its *client* is the `redis` package below.
+numpy>=2.0
+faiss-cpu>=1.9
+usearch>=2.20
+pymilvus>=2.4
+redis>=5.0

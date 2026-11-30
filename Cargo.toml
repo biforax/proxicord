@@ -1,0 +1,163 @@
+[package]
+name = "proxicord"
+version = "0.2.0"
+license = "AGPL-3.0"
+edition = "2021"
+default-run = "proxicord"
+description = "Proxicord 2.0: CPU-first semantic retrieval engine (IVF-PQ + dynamic precision quantization, predictive routing, guarded multi-stage retrieval)."
+readme = "README.md"
+exclude = ["target/*", "datasets/*", "artifacts/*", "results/*", "exports/*", ".github/*"]
+keywords = ["vector-search", "ann", "nearest-neighbor", "l2", "ivf-pq", "product-quantization"]
+categories = ["algorithms", "data-structures"]
+
+# Library outputs (multi-platform embed lane):
+#   rlib      — Rust callers (tests, examples, the CLI itself)
+#   cdylib    — proxicord.dll / libproxicord.so / libproxicord.dylib (C ABI)
+#   staticlib — proxicord.lib / libproxicord.a for static embedding
+# The C ABI surface lives in src/ffi.rs; the header is include/proxicord.h.
+[lib]
+name = "proxicord"
+# The rlib only: the shared-library export (cdylib) is its own crate at
+# cdylib/ — same lib name, no bin/dylib output-filename collision.
+crate-type = ["rlib"]
+
+# Proxicord 2.0 is deliberately CPU-only and dependency-light:
+#  - rayon: parallel k-means / encoding / batch search
+#  - rand + rand_chacha: deterministic training seeds
+#  - serde/serde_json: config + benchmark artifacts
+#  - num_cpus: worker pool sizing
+#  - windows-sys / libc: RSS measurement for the memory gates
+# No GPU / NPU / async runtime. SIMD dispatch is decided by hardware
+# detection at runtime (see utils/simd.rs). Exactly ONE feature gate exists
+# (below): the benchmark pipeline, for the library export builds.
+
+# Feature gates. The export builds (scripts/build_exports.ps1) compile with
+# `--no-default-features`: the engine, the C ABI, and the CLI remain, while
+# the locked 10-stage benchmark pipeline (src/pipeline/benchmark/) and its
+# CLI dispatch (--benchmark/--sift/--deep/--path) are compiled out — the
+# dispatch still COMPILES and refuses at runtime with a named error ("the
+# benchmark pipeline is not included in this library build"). The default
+# build is unchanged in behavior: everything ships by default.
+[features]
+default = ["benchmark-pipeline"]
+# The 10-stage benchmark pipeline + the CLI's --benchmark dispatch.
+# `engines::benchmark` (the calibrated operating points / dataset helpers the
+# ENGINE itself consumes, src/engines/benchmark.rs) is NOT part of this gate —
+# it is unconditional, because the retrieval stack reads the calibrated
+# defaults from it.
+# The dataset auto-download ladder (src/pipeline/benchmark/download.rs) and the
+# TUI terminal renderer (renderer.rs) are part of this gate, and their crates
+# are OPTIONAL deps wired exactly here: the export builds (--no-default-features)
+# compile none of them, so the library deliverables gain no bytes.
+benchmark-pipeline = [
+    "dep:tar",
+    "dep:flate2",
+    "dep:md5",
+    "dep:suppaftp",
+    "dep:indicatif",
+]
+
+# Internal engine modules (formerly vendored path crates, inlined for crates.io packaging)
+[dependencies]
+thiserror = "2"
+uuid = { version = "1", features = ["v7", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+tracing = "0.1"
+tokio = { version = "1", features = ["full"] }
+rayon = "1.10"
+rand = "0.8"
+rand_chacha = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+num_cpus = "1.16"
+# Distributed search: TCP networking + fast binary serialization
+bincode = "1"
+# CalibrationHeader integrity (P3): SHA-256 header_hash + index_hash and
+# HMAC-SHA256 sealing (env PROXICORD_HMAC_KEY). RustCrypto audited
+# implementations — cryptographic primitives are not reimplemented here.
+# sha2 is already in the dependency tree (transitive); hmac adds the MAC.
+sha2 = "0.10"
+hmac = "0.12"
+# Thread pool for concurrent shard queries (bounded parallelism): std sync
+# primitives suffice; crossbeam-epoch was declared here unused and removed
+# (RA-005: a declared-but-unreferenced dependency violates the no-new-deps gate).
+# BMP uniform engine interface (Orbmem common interface): the trait is async
+# by contract so orchestrator tooling can drive every engine identically.
+# async-trait is a compile-time macro only — no async runtime is pulled in;
+# the concrete implementations call the existing synchronous engine.
+async-trait = "0.1"
+# `futures::executor::block_on` drives the async BMP interface from the CLI
+# and examples (the interface is async by contract; the engine itself is
+# fully synchronous — no async runtime is pulled in).
+futures = "0.3"
+# --search text queries: the query embedding goes through the dataset's own
+# embedding provider (the dbpedia-openai corpus is OpenAI text-embedding
+# 1536-d). reqwest is ALREADY in the dependency tree (failsafe_engine pulls
+# 0.12 with these exact features) — this edge declares reuse, it adds no new
+# crate to Cargo.lock. blocking + rustls-tls: no async runtime on the CLI path.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
+
+# Dataset auto-download (benchmark-pipeline gate only; see [features]):
+# - tar + flate2: extract the TEXMEX sift.tar.gz (pure Rust, no C zlib).
+# - md5: verify the tarball against the MD5SUM the TEXMEX corpus publishes.
+# - suppaftp (no TLS features — plain FTP, the corpus server is anonymous):
+#   the TEXMEX ladder rung. http on that host is a hard 403 by policy and its
+#   https certificate does not match the host, so plain FTP is the rung that
+#   actually serves the certified corpus; the HTTP mirrors stay as fallbacks.
+# - indicatif: the TUI terminal renderer's progress bars (download/build/query).
+tar = { version = "0.4", optional = true }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"], optional = true }
+md5 = { version = "0.10", package = "md-5", optional = true }
+suppaftp = { version = "13", default-features = false, optional = true }
+indicatif = { version = "0.18", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Memory",
+    # Disk-space preflight for the dataset auto-download (GetDiskFreeSpaceExW).
+    "Win32_Storage_FileSystem",
+    "Win32_System_SystemInformation",
+    # M8-P5: CreateFileMappingW's SECURITY_ATTRIBUTES parameter (mmap reader).
+    "Win32_Security",
+    # Universal Compute Runtime: OpenCL loader (LoadLibraryW/GetProcAddress).
+    "Win32_System_LibraryLoader",
+    # Cooperative cancellation: SetConsoleCtrlHandler (events/cancel.rs).
+    "Win32_System_Console",
+] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3.14"
+# P1 compile-fail gate (test-only tooling): proves the type-state law —
+# `Index<Uncalibrated>::query` and `Index<Calibrated>::query` do not COMPILE.
+# The only way to reach a query is `Index<Verified>`, enforced by rustc, not
+# by review discipline.
+trybuild = "1"
+# P4 property test: calibration_never_silently_misses - generated (n, d,
+# floor) tuples must always end in a certified report or a hard refusal,
+# never an Ok with a failing bound. Test-only tooling (the plan's dev-dep
+# exception).
+proptest = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+debug = false
+incremental = false
+
+[profile.bench]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+incremental = false
+
+[profile.dev]
+opt-level = 1
