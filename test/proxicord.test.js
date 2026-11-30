@@ -53,11 +53,28 @@ test("error codes for dim mismatch, k <= 0, and closed handle", () => {
   );
 });
 
-test("missing index throws ProxicordLoadError", () => {
+test("missing index or missing calib sidecar throws ProxicordLoadError", () => {
   assert.throws(
     () => proxicord.open(path.join(FIXTURE_DIR, "does_not_exist.index")),
     proxicord.ProxicordLoadError
   );
+  assert.throws(
+    () => proxicord.openVerified(INDEX_PATH),
+    proxicord.ProxicordLoadError
+  );
+});
+
+test("custom embedFn with searchText", async () => {
+  const { query, k, row } = loadQuery();
+  const emb = new proxicord.Embedder({ embedFn: () => query });
+  const idx = proxicord.open(INDEX_PATH);
+  try {
+    const hits = await idx.searchText("custom fn query", k, emb);
+    assert.equal(hits[0].id, row);
+    assert.ok(hits[0].distance < 1e-4);
+  } finally {
+    idx.close();
+  }
 });
 
 test("embedder rejects missing API key", async () => {
