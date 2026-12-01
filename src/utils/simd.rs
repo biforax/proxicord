@@ -185,7 +185,23 @@ pub fn resident_memory_mb() -> f64 {
         }
         0.0
     }
-    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "android")))]
+    #[cfg(target_os = "macos")]
+    {
+        unsafe {
+            let mut ru: libc::rusage = std::mem::zeroed();
+            if libc::getrusage(libc::RUSAGE_SELF, &mut ru) == 0 && ru.ru_maxrss > 0 {
+                // On macOS/Darwin, ru_maxrss is reported in bytes.
+                return ru.ru_maxrss as f64 / (1024.0 * 1024.0);
+            }
+        }
+        0.0
+    }
+    #[cfg(not(any(
+        target_os = "windows",
+        target_os = "linux",
+        target_os = "android",
+        target_os = "macos"
+    )))]
     0.0
 }
 
