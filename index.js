@@ -49,24 +49,27 @@ function resolveLibraryPath() {
 
   let filename;
   if (process.platform === "win32") {
-    if (process.arch === "arm64") filename = "product_arm64.dll";
-    else if (process.arch === "x64") filename = "product_x86_64.dll";
-    else throw new ProxicordLoadError(`Unsupported Windows architecture: ${process.arch}`);
+    filename = "proxicord.dll";
   } else if (process.platform === "linux") {
-    if (process.arch === "arm64") filename = "product_aarch64.so";
-    else if (process.arch === "x64") filename = "product_x86_64.so";
-    else throw new ProxicordLoadError(`Unsupported Linux architecture: ${process.arch}`);
+    filename = "libproxicord.so";
   } else if (process.platform === "darwin") {
-    filename = "product.dylib";
+    filename = "libproxicord.dylib";
   } else {
     throw new ProxicordLoadError(`Unsupported operating system: ${process.platform}`);
   }
 
-  const libPath = path.join(LIB_DIR, filename);
-  if (!fs.existsSync(libPath)) {
-    throw new ProxicordLoadError(`Bundled Proxicord library not found at ${libPath}`);
+  const candidates = [
+    path.join(LIB_DIR, filename),
+    path.join(__dirname, "target", "release", filename),
+  ];
+  for (const libPath of candidates) {
+    if (fs.existsSync(libPath)) {
+      return libPath;
+    }
   }
-  return libPath;
+  throw new ProxicordLoadError(
+    `Compiled Proxicord library '${filename}' not found in ${LIB_DIR} or target/release. Run \`npm run build\` or \`cargo build --release --lib\`.`
+  );
 }
 
 let cachedApi = null;

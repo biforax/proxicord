@@ -8,6 +8,8 @@
     "proxicord": "bin/proxicord.js"
   },
   "scripts": {
+    "build": "node scripts/build_native.js",
+    "install": "node scripts/build_native.js",
     "test": "node --test test/proxicord.test.js"
   },
   "keywords": [
@@ -30,9 +32,15 @@
     "embed.js",
     "index.d.ts",
     "bin/",
-    "lib/",
+    "scripts/build_native.js",
+    "src/",
+    "vendor/",
     "include/",
+    "Cargo.toml",
+    "Cargo.lock",
+    "build.rs",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "SECURITY.md"
   ]
 }

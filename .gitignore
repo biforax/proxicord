@@ -1,5 +1,8 @@
 node_modules/
 *.tgz
+lib/*.dll
+lib/*.so
+lib/*.dylib
 
 /target/
 /datasets/
