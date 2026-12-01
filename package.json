@@ -18,8 +18,19 @@
     "nearest-neighbor",
     "ivf-pq",
     "simd",
-    "semantic-search"
+    "semantic-search",
+    "vector-database",
+    "embeddings",
+    "rust"
   ],
+  "homepage": "https://biforax.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/biforax/proxicord.git"
+  },
+  "bugs": {
+    "url": "https://github.com/biforax/proxicord/issues"
+  },
   "license": "AGPL-3.0",
   "engines": {
     "node": ">=18.0.0"
