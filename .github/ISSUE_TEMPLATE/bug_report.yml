@@ -1,0 +1,33 @@
+name: Bug Report
+description: Report a reproducible bug in Proxicord (Rust core, CLI, Python, or Node.js).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Exact commands, code snippet, or dataset shape needed to reproduce.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Proxicord Version & Package
+      placeholder: "e.g. v0.2.0 (crates.io / pip / npm / GitHub)"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "e.g. Windows 11 x86_64, Ubuntu 24.04 x86_64, macOS arm64"
+    validations:
+      required: true
