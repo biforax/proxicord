@@ -6,8 +6,11 @@ edition = "2021"
 default-run = "proxicord"
 description = "Proxicord 2.0: CPU-first semantic retrieval engine (IVF-PQ + dynamic precision quantization, predictive routing, guarded multi-stage retrieval)."
 readme = "README.md"
+repository = "https://github.com/biforax/proxicord"
+homepage = "https://biforax.com"
+documentation = "https://docs.rs/proxicord"
 exclude = ["target/*", "datasets/*", "artifacts/*", "results/*", "exports/*", ".github/*"]
-keywords = ["vector-search", "ann", "nearest-neighbor", "l2", "ivf-pq", "product-quantization"]
+keywords = ["vector-search", "ann", "nearest-neighbor", "ivf-pq", "simd"]
 categories = ["algorithms", "data-structures"]
 
 # Library outputs (multi-platform embed lane):
