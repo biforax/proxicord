@@ -1,2 +1,8 @@
 node_modules/
 *.tgz
+
+/target/
+/datasets/
+/results/
+/artifacts/
+

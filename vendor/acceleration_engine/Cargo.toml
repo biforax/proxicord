@@ -1,0 +1,19 @@
+[package]
+name = "rho-acceleration-engine"
+version = "0.1.0"
+edition = "2021"
+description = "CPU-native SIMD kernel core: ISA detection, kernel selection, and the certified hot-path kernels (distance, top-k, quantized ops, memory ops)."
+license = "MIT OR Apache-2.0"
+keywords = ["cpu", "simd", "avx512", "hardware", "performance"]
+categories = ["hardware-support", "performance"]
+
+[lib]
+name = "rho_acceleration_engine"
+crate-type = ["lib"]
+
+# The GPU/NPU orchestration half (CUDA/ROCm/D3D12/DirectML/OpenVINO probes,
+# driver/discovery/orchestrator subsystems, the acceleration-cli binary, and
+# its ~70 test/bench targets) was removed: the certified compute path is 100%
+# CPU SIMD and the accelerator code had zero callers from proxicord.
+
+[dev-dependencies]

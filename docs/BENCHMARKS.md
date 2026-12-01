@@ -1,0 +1,177 @@
+# Proxicord Benchmarks
+
+This guide documents how to reproduce Proxicord's benchmark boards on the named dataset tails (**SIFT1M**, **DBpedia-OpenAI 1M**) and any corpus via `--path`, how the measurement protocol works, and what the result boards measure.
+
+---
+
+## 1. Prerequisites
+
+1. **Build the release binary:**
+   ```bash
+   cargo build --release
+   ```
+   For host-specific SIMD tuning (e.g., AVX2/AVX-512):
+   ```bash
+   RUSTFLAGS="-C target-cpu=native" cargo build --release
+   ```
+2. **Install Python dependencies** (for the competition harness, report generator, and Matplotlib charts):
+   ```bash
+   pip install -r scripts/requirements-bench.txt
+   ```
+3. **Docker (optional):** Required only when benchmarking containerized server engines (`redis`, `qdrant`, `milvus`). Library engines (`proxicord`, `faiss_hnsw`, `faiss_ivfpq`, `faiss_ivfpq_refine`, `usearch`) run in-process.
+
+---
+
+## 2. Dataset Preparation
+
+Datasets live under `datasets/` (gitignored):
+
+| Dataset | Vectors | Dim | Metric | Expected Files |
+|---|---|---|---|---|
+| **SIFT-1M** | 1,000,000 base / 10,000 query | 128 | L2 | `datasets/sift1m/{sift_base.fvecs,sift_query.fvecs,sift_groundtruth.ivecs}` |
+| **Deep-1M** | 1,000,000 base / 10,000 query | 96 | L2 | `datasets/deep1m/{deep_base.fvecs,deep_query.fvecs,deep_groundtruth.ivecs}` |
+| **DBpedia-100K** | 114,386 base / 1,000 query | 1536 | Cosine / L2 | `datasets/dbpedia-openai-100k/{dbpedia_openai_base.fvecs,dbpedia_openai_query.fvecs,dbpedia_openai_gt.ivecs}` |
+
+### Converting DBpedia-100K & Generating Ground Truth
+Place the 3 parquet shards (`train-00000.parquet`, `train-00001.parquet`, `train-00002.parquet`) in `datasets/dbpedia-openai-100k/`, then run:
+
+```bash
+python scripts/dbpedia_convert.py
+python scripts/dbpedia_gt.py
+```
+
+- `scripts/dbpedia_convert.py`: Holds out 1,000 query vectors (`SEED=42`) from the base corpus so queries are never in the index, casts embeddings verbatim to `float32`, and writes `dbpedia_openai_base.fvecs`, `dbpedia_openai_query.fvecs`, `dbpedia_docs.jsonl`, `dbpedia_query_texts.json`, and `conversion_receipt.json`.
+- `scripts/dbpedia_gt.py`: Verifies vector norms and computes exact brute-force top-100 cosine ground truth (`dbpedia_openai_gt.ivecs`, `1000 x 100 int32`).
+
+---
+
+## 3. Running the 10-Stage Benchmark Pipeline
+
+The `proxicord` binary includes a built-in 10-stage benchmark pipeline
+(`discovery → inspection → validation → preparation → planning → construction
+→ search evaluation → recall evaluation → verification → results`):
+
+```powershell
+# Registered dataset tails (auto-stage + checksum-pin their corpora)
+proxicord --benchmark --sift          # SIFT1M  (TEXMEX, md5-pinned, ~168 MB, one-time)
+proxicord --benchmark --dbpedia       # DBpedia-OpenAI 1M (1536-d, sha256-pinned parquet shards)
+
+# Arbitrary dataset folder (auto-discovers roles from file contents & auto-scales params)
+proxicord --benchmark --path "path/to/dataset_folder"
+
+# The harder single-stream metric (full query workload, one stream — labeled on the board)
+proxicord --benchmark --sift --protocol sustained
+```
+
+### The measurement protocol
+
+- **Burst (default):** the query workload capped at 1,000 queries × 3 passes,
+  2,000 ms idle settle gaps between passes — each pass starts from a shed
+  boost/thermal state, so passes are comparable. Every pass row is kept; the
+  board's median row is the true across-pass per-cell median (nearest-rank),
+  and search determinism means every pass returns identical hits.
+- **Sustained:** the FULL query workload in one stream — the harder
+  regime-sensitive metric (sustained 14-core load clamps clocks ~2.1× below
+  boost on a 45 W mobile part). The board labels which protocol produced it.
+
+### Auto-install ladders (the named tails)
+
+`--sift` and `--dbpedia` never require manual downloads. Each dataset has a
+rung ladder — ordered transport attempts with independent failure reasons,
+every byte checksum-pinned (md5 for the tar.gz rungs, sha256 for the parquet
+shards), fetched in parallel where the source allows:
+
+| Dataset | Rungs (in order) | Pins |
+|---|---|---|
+| SIFT1M | TEXMEX http → TEXMEX ftp → ann-benchmarks HDF5 → HF mirror | md5 `b23d1b3b…` |
+| DBpedia | HF main CDN parquet (3 of 26 shards, parallel) → HF mirror | sha256 per shard (LFS OIDs) |
+
+Every successful install is recorded in the app home's dataset registry
+(`~/.proxicord/datasets_registry.json`) — a later run (or a reinstalled
+binary anywhere on the machine) finds the staging with zero network. A stale
+registry entry (the staging vanished) self-heals into a fresh download.
+
+### Useful environment overrides
+- `L2_BENCH_QUERIES=<n>`: Cap query count
+- `L2_BENCH_WORKERS=<n>`: Override worker thread count
+- `L2_BENCH_RESULTS_DIR=<path>`: Override the results root directory (default: `./results`)
+- `L2_BENCH_REUSE_INDEX=1`: Reuse an existing index artifact instead of rebuilding
+- `L2_BALANCED_NPROBE=<n>` / `L2_BALANCED_RERANK=<n>`: Override search budgets
+
+---
+
+## 4. The result boards (zero gates)
+
+A completed run prints its **console profile** (with clickable blue terminal links) and writes three board files
+to `./results/<dataset>/` (`benchmark_result.md`, `.json`, `.csv`). There are no pass/fail gates, no targets, no reference
+columns — the boards are pure measurements. Each run overwrites the previous
+board for that dataset; the timestamped audit directory under
+`./results/<dataset>/audit_dir/<timestamp>/` (execution log, event stream, `summary.json`,
+`manifest.json`, the index artifact) is the detailed layer.
+
+### The measured profile (26 metrics)
+
+**Environment:** build profile, worker threads, measurement protocol.
+
+**Indexing & graph construction**
+- `index_build_time_sec` — wall-clock build time (clustering + encoding + stores)
+- `vectors_processed_per_sec` — base vectors ÷ build time
+- `kmeans_training_iterations` — the executed centroid-recalculation budget
+- `opq_rotation_time_sec` — OPQ matrix training + data rotation wall time
+- `quantization_error_mse` — sampled encode→decode reconstruction MSE through the engine's own encode path (all four lane combinations: residual/shared-LUT × OPQ/identity)
+- `total_centroids_created` — the IVF inverted lists generated
+
+**Search & retrieval latency (per pass + median)**
+- `throughput_qps`, `p50/p95/p99_latency_us`, `min/max_latency_us`
+- `average_distance_kernel_time_us` — the PQ distance math (cascade stages `pq_refined` + `residual_refine`)
+- `average_routing_time_us` — coarse quantization routing (`pq_coarse`)
+- `average_reranking_time_us` — the final high-precision scoring (`exact_rerank`)
+- `mean_visited_elements_per_query` — IVF list elements actually scanned (`cells_searched` mean — the scan work performed, not the probe depth requested)
+- `recall@1` / `recall@10` / `recall@100` — exact intersection against ground truth
+
+**System & memory**
+- `rss_peak_mb` / `rss_final_mb` — process resident set, sampled every 200 ms
+- `raw_dataset_bytes` / `resident_index_bytes` — the ANN table + rerank arrays
+- `effective_compression_ratio` — raw bytes ÷ resident index bytes
+- `cpu_utilization_pct_peak` — peak aggregate process CPU across the pool
+
+---
+
+## 5. Measurement methodology & historical cross-engine snapshot
+
+- **Warmup:** every engine executes a warmup query pass before timed measurement.
+- **Recall:** exact intersection against shared `.ivecs` ground truth
+  (`|returned[:k] ∩ gt[:k]| / k`).
+- **Latency:** per-query wall-clock percentiles.
+- **Memory:** process RSS during search.
+
+The tables below are a historical measured snapshot (1,000 queries, 16
+workers, single host) that motivated the engine's operating points.
+
+### Reference snapshot (16 workers, 1,000 queries, historical single-host run)
+
+#### SIFT-1M (`128-d`, 1M vectors)
+| Engine | Config | Recall@10 | Recall@100 | QPS | p99 (ms) | RSS (MB) |
+|---|---|---:|---:|---:|---:|---:|
+| **Proxicord** | `nprobe=96 rerank=2000 spill=2` | `0.9983` | `0.9921` | `13,599.0` | `1.87` | `206.0` |
+| **FAISS HNSW** | `M=32 efConstruction=256 efSearch=100` | `0.9917` | `0.9598` | `14,143.7` | `2.51` | `2,013.0` |
+| **FAISS IVF-PQ+Refine** | `nlist=2048 m=16 nprobe=64 kf=16` | `0.9861` | `0.9655` | `8,297.1` | `9.73` | `1,263.4` |
+| **FAISS IVF-PQ** | `nlist=2048 m=16 nprobe=64` | `0.5741` | `0.6369` | `14,489.1` | `5.18` | `706.6` |
+| **Redis Vector** | `HNSW M=32 ef_runtime=100` | `0.9921` | `0.9593` | `1,836.1` | `11.99` | `1,967.1` |
+| **Qdrant** | `HNSW m=16 hnsw_ef=100` | `0.9984` | `0.9936` | `1,358.9` | `22.05` | `444.8` |
+| **USearch** | `HNSW connectivity=32 es=100` | `0.9915` | `0.9580` | `826.3` | `38.58` | `2,620.0` |
+| **Milvus** | `HNSW M=16 ef=400` | `0.9991` | `0.9971` | `716.4` | `53.89` | `3,171.3` |
+
+#### Deep-1M (`96-d`, 1M vectors)
+| Engine | Config | Recall@10 | Recall@100 | QPS | p99 (ms) | RSS (MB) |
+|---|---|---:|---:|---:|---:|---:|
+| **Proxicord** | `nprobe=192 rerank=4000` | `0.9963` | `0.9932` | `11,306.0` | `2.89` | `276.2` |
+| **FAISS HNSW** | `M=32 efConstruction=256 efSearch=100` | `0.9884` | `0.9572` | `13,240.6` | `2.81` | `4,096.9` |
+| **FAISS IVF-PQ+Refine** | `nlist=2048 m=12 nprobe=64 kf=16` | `0.9856` | `0.9676` | `5,872.1` | `31.07` | `3,463.6` |
+| **FAISS IVF-PQ** | `nlist=2048 m=12 nprobe=64` | `0.4602` | `0.5490` | `15,652.2` | `3.59` | `3,044.6` |
+| **Redis Vector** | `HNSW M=32 ef_runtime=200` | `0.9972` | `0.9870` | `1,453.8` | `15.47` | `1,662.0` |
+| **Milvus** | `HNSW M=16 ef=400` | `0.9987` | `0.9951` | `1,021.1` | `49.68` | `2,630.7` |
+| **Qdrant** | `HNSW m=16 hnsw_ef=200` | `0.9993` | `0.9981` | `1,000.0` | `40.37` | `454.8` |
+| **USearch** | `HNSW connectivity=32 es=100` | `0.9843` | `0.9565` | `800.5` | `36.17` | `4,634.5` |
+
+*(For the high-recall Deep-1M OPQ operating points reaching `0.9990` Recall@10 / `0.9956` Recall@100, see [TUNING.md](TUNING.md).)*
