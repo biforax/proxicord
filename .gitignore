@@ -1,0 +1,47 @@
+# Rust / Cargo
+/target/
+target-check/
+**/*.rs.bk
+
+# Dataset stagings (per-machine, ~1 GB each — never in git)
+/datasets/
+*.fvecs
+*.ivecs
+*.bvecs
+*.hdf5
+*.index
+*.shadow
+*.part
+
+# Run artifacts (the audit layer; boards live in ~/.proxicord/results)
+/results/
+/proxicord-results/
+/artifacts/
+benchmark_result.md
+benchmark_result.json
+benchmark_result.csv
+
+# Local state
+.proxicord/
+proxicord-backup/
+*.log
+output.csv
+
+# Python tooling (the dataset recipes' venvs/caches)
+__pycache__/
+*.pyc
+.venv/
+
+# Editors / agents / OS
+.idea/
+.vscode/
+.claude/
+.zcode/
+.DS_Store
+Thumbs.db
+
+# Transfers & private
+*.zip
+confidential/
+breakroom/
+maclogs*.zip

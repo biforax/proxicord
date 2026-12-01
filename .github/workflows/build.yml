@@ -1,0 +1,76 @@
+# Build the macOS universal dylib on a native macOS runner (the one export
+# target a Windows host cannot produce). See exports/NOT_BUILT.md for the full export matrix context.
+#
+# Export builds compile with --no-default-features: the benchmark pipeline is
+# compiled OUT (the benchmark-pipeline feature) — engine + C ABI + CLI only,
+# identical to scripts/build_exports.ps1's matrix. The artifact lands as
+# dist/product.dylib (the owner's deliverable name).
+#
+# The test step validates the feature gate on a real Darwin host (something a
+# Windows build can never prove) before the binaries are trusted.
+
+name: Build macOS dylib
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin, aarch64-apple-darwin
+
+      - name: Feature gate compiles on Darwin (engine + C ABI + CLI, pipeline out)
+        run: |
+          cargo check --release --no-default-features --lib
+          cargo test --release --no-default-features --lib
+
+      - name: Build both slices
+        run: |
+          cargo build --release --lib --no-default-features --manifest-path cdylib/Cargo.toml --target x86_64-apple-darwin
+          cargo build --release --lib --no-default-features --manifest-path cdylib/Cargo.toml --target aarch64-apple-darwin
+
+      - name: Lipo the universal binary
+        run: |
+          mkdir -p dist
+          lipo -create \
+            cdylib/target/x86_64-apple-darwin/release/libproxicord.dylib \
+            cdylib/target/aarch64-apple-darwin/release/libproxicord.dylib \
+            -output dist/product.dylib
+          lipo -info dist/product.dylib
+          lipo -detailed_info dist/product.dylib
+
+      - name: Verify the exported C ABI (all 7 functions in both slices)
+        run: |
+          REQUIRED="proxicord_open proxicord_search proxicord_close proxicord_open_verified proxicord_search_verified proxicord_close_verified proxicord_cli_run"
+          for arch in x86_64 aarch64; do
+            # Apple's ABI prefixes C symbols with '_' — strip it before the
+            # exact-name check (the loader's dlsym handles this at load time).
+            SYMS=$(nm -gU "target/${arch}-apple-darwin/release/libproxicord.dylib" | awk '{print $3}' | sed 's/^_//')
+            for sym in $REQUIRED; do
+              echo "$SYMS" | grep -qx "$sym" || { echo "MISSING: $sym in $arch slice"; exit 1; }
+            done
+            echo "$arch slice: all 7 C ABI symbols present"
+          done
+
+      - name: Record hashes
+        run: |
+          shasum -a 256 dist/product.dylib | tee dist/product.dylib.sha256
+          xcrun lipo -detailed_info dist/product.dylib || lipo -detailed_info dist/product.dylib
+
+      - name: Upload Result
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-dylib
+          path: |
+            dist/product.dylib
+            dist/product.dylib.sha256

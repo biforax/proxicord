@@ -1,0 +1,156 @@
+# Release Pipeline for rhoX/Biforax Acceleration Engine
+# Triggered by version tags (v*)
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+env:
+  CARGO_TERM_COLOR: always
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Task 70.2.1 — Version Tag
+  # ---------------------------------------------------------------------------
+  validate-tag:
+    name: Validate Tag
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.extract.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract version
+        id: extract
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Release version: $VERSION"
+
+      - name: Validate version format
+        run: |
+          VERSION=${{ steps.extract.outputs.version }}
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Error: Version must be semver (e.g., 1.0.0)"
+            exit 1
+          fi
+
+  # ---------------------------------------------------------------------------
+  # Task 70.2.2 — Build Artifacts
+  # ---------------------------------------------------------------------------
+  build:
+    name: Build Release
+    runs-on: ubuntu-latest
+    needs: validate-tag
+    strategy:
+      matrix:
+        target:
+          - x86_64-unknown-linux-gnu
+          - x86_64-apple-darwin
+          - aarch64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build release
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Package artifact
+        run: |
+          VERSION=${{ needs.validate-tag.outputs.version }}
+          ARCHIVE_NAME="acceleration-engine-${VERSION}-${{ matrix.target }}"
+          tar czf "${ARCHIVE_NAME}.tar.gz" \
+            -C "target/${{ matrix.target }}/release" \
+            --exclude='*.d' \
+            .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: acceleration-engine-*.tar.gz
+
+  # ---------------------------------------------------------------------------
+  # Task 70.2.3 — Create Release
+  # ---------------------------------------------------------------------------
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    needs: [validate-tag, build]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Release v${{ needs.validate-tag.outputs.version }}"
+          body: |
+            ## rhoX/Biforax Acceleration Engine v${{ needs.validate-tag.outputs.version }}
+
+            ### What's New
+            - See [CHANGELOG.md](CHANGELOG.md) for details
+
+            ### Installation
+            ```bash
+            cargo install rho-acceleration-engine --version ${{ needs.validate-tag.outputs.version }}
+            ```
+
+            ### Binaries
+            Download the appropriate binary for your platform from the assets below.
+          files: |
+            x86_64-unknown-linux-gnu/acceleration-engine-*.tar.gz
+            x86_64-apple-darwin/acceleration-engine-*.tar.gz
+            aarch64-unknown-linux-gnu/acceleration-engine-*.tar.gz
+          draft: false
+          prerelease: false
+
+  # ---------------------------------------------------------------------------
+  # Task 70.2.4 — Build Docker Image
+  # ---------------------------------------------------------------------------
+  docker:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+    needs: [validate-tag, build]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
