@@ -36,15 +36,17 @@ jobs:
 
       - name: Build both slices
         run: |
-          cargo build --release --lib --no-default-features --manifest-path cdylib/Cargo.toml --target x86_64-apple-darwin
-          cargo build --release --lib --no-default-features --manifest-path cdylib/Cargo.toml --target aarch64-apple-darwin
+          sed -i.bak 's/crate-type = \["rlib"\]/crate-type = ["rlib", "cdylib"]/' Cargo.toml
+          cargo build --release --lib --no-default-features --target x86_64-apple-darwin
+          cargo build --release --lib --no-default-features --target aarch64-apple-darwin
+          mv Cargo.toml.bak Cargo.toml
 
       - name: Lipo the universal binary
         run: |
           mkdir -p dist
           lipo -create \
-            cdylib/target/x86_64-apple-darwin/release/libproxicord.dylib \
-            cdylib/target/aarch64-apple-darwin/release/libproxicord.dylib \
+            target/x86_64-apple-darwin/release/libproxicord.dylib \
+            target/aarch64-apple-darwin/release/libproxicord.dylib \
             -output dist/product.dylib
           lipo -info dist/product.dylib
           lipo -detailed_info dist/product.dylib
