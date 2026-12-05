@@ -1,0 +1,159 @@
+{
+  "summary": {
+    "dataset": "sift1m",
+    "runs": 10,
+    "ok_runs": 10,
+    "workers": 14,
+    "operating_point": {
+      "nprobe": 96,
+      "rerank": 2000
+    },
+    "qps_median": 12490.8,
+    "qps_cv_pct": 12.3,
+    "p50_us_median": 895.0,
+    "p99_us_median": 3133.0,
+    "reference": {
+      "recall@1/@10/@100": [
+        0.99,
+        0.9983,
+        0.99213
+      ],
+      "qps": 13599,
+      "p50_us": 830,
+      "p99_us": 1870
+    }
+  },
+  "runs": [
+    {
+      "run": 1,
+      "ok": true,
+      "qps": 8847.73316652407,
+      "p50_us": 1214.0,
+      "p95_us": 2782.0,
+      "p99_us": 9051.0,
+      "recall@1": 0.99,
+      "recall@10": 0.9983,
+      "recall@100": 0.99213,
+      "rss_mb": 207.0,
+      "workers_actual": 14
+    },
+    {
+      "run": 2,
+      "ok": true,
+      "qps": 11756.877185309548,
+      "p50_us": 858.0,
+      "p95_us": 1765.0,
+      "p99_us": 3044.0,
+      "recall@1": 0.99,
+      "recall@10": 0.9983,
+      "recall@100": 0.99213,
+      "rss_mb": 206.93359375,
+      "workers_actual": 14
+    },
+    {
+      "run": 3,
+      "ok": true,
+      "qps": 12594.934317417536,
+      "p50_us": 866.0,
+      "p95_us": 1828.0,
+      "p99_us": 3222.0,
+      "recall@1": 0.99,
+      "recall@10": 0.9983,
+      "recall@100": 0.99213,
+      "rss_mb": 207.13671875,
+      "workers_actual": 14
+    },
+    {
+      "run": 4,
+      "ok": true,
+      "qps": 12882.18213859682,
+      "p50_us": 874.0,
+      "p95_us": 1801.0,
+      "p99_us": 2834.0,
+      "recall@1": 0.99,
+      "recall@10": 0.9983,
+      "recall@100": 0.99213,
+      "rss_mb": 206.8515625,
+      "workers_actual": 14
+    },
+    {
+      "run": 5,
+      "ok": true,
+      "qps": 12963.275041806563,
+      "p50_us": 891.0,
+      "p95_us": 1754.0,
+      "p99_us": 2416.0,
+      "recall@1": 0.99,
+      "recall@10": 0.9983,
+      "recall@100": 0.99213,
+      "rss_mb": 207.48046875,
+      "workers_actual": 14
+    },
+    {
+      "run": 6,
+      "ok": true,
+      "qps": 13003.918080517662,
+      "p50_us": 899.0,
+      "p95_us": 1722.0,
+      "p99_us": 2314.0,
+      "recall@1": 0.99,
+      "recall@10": 0.9983,
+      "recall@100": 0.99213,
+      "rss_mb": 206.9453125,
+      "workers_actual": 14
+    },
+    {
+      "run": 7,
+      "ok": true,
+      "qps": 11229.280573681486,
+      "p50_us": 918.0,
+      "p95_us": 2364.0,
+      "p99_us": 5685.0,
+      "recall@1": 0.99,
+      "recall@10": 0.9983,
+      "recall@100": 0.99213,
+      "rss_mb": 207.30078125,
+      "workers_actual": 14
+    },
+    {
+      "run": 8,
+      "ok": true,
+      "qps": 9726.964117229372,
+      "p50_us": 974.0,
+      "p95_us": 2213.0,
+      "p99_us": 4671.0,
+      "recall@1": 0.99,
+      "recall@10": 0.9983,
+      "recall@100": 0.99213,
+      "rss_mb": 207.25390625,
+      "workers_actual": 14
+    },
+    {
+      "run": 9,
+      "ok": true,
+      "qps": 12386.569985359074,
+      "p50_us": 844.0,
+      "p95_us": 1735.0,
+      "p99_us": 2497.0,
+      "recall@1": 0.99,
+      "recall@10": 0.9983,
+      "recall@100": 0.99213,
+      "rss_mb": 206.77734375,
+      "workers_actual": 14
+    },
+    {
+      "run": 10,
+      "ok": true,
+      "qps": 12611.692299931266,
+      "p50_us": 934.0,
+      "p95_us": 1737.0,
+      "p99_us": 3413.0,
+      "recall@1": 0.99,
+      "recall@10": 0.9983,
+      "recall@100": 0.99213,
+      "rss_mb": 207.71484375,
+      "workers_actual": 14
+    }
+  ],
+  "source_run_dir": "artifacts\\pitch\\runs\\sift1m_20261120_001535"
+}

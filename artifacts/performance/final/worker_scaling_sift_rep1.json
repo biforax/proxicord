@@ -1,0 +1,192 @@
+{
+  "fingerprint": {
+    "config": {
+      "balanced_nprobe": 144,
+      "balanced_rerank": 1200,
+      "balanced_threshold": 0.800000011920929,
+      "exact_rerank_top": 2000,
+      "fast_nprobe": 64,
+      "fast_rerank": 512,
+      "fast_threshold": 0.5,
+      "max_scored_vectors": 400000,
+      "nlist": 2048,
+      "plan": "Pq8",
+      "pq_residual": false,
+      "rerank_precision": "Auto",
+      "safety_nprobe": 512,
+      "safety_rerank": 2000,
+      "subdim": 8
+    },
+    "dataset": "sift1m",
+    "host": {
+      "arch": "x86_64",
+      "compiler": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+      "logical_cpus": 16,
+      "num_cpus_crate": 16,
+      "os": "windows"
+    },
+    "machine": {
+      "arch": "x86_64",
+      "available_parallelism": 16,
+      "avx2": true,
+      "avx512f": false,
+      "binary_fingerprint": "d98c916197aaf8f9",
+      "clock_mhz": 2000,
+      "cpu_name": "Intel(R) Core(TM) Ultra 7 255H",
+      "load_pct": 6,
+      "logical_cpus": 16,
+      "os": "windows",
+      "rustc": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+      "simd_level": "avx2",
+      "source_fingerprint": "3bb5d6aa59f67906",
+      "total_memory_mb": 32253
+    },
+    "mq_group": 2,
+    "mq_scan": true
+  },
+  "queries": 1000,
+  "rows": [
+    {
+      "avg_scored": 1200.0,
+      "cpu_over_wall_x": 0.9671277005205469,
+      "cpu_sec": 0.765625,
+      "fallback_rate": 0.0,
+      "max_us": 1829.0,
+      "p50_us": 596.0,
+      "p95_us": 922.0,
+      "p99_us": 1407.0,
+      "qps": 1578.4225844491596,
+      "recall@1": 1.0,
+      "recall@10": 1.0,
+      "recall@100": 0.991300000000004,
+      "recall@20": 1.0,
+      "recall@50": 1.0,
+      "rss_mb": 149.7734375,
+      "wall_sec": 0.7916483,
+      "workers": 1
+    },
+    {
+      "avg_scored": 1200.0,
+      "cpu_over_wall_x": 1.836589755185292,
+      "cpu_sec": 0.59375,
+      "fallback_rate": 0.0,
+      "max_us": 1902.0,
+      "p50_us": 606.0,
+      "p95_us": 841.0,
+      "p99_us": 1195.0,
+      "qps": 3094.016327124158,
+      "recall@1": 1.0,
+      "recall@10": 1.0,
+      "recall@100": 0.991300000000004,
+      "recall@20": 1.0,
+      "recall@50": 1.0,
+      "rss_mb": 150.23828125,
+      "wall_sec": 0.3232894,
+      "workers": 2
+    },
+    {
+      "avg_scored": 1200.0,
+      "cpu_over_wall_x": 3.79644494820738,
+      "cpu_sec": 0.625,
+      "fallback_rate": 0.0,
+      "max_us": 1826.0,
+      "p50_us": 626.0,
+      "p95_us": 786.0,
+      "p99_us": 1117.0,
+      "qps": 6078.735428511335,
+      "recall@1": 1.0,
+      "recall@10": 1.0,
+      "recall@100": 0.991300000000004,
+      "recall@20": 1.0,
+      "recall@50": 1.0,
+      "rss_mb": 150.99609375,
+      "wall_sec": 0.1646277,
+      "workers": 4
+    },
+    {
+      "avg_scored": 1200.0,
+      "cpu_over_wall_x": 7.992000327352334,
+      "cpu_sec": 0.859375,
+      "fallback_rate": 0.0,
+      "max_us": 1830.0,
+      "p50_us": 746.0,
+      "p95_us": 1371.0,
+      "p99_us": 1584.0,
+      "qps": 9327.201009576238,
+      "recall@1": 1.0,
+      "recall@10": 1.0,
+      "recall@100": 0.991300000000004,
+      "recall@20": 1.0,
+      "recall@50": 1.0,
+      "rss_mb": 152.5703125,
+      "wall_sec": 0.1075294,
+      "workers": 8
+    },
+    {
+      "avg_scored": 1200.0,
+      "cpu_over_wall_x": 11.851288360529018,
+      "cpu_sec": 1.0625,
+      "fallback_rate": 0.0,
+      "max_us": 2690.0,
+      "p50_us": 900.0,
+      "p95_us": 1609.0,
+      "p99_us": 1923.0,
+      "qps": 11184.781538846983,
+      "recall@1": 1.0,
+      "recall@10": 1.0,
+      "recall@100": 0.991300000000004,
+      "recall@20": 1.0,
+      "recall@50": 1.0,
+      "rss_mb": 153.7109375,
+      "wall_sec": 0.0896527,
+      "workers": 12
+    },
+    {
+      "avg_scored": 1200.0,
+      "cpu_over_wall_x": 12.25114854517611,
+      "cpu_sec": 1.0,
+      "fallback_rate": 0.0,
+      "max_us": 3678.0,
+      "p50_us": 996.0,
+      "p95_us": 1643.0,
+      "p99_us": 1923.0,
+      "qps": 12302.952831709139,
+      "recall@1": 1.0,
+      "recall@10": 1.0,
+      "recall@100": 0.991300000000004,
+      "recall@20": 1.0,
+      "recall@50": 1.0,
+      "rss_mb": 154.3046875,
+      "wall_sec": 0.081625,
+      "workers": 16
+    }
+  ],
+  "notes": {
+    "scaling_efficiency_vs_1w": [
+      {
+        "efficiency": 1.0,
+        "workers": 1
+      },
+      {
+        "efficiency": 0.9800975852749576,
+        "workers": 2
+      },
+      {
+        "efficiency": 0.9627864376118107,
+        "workers": 4
+      },
+      {
+        "efficiency": 0.7386489129613585,
+        "workers": 8
+      },
+      {
+        "efficiency": 0.5905041763974266,
+        "workers": 12
+      },
+      {
+        "efficiency": 0.48715379490731575,
+        "workers": 16
+      }
+    ]
+  }
+}
