@@ -25,7 +25,7 @@ jobs:
             runner: ubuntu-24.04
             arch: x86_64
           - label: macos-arm64
-            runner: macos-15
+            runner: macos-26
             arch: arm64
             macos_deployment_target: "11.0"
           - label: macos-x64
