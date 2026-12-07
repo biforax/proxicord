@@ -95,8 +95,9 @@ jobs:
       - name: Build from sdist and run native-search smoke
         shell: bash
         run: |
-          python -m venv .venv-sdist
-          source .venv-sdist/bin/activate
+          sdist_venv="$RUNNER_TEMP/proxicord-0.2.2-sdist-venv"
+          python -m venv "$sdist_venv"
+          source "$sdist_venv/bin/activate"
           python -m pip install --no-deps dist/proxicord-0.2.2.tar.gz
           python scripts/smoke_installed_wheel.py "$GITHUB_WORKSPACE"
 
