@@ -2,7 +2,7 @@ name: Python native wheels
 
 on:
   push:
-    branches: [main, python-wheels-0.2.1]
+    branches: [main, python-wheels-0.2.1, python-wheels-0.2.2]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -65,4 +65,43 @@ jobs:
         with:
           name: proxicord-wheels-${{ matrix.label }}
           path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  sdist:
+    name: sdist
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install source-distribution tools
+        run: python -m pip install --upgrade build twine
+
+      - name: Generate deterministic native-search fixture
+        run: cargo run --release --example ffi_fixture --locked --target-dir target/fixture -- exports/fixture
+
+      - name: Build and check source distribution
+        run: |
+          python -m build --sdist --outdir dist
+          python -m twine check dist/proxicord-0.2.2.tar.gz
+
+      - name: Build from sdist and run native-search smoke
+        shell: bash
+        run: |
+          python -m venv .venv-sdist
+          source .venv-sdist/bin/activate
+          python -m pip install --no-deps dist/proxicord-0.2.2.tar.gz
+          python scripts/smoke_installed_wheel.py "$GITHUB_WORKSPACE"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proxicord-sdist
+          path: dist/proxicord-0.2.2.tar.gz
           if-no-files-found: error

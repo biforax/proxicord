@@ -51,7 +51,7 @@ def main() -> None:
         )
 
     version = proxicord.version()
-    if "0.2.1" not in version:
+    if "0.2.2" not in version:
         raise AssertionError(f"Unexpected installed engine version: {version}")
     print(f"Installed wheel smoke passed: {package_file}; {library_path}; {version}")
 
