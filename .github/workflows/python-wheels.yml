@@ -24,6 +24,12 @@ jobs:
           - label: linux-x64
             runner: ubuntu-24.04
             arch: x86_64
+          - label: macos-arm64
+            runner: macos-15
+            arch: arm64
+          - label: macos-x64
+            runner: macos-15-intel
+            arch: x86_64
 
     steps:
       - uses: actions/checkout@v4
