@@ -1,6 +1,6 @@
 [package]
 name = "proxicord"
-version = "0.2.0"
+version = "0.2.1"
 license = "AGPL-3.0"
 edition = "2021"
 default-run = "proxicord"
@@ -23,9 +23,7 @@ categories = ["algorithms", "data-structures"]
 # The C ABI surface lives in src/ffi.rs; the header is include/proxicord.h.
 [lib]
 name = "proxicord"
-# The rlib only: the shared-library export (cdylib) is its own crate at
-# cdylib/ — same lib name, no bin/dylib output-filename collision.
-crate-type = ["rlib"]
+crate-type = ["rlib", "cdylib"]
 
 # Proxicord 2.0 is deliberately CPU-only and dependency-light:
 #  - rayon: parallel k-means / encoding / batch search

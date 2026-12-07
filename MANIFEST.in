@@ -1,0 +1,12 @@
+include Cargo.toml
+include Cargo.lock
+include build.rs
+include LICENSE
+include README.md
+include SECURITY.md
+recursive-include src *
+recursive-include vendor *
+recursive-include include *
+recursive-include scripts *
+recursive-include proxicord *.py
+prune proxicord/lib

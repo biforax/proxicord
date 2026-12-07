@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel>=0.41"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "proxicord"
+version = "0.2.1"
+description = "Proxicord 2.0: CPU-first semantic retrieval engine (IVF-PQ + dynamic precision quantization, verified loading, and CLI)."
+readme = "README.md"
+license = "AGPL-3.0"
+requires-python = ">=3.9"
+keywords = [
+    "vector-search",
+    "ann",
+    "nearest-neighbor",
+    "ivf-pq",
+    "simd",
+    "semantic-search",
+    "vector-database",
+    "embeddings",
+    "rust",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.urls]
+Homepage = "https://biforax.com"
+Repository = "https://github.com/biforax/proxicord"
+Issues = "https://github.com/biforax/proxicord/issues"
+
+[project.scripts]
+proxicord = "proxicord.cli:main"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["proxicord*"]
+
+[tool.setuptools.package-data]
+proxicord = ["lib/*"]
