@@ -27,9 +27,11 @@ jobs:
           - label: macos-arm64
             runner: macos-15
             arch: arm64
+            macos_deployment_target: "11.0"
           - label: macos-x64
             runner: macos-15-intel
             arch: x86_64
+            macos_deployment_target: "10.12"
 
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +57,7 @@ jobs:
           CIBW_TEST_COMMAND: python {project}/scripts/smoke_installed_wheel.py {project}
           CIBW_BEFORE_ALL_LINUX: "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"
           CIBW_ENVIRONMENT_LINUX: "PATH=$HOME/.cargo/bin:$PATH"
+          CIBW_ENVIRONMENT_MACOS: "MACOSX_DEPLOYMENT_TARGET=${{ matrix.macos_deployment_target }}"
           CIBW_MANYLINUX_X86_64_IMAGE: manylinux2014
           CIBW_BUILD_VERBOSITY: "1"
 
