@@ -88,8 +88,15 @@ shards), fetched in parallel where the source allows:
 
 Every successful install is recorded in the app home's dataset registry
 (`~/.proxicord/datasets_registry.json`) — a later run (or a reinstalled
-binary anywhere on the machine) finds the staging with zero network. A stale
-registry entry (the staging vanished) self-heals into a fresh download.
+binary anywhere on the machine) finds the installed dataset with zero network.
+A stale registry entry (the dataset vanished) self-heals into a fresh download.
+
+The downloader stages each dataset under its destination root
+(`datasets/.<name>-staging-<pid>-<id>`), including downloaded parts and scratch
+files, then publishes it with one same-filesystem atomic rename. Reusable shard
+caches and the install registry remain under the safe external work root. A
+concurrent install never replaces an existing dataset, and stale staging is
+removed only when its recorded owner process is no longer running.
 
 ### Useful environment overrides
 - `L2_BENCH_QUERIES=<n>`: Cap query count

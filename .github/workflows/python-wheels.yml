@@ -2,7 +2,7 @@ name: Python native wheels
 
 on:
   push:
-    branches: [main, python-wheels-0.2.1, python-wheels-0.2.2]
+    branches: [main, python-wheels-0.2.1, python-wheels-0.2.2, fix/dataset-cross-filesystem-0.2.3]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -90,19 +90,19 @@ jobs:
       - name: Build and check source distribution
         run: |
           python -m build --sdist --outdir dist
-          python -m twine check dist/proxicord-0.2.2.tar.gz
+          python -m twine check dist/proxicord-0.2.3.tar.gz
 
       - name: Build from sdist and run native-search smoke
         shell: bash
         run: |
-          sdist_venv="$RUNNER_TEMP/proxicord-0.2.2-sdist-venv"
+          sdist_venv="$RUNNER_TEMP/proxicord-0.2.3-sdist-venv"
           python -m venv "$sdist_venv"
           source "$sdist_venv/bin/activate"
-          python -m pip install --no-deps dist/proxicord-0.2.2.tar.gz
+          python -m pip install --no-deps dist/proxicord-0.2.3.tar.gz
           python scripts/smoke_installed_wheel.py "$GITHUB_WORKSPACE"
 
       - uses: actions/upload-artifact@v4
         with:
           name: proxicord-sdist
-          path: dist/proxicord-0.2.2.tar.gz
+          path: dist/proxicord-0.2.3.tar.gz
           if-no-files-found: error

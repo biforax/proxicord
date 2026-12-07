@@ -1084,7 +1084,7 @@ dependencies = [
 
 [[package]]
 name = "proxicord"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "async-trait",
  "biforax-failsafe-engine",

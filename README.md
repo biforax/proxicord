@@ -1,23 +1,21 @@
-<div align="center">
-
-<img src="public/proxicord-logo.png" alt="Proxicord" width="550" />
-
 # Proxicord
 
 **CPU-first semantic retrieval engine — Rust core, C ABI, Python, Node.js, and CLI.**
 
 > **> 0.99 Recall@10 · ~1 ms median latency · ~200 MB resident — on the CPU you already have.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square)](https://github.com/biforax/proxicord/blob/main/LICENSE)
 [![crates.io](https://img.shields.io/crates/v/proxicord?style=flat-square&logo=rust&color=orange)](https://crates.io/crates/proxicord)
 [![PyPI](https://img.shields.io/pypi/v/proxicord?style=flat-square&logo=python&logoColor=white&color=3776AB)](https://pypi.org/project/proxicord/)
 [![npm](https://img.shields.io/npm/v/proxicord?style=flat-square&logo=npm&color=CB3837)](https://www.npmjs.com/package/proxicord)
 [![CI](https://img.shields.io/github/actions/workflow/status/biforax/proxicord/build.yml?branch=main&style=flat-square&logo=github&label=CI)](https://github.com/biforax/proxicord/actions/workflows/build.yml)
 [![Website](https://img.shields.io/badge/web-biforax.com-111827?style=flat-square)](https://biforax.com)
 
-[Overview](#overview) · [Highlights](#highlights) · [Installation](#installation) · [Quick Start](#quick-start) · [CLI](#cli) · [Benchmarks](#benchmarks) · [Architecture](#architecture) · [C ABI](#c-abi) · [License](#license)
+**Version 0.2.3** · License: AGPL-3.0 · [GitHub](https://github.com/biforax/proxicord) · [Website](https://biforax.com)
 
-</div>
+crates.io: `cargo add proxicord` — PyPI: `pip install proxicord` — npm: `npm install proxicord`
+
+*This is the package README. The full documentation — with benchmark plots, the CLI reference screenshot, and developer guides — lives on [GitHub](https://github.com/biforax/proxicord).*
 
 ---
 
@@ -25,7 +23,7 @@
 
 Proxicord is a CPU-first approximate nearest-neighbor (ANN) and semantic vector retrieval engine engineered for high recall with minimal resident memory and zero GPU or async-runtime dependencies. Its Rust core compiles into a native binary, a C ABI shared library (`include/proxicord.h`), and prebuilt bindings for Python (`pip`) and Node.js (`npm`) — so every language executes the exact same SIMD-dispatched retrieval path.
 
-**v0.2.2** ships a multi-stage guarded retrieval pipeline (IVF-PQ8 + OPQ rotation, dynamic precision quantization, predictive routing, exact reranking), a 12-check tamper-evident index loader, and a 10-stage reproducible benchmark harness that measures every engine it competes with on identical hardware, queries, and ground truth.
+**v0.2.3** ships a multi-stage guarded retrieval pipeline (IVF-PQ8 + OPQ rotation, dynamic precision quantization, predictive routing, exact reranking), a 12-check tamper-evident index loader, and a 10-stage reproducible benchmark harness that measures every engine it competes with on identical hardware, queries, and ground truth.
 
 ---
 
@@ -51,9 +49,6 @@ cargo install --git https://github.com/biforax/proxicord --locked
 ```
 
 `--locked` pins the exact dependency versions from `Cargo.lock` for a reproducible release build and places `proxicord` directly on your `PATH`.
-
-Python wheels bundle the platform-specific Rust C ABI library. If pip has no
-matching wheel and builds from source, Cargo and a native linker are required.
 
 | Ecosystem | Package | Install Command |
 | :--- | :--- | :--- |
@@ -151,10 +146,6 @@ Production indexes can be sealed and verified end-to-end with `open_verified` / 
 
 ## CLI
 
-<div align="center">
-  <img src="public/cli-demo.png" alt="Proxicord CLI Reference" width="640" />
-</div>
-
 ### Command Reference
 
 | Command | Description |
@@ -206,7 +197,7 @@ All results come from a unified harness running **real wall-clock concurrent exe
 | **Index resident** | `162.4 MiB` ¹ | `201.4 MB` | — |
 | **RSS** | `206 MB` | `276.2 MB` | `474 MB` |
 
-¹ From the pinned local run in [`results/sift1m/benchmark_result.md`](results/sift1m/benchmark_result.md).
+¹ From the pinned local run: [results/sift1m/benchmark_result.md](https://github.com/biforax/proxicord/blob/main/results/sift1m/benchmark_result.md).
 
 *SIFT-1M / DEEP-1M: 16 workers, 1,000 queries. DBpedia-OpenAI: 14 workers, 10 consecutive runs (10/10 OK), operating point `nprobe=320 · rerank=5000`; worst per-run p99 across the 10 runs: 35.7 ms.*
 
@@ -258,7 +249,7 @@ Highest-recall configuration found for each engine, same queries, same ground tr
 
 ### Index Build & Kernel Profile
 
-From the pinned SIFT-1M run ([`results/sift1m/benchmark_result.md`](results/sift1m/benchmark_result.md), release build, 14 workers, burst protocol, timestamp `20261130-102619`):
+From the pinned SIFT-1M run ([results/sift1m/benchmark_result.md](https://github.com/biforax/proxicord/blob/main/results/sift1m/benchmark_result.md), release build, 14 workers, burst protocol, timestamp `20261130-102619`):
 
 | Stage | Measured |
 | :--- | :--- |
@@ -268,29 +259,9 @@ From the pinned SIFT-1M run ([`results/sift1m/benchmark_result.md`](results/sift
 | Compression | `516 MB` raw → `162.4 MiB` resident index (**3.03×**) |
 | Memory | peak RSS `746.1 MB` → steady-state `204.33 MB` |
 | CPU utilization | `91.4%` peak across 16 cores |
-| Per-query kernel (median) | distance kernel `987 µs` · routing `85 µs` · rerank `142 µs` · `96` IVF cells visited per query |
+| Per-query kernel (median) | distance kernel `987 µs` · routing `85 µs` · rerank `142 µs` · `96` elements visited per query |
 
-### Benchmark Plots
-
-<div align="center">
-
-| SIFT-1M Overview | Deep-1M Overview |
-| :---: | :---: |
-| ![SIFT-1M Overview](public/charts/overview_dashboard_sift1m.png) | ![Deep-1M Overview](public/charts/overview_dashboard_deep1m.png) |
-
-| Recall vs. QPS (SIFT-1M, 16w) | Recall vs. QPS (Deep-1M, 16w) |
-| :---: | :---: |
-| ![SIFT-1M Recall vs QPS](public/charts/recall_vs_qps_sift1m_16w.png) | ![Deep-1M Recall vs QPS](public/charts/recall_vs_qps_deep1m_16w.png) |
-
-| Memory Footprint (SIFT-1M, 16w) | Memory Footprint (Deep-1M, 16w) |
-| :---: | :---: |
-| ![SIFT-1M Memory](public/charts/memory_sift1m_16w.png) | ![Deep-1M Memory](public/charts/memory_deep1m_16w.png) |
-
-| Worker Scaling (SIFT-1M) | Worker Scaling (Deep-1M) |
-| :---: | :---: |
-| ![SIFT-1M Scaling](public/charts/scaling_sift1m.png) | ![Deep-1M Scaling](public/charts/scaling_deep1m.png) |
-
-</div>
+Benchmark plots (Recall-vs-QPS curves, memory footprints, worker scaling) are published in the repository under [public/charts/](https://github.com/biforax/proxicord/tree/main/public/charts).
 
 ### Test on Your Own Hardware (10-Stage Benchmark Pipeline)
 
@@ -313,7 +284,7 @@ proxicord --benchmark --sift --protocol sustained
 
 - **Where results are written:** Each run writes `benchmark_result.md`, `benchmark_result.json`, and `benchmark_result.csv` to `./results/<dataset>/` (overridable via `L2_BENCH_RESULTS_DIR`), alongside full execution logs, event streams, and stage manifests in `./results/<dataset>/audit_dir/<timestamp>/`.
 - **Protocols:** `--protocol burst` (default) runs 1,000 queries × 3 passes with 2,000 ms settle gaps and reports the per-cell median; `--protocol sustained` runs the full query workload in a single continuous stream.
-- **Full guide:** See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for environment overrides, dataset preparation, and metric definitions.
+- **Full guide:** See the [Benchmark Methodology](https://github.com/biforax/proxicord/blob/main/docs/BENCHMARKS.md) for environment overrides, dataset preparation, and metric definitions.
 
 ---
 
@@ -335,10 +306,10 @@ proxicord/
 
 **Documentation:**
 
-- [Architecture Guide](docs/ARCHITECTURE.md)
-- [Benchmark Methodology](docs/BENCHMARKS.md)
-- [C ABI / FFI Guide](docs/FFI_GUIDE.md)
-- [Tuning Guide](docs/TUNING.md)
+- [Architecture Guide](https://github.com/biforax/proxicord/blob/main/docs/ARCHITECTURE.md)
+- [Benchmark Methodology](https://github.com/biforax/proxicord/blob/main/docs/BENCHMARKS.md)
+- [C ABI / FFI Guide](https://github.com/biforax/proxicord/blob/main/docs/FFI_GUIDE.md)
+- [Tuning Guide](https://github.com/biforax/proxicord/blob/main/docs/TUNING.md)
 
 ---
 
@@ -362,10 +333,10 @@ The entire engine is exposed through a frozen seven-symbol surface (`include/pro
 cargo build --release --lib --no-default-features
 ```
 
-See [docs/FFI_GUIDE.md](docs/FFI_GUIDE.md) for linking instructions on Windows (`proxicord.dll`), Linux (`libproxicord.so`), and macOS (`libproxicord.dylib`).
+See the [C ABI / FFI Guide](https://github.com/biforax/proxicord/blob/main/docs/FFI_GUIDE.md) for linking instructions on Windows (`proxicord.dll`), Linux (`libproxicord.so`), and macOS (`libproxicord.dylib`).
 
 ---
 
 ## License
 
-Copyright (C) 2026 **Biforax**. Licensed under the **GNU Affero General Public License v3.0 (`AGPL-3.0`)** — see [LICENSE](LICENSE) for full terms and commercial licensing details.
+Copyright (C) 2026 **Biforax**. Licensed under the **GNU Affero General Public License v3.0 (`AGPL-3.0`)** — see the [LICENSE](https://github.com/biforax/proxicord/blob/main/LICENSE) file for full terms and commercial licensing details.
