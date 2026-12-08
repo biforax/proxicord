@@ -1061,7 +1061,7 @@ dependencies = [
 
 [[package]]
 name = "proxicord"
-version = "0.2.0"
+version = "0.2.3"
 dependencies = [
  "async-trait",
  "bincode",

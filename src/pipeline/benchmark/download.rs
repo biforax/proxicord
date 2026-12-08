@@ -72,6 +72,7 @@ use md5::{Digest, Md5};
 use sha2::Sha256;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -124,8 +125,14 @@ pub enum SourceUrl {
     HttpOwned(String),
     /// Resolve `<api>?public_key=<key>&path=<path>` to a one-shot HTTP href,
     /// then fetch it (ranges supported by the storage backend).
-    YandexDisk { path: &'static str },
-    Ftp { host: &'static str, port: u16, path: &'static str },
+    YandexDisk {
+        path: &'static str,
+    },
+    Ftp {
+        host: &'static str,
+        port: u16,
+        path: &'static str,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -138,7 +145,11 @@ pub enum RungKind {
     /// (disclosed shell-out; skipped when the host lacks python+h5py).
     SiftHdf5 { url: SourceUrl },
     /// Download the three fvecs/ivecs files directly (a TEXMEX copy).
-    SiftFiles { base: SourceUrl, query: SourceUrl, gt: SourceUrl },
+    SiftFiles {
+        base: SourceUrl,
+        query: SourceUrl,
+        gt: SourceUrl,
+    },
     /// The dbpedia-openai-100k staging recipe: download the dataset's own
     /// parquet shards (sha256-pinned from the HF LFS metadata), then run the
     /// repo's conversion + GT scripts over them via python+pyarrow
@@ -519,6 +530,221 @@ pub fn safe_work_root() -> PathBuf {
     p
 }
 
+static STAGING_NONCE: AtomicU64 = AtomicU64::new(0);
+
+fn staging_owner_pid(entry_name: &str, prefix: &str) -> Option<u32> {
+    let suffix = entry_name.strip_prefix(prefix)?;
+    let parts: Vec<_> = suffix.split('-').collect();
+    if !(1..=2).contains(&parts.len())
+        || parts
+            .iter()
+            .any(|part| part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_digit()))
+    {
+        return None;
+    }
+    parts[0].parse().ok()
+}
+
+#[cfg(unix)]
+fn process_is_running(pid: u32) -> bool {
+    let Ok(pid) = libc::pid_t::try_from(pid) else {
+        return false;
+    };
+    if pid <= 0 {
+        return false;
+    }
+    let result = unsafe { libc::kill(pid, 0) };
+    result == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+}
+
+#[cfg(windows)]
+fn process_is_running(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_INVALID_PARAMETER};
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE};
+
+    let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
+    if handle != 0 {
+        unsafe {
+            CloseHandle(handle);
+        }
+        true
+    } else {
+        unsafe { GetLastError() != ERROR_INVALID_PARAMETER }
+    }
+}
+
+#[cfg(not(any(unix, windows)))]
+fn process_is_running(_pid: u32) -> bool {
+    true
+}
+
+fn cleanup_stale_stagings(parent: &Path, name: &str, opts: &DownloadOptions) {
+    let prefix = format!(".{name}-staging-");
+    let entries = match std::fs::read_dir(parent) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+        Err(e) => {
+            io_step(
+                opts,
+                format!(
+                    "could not scan stale staging root {}: {e}",
+                    parent.display()
+                ),
+            );
+            return;
+        }
+    };
+
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(e) => {
+                io_step(
+                    opts,
+                    format!("could not inspect an entry under {}: {e}", parent.display()),
+                );
+                continue;
+            }
+        };
+        let entry_name = entry.file_name().to_string_lossy().into_owned();
+        let Some(pid) = staging_owner_pid(&entry_name, &prefix) else {
+            continue;
+        };
+        match entry.file_type() {
+            Ok(file_type) if file_type.is_dir() && !process_is_running(pid) => {
+                match std::fs::remove_dir_all(entry.path()) {
+                    Ok(()) => io_step(opts, format!("stale staging removed: {entry_name}")),
+                    Err(e) => io_step(
+                        opts,
+                        format!(
+                            "could not remove stale staging {}: {e}",
+                            entry.path().display()
+                        ),
+                    ),
+                }
+            }
+            Ok(_) => {}
+            Err(e) => io_step(
+                opts,
+                format!(
+                    "could not inspect staging candidate {}: {e}",
+                    entry.path().display()
+                ),
+            ),
+        }
+    }
+}
+
+fn create_staging_dir(root: &Path, name: &str) -> std::io::Result<PathBuf> {
+    for _ in 0..1024 {
+        let nonce = STAGING_NONCE.fetch_add(1, Ordering::Relaxed);
+        let staging = root.join(format!(".{name}-staging-{}-{nonce}", std::process::id()));
+        match std::fs::create_dir(&staging) {
+            Ok(()) => return Ok(staging),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "could not allocate a unique staging directory after 1024 attempts",
+    ))
+}
+
+fn remove_dir_if_exists(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_dir_all(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+fn staged_file_path(staging: &Path, file: &str) -> Result<PathBuf, String> {
+    let relative = Path::new(file);
+    if relative.components().count() != 1
+        || relative.file_name().and_then(|name| name.to_str()) != Some(file)
+    {
+        return Err(format!("invalid staged dataset filename: {file}"));
+    }
+    Ok(staging.join(relative))
+}
+
+fn verify_staged_install(
+    name: &str,
+    staging: &Path,
+    files: &[String],
+    verdicts: &[ShaVerdict],
+) -> Result<(), String> {
+    if files.is_empty() {
+        return Err("the successful rung reported no dataset files".into());
+    }
+    if staging.join("work").exists() {
+        return Err(format!(
+            "scratch files remain in staging work directory {}",
+            staging.join("work").display()
+        ));
+    }
+
+    for file in files {
+        let path = staged_file_path(staging, file)?;
+        let metadata = std::fs::metadata(&path)
+            .map_err(|e| format!("expected staged file {}: {e}", path.display()))?;
+        if !metadata.is_file() || metadata.len() == 0 {
+            return Err(format!(
+                "expected a non-empty staged dataset file at {}",
+                path.display()
+            ));
+        }
+    }
+
+    let required_files: &[&str] = match name {
+        "sift1m" => &[
+            "sift_base.fvecs",
+            "sift_query.fvecs",
+            "sift_groundtruth.ivecs",
+        ],
+        "deep1m" => &["base.fvecs", "query.fvecs"],
+        "dbpedia-openai" => &[
+            "dbpedia_openai_base.fvecs",
+            "dbpedia_openai_query.fvecs",
+            "dbpedia_openai_gt.ivecs",
+        ],
+        _ => &[],
+    };
+    for required in required_files {
+        if !files.iter().any(|file| file == required) {
+            return Err(format!(
+                "successful rung omitted required {name} dataset file {required}"
+            ));
+        }
+    }
+
+    for verdict in verdicts {
+        let path = staged_file_path(staging, &verdict.file)?;
+        if !files.iter().any(|file| file == &verdict.file) {
+            return Err(format!(
+                "checksum verdict references unreported staged file {}",
+                verdict.file
+            ));
+        }
+        let actual = sha256_file(&path)
+            .ok_or_else(|| format!("could not checksum staged file {}", path.display()))?;
+        if actual != verdict.actual_sha256 {
+            return Err(format!(
+                "staged file {} changed after checksum verification",
+                path.display()
+            ));
+        }
+        if verdict.matches_certified != (actual == verdict.pinned_sha256) {
+            return Err(format!(
+                "checksum verdict for {} does not match the staged bytes",
+                path.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
 impl Default for DownloadOptions {
     fn default() -> Self {
         Self {
@@ -678,7 +904,9 @@ pub fn registered_dataset_dir(work_root: Option<&Path>, name: &str) -> Option<Pa
 /// Record where a dataset staging lives (upsert; best-effort — a registry
 /// write failure never fails the install).
 fn register_dataset(work_root: Option<&Path>, name: &str, dir: &Path) {
-    let Ok(file) = registry_file(work_root) else { return };
+    let Ok(file) = registry_file(work_root) else {
+        return;
+    };
     let mut v: serde_json::Value = std::fs::read_to_string(&file)
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
@@ -702,9 +930,11 @@ pub fn ensure_installed(
 ) -> Result<InstallOutcome, DownloadRefusal> {
     let Some(ladder) = ladder_for(name) else {
         return Err(DownloadRefusal {
-            message: format!("no download ladder is registered for dataset '{name}' — \
+            message: format!(
+                "no download ladder is registered for dataset '{name}' — \
                  only the named benchmark tails (sift1m, deep1m) auto-install; \
-                 bring any other dataset with --path <folder>"),
+                 bring any other dataset with --path <folder>"
+            ),
         });
     };
     install_ladder(&ladder, opts, &RealTransport, free_disk_override)
@@ -724,10 +954,13 @@ pub fn install_ladder(
     // The registry first: an installed binary finds stagings it has recorded
     // (the repo may be anywhere; the exe walk-up cannot reach it).
     if let Some(dir) = registered_dataset_dir(opts.work_root.as_deref(), name) {
-        io_step(opts, format!(
-            "{name} is already installed at {} (registered) — nothing to fetch",
-            dir.display()
-        ));
+        io_step(
+            opts,
+            format!(
+                "{name} is already installed at {} (registered) — nothing to fetch",
+                dir.display()
+            ),
+        );
         return Ok(InstallOutcome {
             dataset: name.to_string(),
             dir,
@@ -745,7 +978,13 @@ pub fn install_ladder(
     if dataset_present(root, name) {
         let dir = dataset_dir(root, name);
         register_dataset(opts.work_root.as_deref(), name, &dir);
-        io_step(opts, format!("{name} is already installed at {} — nothing to fetch", dir.display()));
+        io_step(
+            opts,
+            format!(
+                "{name} is already installed at {} — nothing to fetch",
+                dir.display()
+            ),
+        );
         return Ok(InstallOutcome {
             dataset: name.to_string(),
             dir,
@@ -760,8 +999,9 @@ pub fn install_ladder(
         });
     }
 
-    std::fs::create_dir_all(root)
-        .map_err(|e| DownloadRefusal { message: format!("create dataset root {}: {e}", root.display()) })?;
+    std::fs::create_dir_all(root).map_err(|e| DownloadRefusal {
+        message: format!("create dataset root {}: {e}", root.display()),
+    })?;
 
     // Preflight: refuse-or-warn against the rungs' footprints (the largest
     // rung's need covers them all; per-rung checks run again at attempt time).
@@ -788,45 +1028,43 @@ pub fn install_ladder(
             });
         }
         Some(f) if f < required * 2 => {
-            io_step(opts, format!(
+            io_step(
+                opts,
+                format!(
                 "WARNING: disk is tight for {name}: {} MB free, ladder steps need up to {} MB — \
                  proceeding, but a full ladder walk may exhaust the volume",
                 f / (1024 * 1024),
                 required / (1024 * 1024),
-            ));
+            ),
+            );
         }
         _ => {}
     }
 
-    // The SAFE work root: the shard cache, the staging, and the parts live
-    // OUTSIDE the repo tree — this machine's deletion incidents
-    // (2026-11-20..28) ate C:\proxicord-internal files repeatedly (`.git`,
-    // `artifacts/` ×3, datasets files, a 34.5k-line working-tree rollback);
-    // the sibling backup zone survived every one. The INSTALLED dataset
-    // still publishes into the dataset root (the repo convention); only the
-    // transient working set + the verified-shard cache are relocated.
-    // Injected (tests): their temp dir IS the work root — full isolation,
-    // the stale sweep skipped (an injected root has no foreign stagings).
+    // Keep reusable caches and the registry under the safe external work root.
+    // Staging and scratch stay under the dataset root so publication is a
+    // same-filesystem atomic rename.
     let work_root = opts.work_root.clone().unwrap_or_else(safe_work_root);
-    let stale_prefix = format!(".{}-staging-", name);
-    if opts.work_root.is_none() {
-        if let Ok(entries) = std::fs::read_dir(&work_root) {
-            for e in entries.filter_map(|e| e.ok()) {
-                let n = e.file_name().to_string_lossy().into_owned();
-                if n.starts_with(&stale_prefix) {
-                    let _ = std::fs::remove_dir_all(e.path());
-                    io_step(opts, format!("stale staging removed: {}", n));
-                }
-            }
-        }
+    cleanup_stale_stagings(root, name, opts);
+    if work_root.as_path() != root {
+        cleanup_stale_stagings(&work_root, name, opts);
     }
 
-    // Atomic staging: everything lands here first; the publish is one rename.
-    let staging = work_root.join(format!(".{}-staging-{}", name, std::process::id()));
-    let _ = std::fs::remove_dir_all(&staging);
-    std::fs::create_dir_all(staging.join("work")).map_err(|e| DownloadRefusal {
-        message: format!("create staging {}: {e}", staging.display()),
+    let staging = create_staging_dir(root, name).map_err(|e| DownloadRefusal {
+        message: format!("create staging under dataset root {}: {e}", root.display()),
     })?;
+    if let Err(e) = std::fs::create_dir(staging.join("work")) {
+        let cleanup = remove_dir_if_exists(&staging).err();
+        return Err(DownloadRefusal {
+            message: format!(
+                "create staging work directory {}: {e}{}",
+                staging.join("work").display(),
+                cleanup
+                    .map(|cleanup| format!("; staging cleanup also failed: {cleanup}"))
+                    .unwrap_or_default()
+            ),
+        });
+    }
 
     let mut attempts: Vec<RungAttempt> = Vec::new();
     let mut outcome_files: Vec<String> = Vec::new();
@@ -853,13 +1091,16 @@ pub fn install_ladder(
                 continue;
             }
         }
-        io_step(opts, format!(
-            "ladder {}/{} [{}] {}",
-            i + 1,
-            ladder.rungs.len(),
-            rung.name,
-            rung.desc
-        ));
+        io_step(
+            opts,
+            format!(
+                "ladder {}/{} [{}] {}",
+                i + 1,
+                ladder.rungs.len(),
+                rung.name,
+                rung.desc
+            ),
+        );
         let rt0 = Instant::now();
         match run_rung(rung, &staging, root, opts, transport) {
             Ok(installed) => {
@@ -877,7 +1118,10 @@ pub fn install_ladder(
                 break;
             }
             Err(e) => {
-                io_step(opts, format!("[{}] failed: {e} — trying the next rung", rung.name));
+                io_step(
+                    opts,
+                    format!("[{}] failed: {e} — trying the next rung", rung.name),
+                );
                 attempts.push(RungAttempt {
                     rung: rung.name.to_string(),
                     status: AttemptStatus::Failed,
@@ -885,58 +1129,159 @@ pub fn install_ladder(
                     seconds: rt0.elapsed().as_secs_f64(),
                     bytes: 0,
                 });
-                // Never leave a half dataset: wipe the staging work area
-                // (partial parts, scratch) before the next rung.
-                let _ = std::fs::remove_dir_all(staging.join("work"));
-                std::fs::create_dir_all(staging.join("work")).ok();
+                if let Err(cleanup) = remove_dir_if_exists(&staging.join("work")) {
+                    let staging_cleanup = remove_dir_if_exists(&staging).err();
+                    return Err(DownloadRefusal {
+                        message: format!(
+                            "could not clear failed rung scratch {}: {cleanup}{}",
+                            staging.join("work").display(),
+                            staging_cleanup
+                                .map(|e| format!("; staging cleanup also failed: {e}"))
+                                .unwrap_or_default()
+                        ),
+                    });
+                }
+                if let Err(e) = std::fs::create_dir(staging.join("work")) {
+                    let staging_cleanup = remove_dir_if_exists(&staging).err();
+                    return Err(DownloadRefusal {
+                        message: format!(
+                            "could not recreate staging work directory {}: {e}{}",
+                            staging.join("work").display(),
+                            staging_cleanup
+                                .map(|cleanup| format!("; staging cleanup also failed: {cleanup}"))
+                                .unwrap_or_default()
+                        ),
+                    });
+                }
             }
         }
     }
 
     let seconds = t0.elapsed().as_secs_f64();
     let Some(rung_name) = used_rung else {
-        // Failed everywhere: remove the staging tree entirely — no partial
-        // dataset ever stays on disk — and refuse naming every attempt.
-        let _ = std::fs::remove_dir_all(&staging);
-        return Err(DownloadRefusal {
-            message: refusal_message(ladder, &attempts),
-        });
+        let cleanup = remove_dir_if_exists(&staging).err();
+        let mut message = refusal_message(ladder, &attempts);
+        if let Some(cleanup) = cleanup {
+            message.push_str(&format!(
+                "\nCould not clean failed staging {}: {cleanup}",
+                staging.display()
+            ));
+        }
+        return Err(DownloadRefusal { message });
     };
-    let _ = rung_name;
 
-    // The scratch area (tarball/hdf5/.part leftovers) never publishes.
-    let _ = std::fs::remove_dir_all(staging.join("work"));
+    if let Err(e) = remove_dir_if_exists(&staging.join("work")) {
+        let cleanup = remove_dir_if_exists(&staging).err();
+        return Err(DownloadRefusal {
+            message: format!(
+                "could not remove staging scratch {}: {e}{}",
+                staging.join("work").display(),
+                cleanup
+                    .map(|cleanup| format!("; staging cleanup also failed: {cleanup}"))
+                    .unwrap_or_default()
+            ),
+        });
+    }
+    if let Err(e) = verify_staged_install(name, &staging, &outcome_files, &verdicts) {
+        let cleanup = remove_dir_if_exists(&staging).err();
+        return Err(DownloadRefusal {
+            message: format!(
+                "refusing to publish unverified {name} staging at {}: {e}{}",
+                staging.display(),
+                cleanup
+                    .map(|cleanup| format!("; staging cleanup also failed: {cleanup}"))
+                    .unwrap_or_default()
+            ),
+        });
+    }
 
     // Publish: write the receipt + provenance meta into the staging dir, then
     // rename it into place. If the rename fails because another process raced
     // us and installed the dataset meanwhile, keep THEIRS and drop ours — the
     // dataset is installed either way, and we never delete a dataset we did
     // not just build.
-    write_receipt(ladder, &staging, &attempts, &verdicts, outcome_bytes, seconds);
+    write_receipt(
+        ladder,
+        &staging,
+        &attempts,
+        &verdicts,
+        outcome_bytes,
+        seconds,
+    );
     let target = dataset_dir(root, name);
     match std::fs::rename(&staging, &target) {
         Ok(()) => {}
-        Err(_) => {
-            let _ = std::fs::remove_dir_all(&staging);
-            if !dataset_present(root, name) {
-                return Err(DownloadRefusal {
-                    message: format!(
-                        "downloaded {name} but could not publish it to {}: rename failed and \
-                         no dataset is present (check permissions)",
+        Err(rename_error) => {
+            if dataset_present(root, name) {
+                let cleanup = remove_dir_if_exists(&staging).err();
+                register_dataset(opts.work_root.as_deref(), name, &target);
+                if let Some(cleanup) = cleanup {
+                    return Err(DownloadRefusal {
+                        message: format!(
+                            "another installer published {name} at {}, but this install's \
+                             staging could not be removed; rename error ({:?}): {}; staging: {}; \
+                             destination: {}; cleanup error: {cleanup}",
+                            target.display(),
+                            rename_error.kind(),
+                            rename_error,
+                            staging.display(),
+                            target.display()
+                        ),
+                    });
+                }
+                io_step(
+                    opts,
+                    format!(
+                        "another installer published {name} at {}; keeping the installed dataset; \
+                         rename error ({:?}): {}; staging: {}; destination: {}",
+                        target.display(),
+                        rename_error.kind(),
+                        rename_error,
+                        staging.display(),
                         target.display()
                     ),
+                );
+                let _ = place_certified_artifact(name, root);
+                return Ok(InstallOutcome {
+                    dataset: name.to_string(),
+                    dir: target,
+                    already_present: true,
+                    rung_used: Some(rung_name),
+                    attempts,
+                    installed_files: outcome_files,
+                    bytes_downloaded: outcome_bytes,
+                    seconds,
+                    sha_verdicts: verdicts,
+                    free_disk_before: free,
                 });
             }
+            let cleanup = remove_dir_if_exists(&staging).err();
+            return Err(DownloadRefusal {
+                message: format!(
+                    "downloaded {name} but could not publish it: rename failed ({:?}): {}; \
+                     staging: {}; destination: {}{}",
+                    rename_error.kind(),
+                    rename_error,
+                    staging.display(),
+                    target.display(),
+                    cleanup
+                        .map(|cleanup| format!("; staging cleanup also failed: {cleanup}"))
+                        .unwrap_or_default()
+                ),
+            });
         }
     }
 
-    io_step(opts, format!(
-        "{name} installed at {} ({}, {} files, {:.1} s)",
-        target.display(),
-        outcome_bytes as f64 / (1024.0 * 1024.0),
-        outcome_files.len(),
-        seconds,
-    ));
+    io_step(
+        opts,
+        format!(
+            "{name} installed at {} ({}, {} files, {:.1} s)",
+            target.display(),
+            outcome_bytes as f64 / (1024.0 * 1024.0),
+            outcome_files.len(),
+            seconds,
+        ),
+    );
     // Register the fresh staging (installed binaries find it forever after).
     register_dataset(opts.work_root.as_deref(), name, &target);
     // The certified-artifact reuse path (the dbpedia tail): place the F11
@@ -947,7 +1292,13 @@ pub fn install_ladder(
         dataset: name.to_string(),
         dir: target,
         already_present: false,
-        rung_used: Some(attempts.iter().find(|a| a.status == AttemptStatus::Used).map(|a| a.rung.clone()).unwrap_or_default()),
+        rung_used: Some(
+            attempts
+                .iter()
+                .find(|a| a.status == AttemptStatus::Used)
+                .map(|a| a.rung.clone())
+                .unwrap_or_default(),
+        ),
         attempts,
         installed_files: outcome_files,
         bytes_downloaded: outcome_bytes,
@@ -994,7 +1345,9 @@ pub fn manual_instructions(name: &str) -> String {
              1,100 of deep1B_queries.fvecs as datasets/deep1m/query.fvecs; the pipeline \
              derives the exact ground truth at run time"
         ),
-        other => format!("Manual install for {other}: place the dataset's fvecs files under datasets/{other}/"),
+        other => format!(
+            "Manual install for {other}: place the dataset's fvecs files under datasets/{other}/"
+        ),
     }
 }
 
@@ -1037,8 +1390,18 @@ fn run_rung(
             query_bytes,
             query_records,
         } => run_deep_slice(
-            base, query, *format, *dim, *base_bytes, *base_records, *query_bytes, *query_records,
-            rung, staging, opts, transport,
+            base,
+            query,
+            *format,
+            *dim,
+            *base_bytes,
+            *base_records,
+            *query_bytes,
+            *query_records,
+            rung,
+            staging,
+            opts,
+            transport,
         ),
     }
 }
@@ -1095,15 +1458,33 @@ fn fetch_shard_cached(
 ) -> Result<(String, u64, bool), String> {
     let cache_path = cache_dir.join(format!("{}.parquet", shard.sha256));
     let dest = work_dir.join(&short_name);
-    if cache_path.is_file()
-        && std::fs::metadata(&cache_path).map(|m| m.len()).unwrap_or(0) == shard.bytes
-    {
-        std::fs::copy(&cache_path, &dest)
-            .map_err(|e| format!("cache copy {}: {e}", cache_path.display()))?;
-        io.step(format!(
-            "cache hit: {short_name} restored from the verified hf-cache (zero download)"
-        ));
-        return Ok((short_name, shard.bytes, true));
+    match shard_cache_matches(&cache_path, shard) {
+        Ok(true) => {
+            std::fs::copy(&cache_path, &dest)
+                .map_err(|e| format!("cache copy {}: {e}", cache_path.display()))?;
+            io.step(format!(
+                "cache hit: {short_name} restored from the verified hf-cache (zero download)"
+            ));
+            return Ok((short_name, shard.bytes, true));
+        }
+        Ok(false) if cache_path.exists() => {
+            let metadata = std::fs::symlink_metadata(&cache_path)
+                .map_err(|e| format!("inspect invalid cache {}: {e}", cache_path.display()))?;
+            if !metadata.file_type().is_file() {
+                return Err(format!(
+                    "invalid hf-cache entry is not a regular file: {}",
+                    cache_path.display()
+                ));
+            }
+            std::fs::remove_file(&cache_path)
+                .map_err(|e| format!("remove invalid cache entry {}: {e}", cache_path.display()))?;
+            io.step(format!(
+                "discarded invalid cached shard {} and will fetch it again",
+                shard.file
+            ));
+        }
+        Ok(false) => {}
+        Err(e) => return Err(e),
     }
     let url = format!("{base_url}/{}", shard.file);
     let part = work_dir.join(format!("{short_name}.part"));
@@ -1118,10 +1499,109 @@ fn fetch_shard_cached(
             shard.file, fetched.sha256, shard.sha256
         ));
     }
-    std::fs::rename(&part, &cache_path).map_err(|e| format!("cache store: {e}"))?;
-    std::fs::copy(&cache_path, &dest).map_err(|e| format!("work copy: {e}"))?;
+    let cache_temp = copy_to_cache_temp(&part, cache_dir, shard.sha256)?;
+    if !shard_cache_matches(&cache_temp, shard)? {
+        let cleanup = std::fs::remove_file(&cache_temp).err();
+        return Err(format!(
+            "could not verify cache temp {}; checksum or size did not match the shard pin{}",
+            cache_temp.display(),
+            cleanup
+                .map(|e| format!("; cache temp cleanup also failed: {e}"))
+                .unwrap_or_default()
+        ));
+    }
+    if let Err(rename_error) = std::fs::rename(&cache_temp, &cache_path) {
+        let valid_destination = match shard_cache_matches(&cache_path, shard) {
+            Ok(true) => {
+                std::fs::remove_file(&cache_temp).map_err(|e| {
+                    format!("remove redundant cache temp {}: {e}", cache_temp.display())
+                })?;
+                true
+            }
+            Ok(false) => false,
+            Err(e) => {
+                let cleanup = std::fs::remove_file(&cache_temp).err();
+                return Err(format!(
+                    "cache store rename failed ({:?}): {}; staging cache file: {}; cache destination: {}; \
+                     could not validate destination cache entry: {e}{}",
+                    rename_error.kind(),
+                    rename_error,
+                    cache_temp.display(),
+                    cache_path.display(),
+                    cleanup
+                        .map(|cleanup| format!("; cache temp cleanup also failed: {cleanup}"))
+                        .unwrap_or_default()
+                ));
+            }
+        };
+        if !valid_destination {
+            let cleanup = std::fs::remove_file(&cache_temp).err();
+            return Err(format!(
+                "cache store rename failed ({:?}): {}; staging cache file: {}; cache destination: {}; \
+                 no valid cache entry exists at the destination{}",
+                rename_error.kind(),
+                rename_error,
+                cache_temp.display(),
+                cache_path.display(),
+                cleanup
+                    .map(|cleanup| format!("; cache temp cleanup also failed: {cleanup}"))
+                    .unwrap_or_default()
+            ));
+        }
+    }
+    std::fs::copy(&part, &dest).map_err(|e| format!("work copy: {e}"))?;
     io.step(format!("sha256 verified + cached: {}", shard.file));
     Ok((short_name, fetched.bytes, false))
+}
+
+fn shard_cache_matches(path: &Path, shard: &DbpediaShard) -> Result<bool, String> {
+    let metadata = match std::fs::metadata(path) {
+        Ok(metadata) => metadata,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(format!("inspect cache {}: {e}", path.display())),
+    };
+    if !metadata.is_file() || metadata.len() != shard.bytes {
+        return Ok(false);
+    }
+    let actual = sha256_file(path)
+        .ok_or_else(|| format!("could not checksum cached shard {}", path.display()))?;
+    Ok(actual == shard.sha256)
+}
+
+fn copy_to_cache_temp(source: &Path, cache_dir: &Path, sha256: &str) -> Result<PathBuf, String> {
+    for _ in 0..1024 {
+        let nonce = STAGING_NONCE.fetch_add(1, Ordering::Relaxed);
+        let temp = cache_dir.join(format!(
+            ".{sha256}.cache-tmp-{}-{nonce}",
+            std::process::id()
+        ));
+        let mut output = match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp)
+        {
+            Ok(output) => output,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("create cache temp {}: {e}", temp.display())),
+        };
+        let copy_result = (|| {
+            let mut input = std::fs::File::open(source)?;
+            std::io::copy(&mut input, &mut output)?;
+            output.sync_all()
+        })();
+        if let Err(e) = copy_result {
+            let cleanup = std::fs::remove_file(&temp).err();
+            return Err(format!(
+                "copy verified shard into cache temp {}: {e}{}",
+                temp.display(),
+                cleanup
+                    .map(|cleanup| format!("; temp cleanup also failed: {cleanup}"))
+                    .unwrap_or_default()
+            ));
+        }
+        return Ok(temp);
+    }
+    Err("could not allocate a unique cache temp after 1024 attempts".into())
 }
 
 fn run_dbpedia_parquet(
@@ -1147,8 +1627,7 @@ fn run_dbpedia_parquet(
         Ok(d) if !d.trim().is_empty() => PathBuf::from(d.trim()),
         _ => {
             let embedded = staging.join("work").join("recipes");
-            std::fs::create_dir_all(&embedded)
-                .map_err(|e| format!("create recipes dir: {e}"))?;
+            std::fs::create_dir_all(&embedded).map_err(|e| format!("create recipes dir: {e}"))?;
             let conv = embedded.join("dbpedia_convert.py");
             let gt = embedded.join("dbpedia_gt.py");
             std::fs::write(&conv, DBPEDIA_CONVERT_SCRIPT)
@@ -1168,11 +1647,14 @@ fn run_dbpedia_parquet(
             gt_script.display()
         ));
     }
-    io_step(opts, format!(
-        "[{}] converting with {} + pyarrow over the repo's own recipe (disclosed shell-out)",
-        rung.name,
-        py.describe()
-    ));
+    io_step(
+        opts,
+        format!(
+            "[{}] converting with {} + pyarrow over the repo's own recipe (disclosed shell-out)",
+            rung.name,
+            py.describe()
+        ),
+    );
 
     // 1. The shards (sha256 HARD-checked against the HF LFS metadata),
     //    fetched IN PARALLEL (the shards are independent files — 2-3
@@ -1200,9 +1682,8 @@ fn run_dbpedia_parquet(
         let t_cache_dir = &cache_dir;
         let t_work = &work_dir;
         let t_base = base_url_ref;
-        let mut handles: Vec<
-            std::thread::ScopedJoinHandle<Result<(String, u64, bool), String>>,
-        > = Vec::new();
+        let mut handles: Vec<std::thread::ScopedJoinHandle<Result<(String, u64, bool), String>>> =
+            Vec::new();
         for (i, shard) in shards.iter().enumerate() {
             let short_name = format!("train-0000{i}.parquet");
             let io = Io::for_fetch(opts, short_name.clone(), Some(shard.bytes));
@@ -1260,13 +1741,16 @@ fn run_dbpedia_parquet(
             shards.len()
         ));
     }
-    io_step(opts, format!(
-        "[{}] shards ready: {} fetched ({:.1} MB), {} from cache",
-        rung.name,
-        shards.len() - cache_hits,
-        bytes as f64 / (1024.0 * 1024.0),
-        cache_hits
-    ));
+    io_step(
+        opts,
+        format!(
+            "[{}] shards ready: {} fetched ({:.1} MB), {} from cache",
+            rung.name,
+            shards.len() - cache_hits,
+            bytes as f64 / (1024.0 * 1024.0),
+            cache_hits
+        ),
+    );
 
     // 2. The conversion + GT through the repo's recipe (python -I).
     let wrapper = staging.join("work").join("dbpedia_run.py");
@@ -1312,13 +1796,25 @@ fn run_dbpedia_parquet(
             ));
         }
     }
-    io_step(opts, format!(
-        "[{}] conversion verified: {} corpus rows -> {} base + {} held-out queries",
-        rung.name,
-        receipt.get("parquet_rows_total").and_then(|v| v.as_u64()).unwrap_or(0),
-        receipt.get("base_docs").and_then(|v| v.as_u64()).unwrap_or(0),
-        receipt.get("held_out_queries").and_then(|v| v.as_u64()).unwrap_or(0),
-    ));
+    io_step(
+        opts,
+        format!(
+            "[{}] conversion verified: {} corpus rows -> {} base + {} held-out queries",
+            rung.name,
+            receipt
+                .get("parquet_rows_total")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0),
+            receipt
+                .get("base_docs")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0),
+            receipt
+                .get("held_out_queries")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0),
+        ),
+    );
 
     let outputs = [
         "dbpedia_openai_base.fvecs",
@@ -1396,8 +1892,12 @@ pub fn place_certified_artifact(name: &str, root: &Path) -> Result<Option<PathBu
     if let Ok(src) = std::env::var("L2_DBPEDIA_INDEX_SRC") {
         sources.push(PathBuf::from(src.trim()));
     }
-    sources.push(PathBuf::from("../proxicord-2/datasets/dbpedia-openai-100k.index"));
-    sources.push(PathBuf::from("../../proxicord-2/datasets/dbpedia-openai-100k.index"));
+    sources.push(PathBuf::from(
+        "../proxicord-2/datasets/dbpedia-openai-100k.index",
+    ));
+    sources.push(PathBuf::from(
+        "../../proxicord-2/datasets/dbpedia-openai-100k.index",
+    ));
     for src in sources {
         if src.is_file() {
             std::fs::create_dir_all(&dataset_dir)
@@ -1456,7 +1956,13 @@ fn run_texmex_targz(
              refusing to install a corrupt download"
         ));
     }
-    io_step(opts, format!("[{}] md5 verified ({md5_pin}) — extracting the certified layout", rung.name));
+    io_step(
+        opts,
+        format!(
+            "[{}] md5 verified ({md5_pin}) — extracting the certified layout",
+            rung.name
+        ),
+    );
     let tarball_bytes = fetched.bytes;
     extract_texmex_members(&part, staging)?;
     let _ = std::fs::remove_file(&part);
@@ -1504,7 +2010,8 @@ fn extract_texmex_members(part: &Path, staging: &Path) -> Result<(), String> {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         if TEXMEX_MEMBERS.contains(&name.as_str()) {
-            let mut out = std::fs::File::create(tmp.join(&name)).map_err(|e| format!("{name}: {e}"))?;
+            let mut out =
+                std::fs::File::create(tmp.join(&name)).map_err(|e| format!("{name}: {e}"))?;
             std::io::copy(&mut e, &mut out).map_err(|e| format!("{name}: {e}"))?;
             found.push(name);
         }
@@ -1512,7 +2019,9 @@ fn extract_texmex_members(part: &Path, staging: &Path) -> Result<(), String> {
     }
     for m in TEXMEX_MEMBERS {
         if !found.contains(&m.to_string()) {
-            return Err(format!("tarball does not contain {m} — refusing to install a partial corpus"));
+            return Err(format!(
+                "tarball does not contain {m} — refusing to install a partial corpus"
+            ));
         }
         std::fs::rename(tmp.join(m), staging.join(m)).map_err(|e| format!("move {m}: {e}"))?;
     }
@@ -1578,17 +2087,28 @@ fn run_sift_hdf5(
     let Some(py) = find_python_h5py() else {
         return Err(SKIP_NO_PYTHON.into());
     };
-    io_step(opts, format!("[{}] converting with {} + h5py (disclosed shell-out)", rung.name, py.describe()));
+    io_step(
+        opts,
+        format!(
+            "[{}] converting with {} + h5py (disclosed shell-out)",
+            rung.name,
+            py.describe()
+        ),
+    );
     let part = staging.join("work").join("sift-128-euclidean.hdf5.part");
     let io = Io::for_fetch(opts, "sift-128-euclidean.hdf5", Some(rung.download_bytes));
     let fetched = transport.fetch(url, None, &part, &io)?;
     let out = staging.join("work").join("converted");
     std::fs::create_dir_all(&out).map_err(|e| format!("convert dir: {e}"))?;
     convert_hdf5_with_python(&py, &part, &out, &io)?;
-    let files: Vec<String> = ["sift_base.fvecs", "sift_query.fvecs", "sift_groundtruth.ivecs"]
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
+    let files: Vec<String> = [
+        "sift_base.fvecs",
+        "sift_query.fvecs",
+        "sift_groundtruth.ivecs",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
     for f in &files {
         std::fs::rename(out.join(f), staging.join(f)).map_err(|e| format!("move {f}: {e}"))?;
     }
@@ -1644,10 +2164,14 @@ fn run_sift_files(
         std::fs::rename(&part, staging.join(name)).map_err(|e| format!("move {name}: {e}"))?;
         bytes += fetched.bytes;
     }
-    let files: Vec<String> = ["sift_base.fvecs", "sift_query.fvecs", "sift_groundtruth.ivecs"]
-        .iter()
-        .map(|s| s.to_string())
-        .collect();
+    let files: Vec<String> = [
+        "sift_base.fvecs",
+        "sift_query.fvecs",
+        "sift_groundtruth.ivecs",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
     let sha_verdicts = verify_sift_shas(staging, "HuggingFace TEXMEX copy", opts);
     write_meta_json(
         staging,
@@ -1783,9 +2307,13 @@ fn convert_chunk_head(
     records: usize,
 ) -> Result<String, String> {
     let mut src = std::fs::File::open(part).map_err(|e| format!("open {}: {e}", part.display()))?;
-    let mut dst = std::fs::File::create(out).map_err(|e| format!("create {}: {e}", out.display()))?;
+    let mut dst =
+        std::fs::File::create(out).map_err(|e| format!("create {}: {e}", out.display()))?;
     let mut hasher = Sha256::new();
-    let mut framed = HashedWriter { w: &mut dst, h: &mut hasher };
+    let mut framed = HashedWriter {
+        w: &mut dst,
+        h: &mut hasher,
+    };
     let mut header = [0u8; 4];
     for i in 0..records {
         read_exact(&mut src, &mut header)
@@ -1796,10 +2324,11 @@ fn convert_chunk_head(
                 "chunk record {i}: dim {rec_dim} != {dim} — not the expected chunk shape (wrong source?)"
             ));
         }
-        let payload_len = rec_dim * match format {
-            DeepFormat::Bvecs => 1,
-            DeepFormat::Fvecs => 4,
-        };
+        let payload_len = rec_dim
+            * match format {
+                DeepFormat::Bvecs => 1,
+                DeepFormat::Fvecs => 4,
+            };
         let mut payload = vec![0u8; payload_len];
         read_exact(&mut src, &mut payload)
             .map_err(|e| format!("chunk record {i}: truncated payload ({e})"))?;
@@ -1989,7 +2518,9 @@ impl Transport for RealTransport {
             SourceUrl::HttpOwned(u) => http_fetch(u, range, dest, io),
             SourceUrl::YandexDisk { path } => {
                 let href = yandex_resolve(path)?;
-                io.step(format!("yandex disk: resolved {path} to a one-shot download href"));
+                io.step(format!(
+                    "yandex disk: resolved {path} to a one-shot download href"
+                ));
                 http_fetch(&href, range, dest, io)
             }
             SourceUrl::Ftp { host, port, path } => ftp_fetch(host, *port, path, dest, io),
@@ -2002,7 +2533,9 @@ impl SourceUrl {
         match self {
             SourceUrl::Http(u) => (*u).to_string(),
             SourceUrl::HttpOwned(u) => u.clone(),
-            SourceUrl::YandexDisk { path } => format!("{YANDEX_API} (public folder {YANDEX_PUBLIC_KEY}, path {path})"),
+            SourceUrl::YandexDisk { path } => {
+                format!("{YANDEX_API} (public folder {YANDEX_PUBLIC_KEY}, path {path})")
+            }
             SourceUrl::Ftp { host, port, path } => format!("ftp://{host}:{port}{path}"),
         }
     }
@@ -2057,7 +2590,10 @@ fn http_fetch(
     if let Some((from, span)) = range {
         let to = from + span - 1; // HTTP ranges are inclusive
         req = req.header(reqwest::header::RANGE, format!("bytes={from}-{to}"));
-        io.step(format!("GET {url} (range bytes={from}-{to}, {} MB)", span / (1024 * 1024)));
+        io.step(format!(
+            "GET {url} (range bytes={from}-{to}, {} MB)",
+            span / (1024 * 1024)
+        ));
     } else {
         io.step(format!("GET {url}"));
     }
@@ -2077,7 +2613,11 @@ fn http_fetch(
         let body = body.chars().take(160).collect::<String>();
         return Err(format!(
             "http {status} from {url}{}",
-            if body.is_empty() { String::new() } else { format!(": {body}") }
+            if body.is_empty() {
+                String::new()
+            } else {
+                format!(": {body}")
+            }
         ));
     }
     // Cap the pump at the requested span: a mirror that ignores Range would
@@ -2139,7 +2679,10 @@ fn ftp_fetch(host: &str, port: u16, path: &str, dest: &Path, io: &Io) -> Result<
     let server_size: Option<u64> = ftp.size(path).ok().map(|t| t as u64);
     let total = server_size.or(io.total);
     if let Some(t) = total {
-        io.step(format!("RETR {path} ({:.1} MB)", t as f64 / (1024.0 * 1024.0)));
+        io.step(format!(
+            "RETR {path} ({:.1} MB)",
+            t as f64 / (1024.0 * 1024.0)
+        ));
     } else {
         io.step(format!("RETR {path}"));
     }
@@ -2148,7 +2691,13 @@ fn ftp_fetch(host: &str, port: u16, path: &str, dest: &Path, io: &Io) -> Result<
         .map_err(|e| format!("ftp retr {path}: {e}"))?;
     let mut io2 = Io::new(io.hub.clone(), io.quiet, io.file_label.clone());
     io2.total = total;
-    let res = pump_to_file(&mut stream, dest, &io2, &format!("ftp://{host}{path}"), None);
+    let res = pump_to_file(
+        &mut stream,
+        dest,
+        &io2,
+        &format!("ftp://{host}{path}"),
+        None,
+    );
     // Finish or abort the transfer; either way the control connection ends.
     match &res {
         Ok(_) => {
@@ -2174,7 +2723,8 @@ fn pump_to_file<R: Read>(
     cap: Option<u64>,
 ) -> Result<Fetched, String> {
     let mut reader = src;
-    let mut file = std::fs::File::create(dest).map_err(|e| format!("create {}: {e}", dest.display()))?;
+    let mut file =
+        std::fs::File::create(dest).map_err(|e| format!("create {}: {e}", dest.display()))?;
     let mut md5 = Md5::new();
     let mut sha = Sha256::new();
     let mut done: u64 = 0;
@@ -2197,13 +2747,15 @@ fn pump_to_file<R: Read>(
             break;
         }
         let chunk = &buf[..n];
-        file.write_all(chunk).map_err(|e| format!("write {}: {e}", dest.display()))?;
+        file.write_all(chunk)
+            .map_err(|e| format!("write {}: {e}", dest.display()))?;
         md5.update(chunk);
         sha.update(chunk);
         done += n as u64;
         io.progress(done, t0);
     }
-    file.flush().map_err(|e| format!("flush {}: {e}", dest.display()))?;
+    file.flush()
+        .map_err(|e| format!("flush {}: {e}", dest.display()))?;
     let bytes = done;
     io.step(format!(
         "fetched {label}: {} in {:.1} s ({:.1} MB/s)",
@@ -2309,7 +2861,10 @@ impl Io {
         let throttle;
         if let Ok(mut st) = self.state.lock() {
             let now = Instant::now();
-            let due_time = st.last_time.map(|t| now.duration_since(t).as_millis() >= 500).unwrap_or(true);
+            let due_time = st
+                .last_time
+                .map(|t| now.duration_since(t).as_millis() >= 500)
+                .unwrap_or(true);
             let due_bytes = bytes.saturating_sub(st.last_bytes) >= 8 * 1024 * 1024;
             throttle = due_time || due_bytes;
             if throttle {
@@ -2329,12 +2884,16 @@ impl Io {
                 total: self.total,
             });
         } else {
-            match route_line(None, self.quiet, format!(
-                "{} {} ({:.1} s)",
-                self.file_label,
-                human_bytes(bytes),
-                t0.elapsed().as_secs_f64()
-            )) {
+            match route_line(
+                None,
+                self.quiet,
+                format!(
+                    "{} {} ({:.1} s)",
+                    self.file_label,
+                    human_bytes(bytes),
+                    t0.elapsed().as_secs_f64()
+                ),
+            ) {
                 RoutedLine::Stderr(m) => io_stderr(m),
                 _ => {}
             }
@@ -2589,7 +3148,9 @@ pub(crate) mod testing {
             header.set_size(data.len() as u64);
             header.set_mode(0o644);
             header.set_cksum();
-            builder.append_data(&mut header, format!("sift/{name}"), data.as_slice()).unwrap();
+            builder
+                .append_data(&mut header, format!("sift/{name}"), data.as_slice())
+                .unwrap();
         }
         if junk {
             // Benign junk members (the tar crate refuses to CREATE `..` paths,
@@ -2598,13 +3159,21 @@ pub(crate) mod testing {
             header.set_size(3);
             header.set_cksum();
             builder
-                .append_data(&mut header, "sift/NOT_A_MEMBER.txt", std::io::Cursor::new(b"bad".to_vec()))
+                .append_data(
+                    &mut header,
+                    "sift/NOT_A_MEMBER.txt",
+                    std::io::Cursor::new(b"bad".to_vec()),
+                )
                 .unwrap();
             let mut header2 = tar::Header::new_gnu();
             header2.set_size(3);
             header2.set_cksum();
             builder
-                .append_data(&mut header2, "other_dir/notes.txt", std::io::Cursor::new(b"meh".to_vec()))
+                .append_data(
+                    &mut header2,
+                    "other_dir/notes.txt",
+                    std::io::Cursor::new(b"meh".to_vec()),
+                )
                 .unwrap();
         }
         builder.into_inner().unwrap().finish().unwrap();
@@ -2627,7 +3196,10 @@ mod tests {
         std::fs::write(ds.join("sift_base.fvecs"), b"x").unwrap();
         let work = Some(dir.path().to_path_buf());
         register_dataset(work.as_deref(), "sift1m", &ds);
-        assert_eq!(registered_dataset_dir(work.as_deref(), "sift1m"), Some(ds.clone()));
+        assert_eq!(
+            registered_dataset_dir(work.as_deref(), "sift1m"),
+            Some(ds.clone())
+        );
         // A stale entry (the dir vanished) self-heals to None.
         std::fs::remove_dir_all(&ds).unwrap();
         assert_eq!(registered_dataset_dir(work.as_deref(), "sift1m"), None);
@@ -2637,7 +3209,7 @@ mod tests {
         }
     }
     use super::testing::*;
-    
+
     use crate::pipeline::benchmark::test_support::TempDir;
     use std::collections::BTreeMap;
 
@@ -2695,6 +3267,233 @@ mod tests {
         }
     }
 
+    struct RecordingTransport<'a> {
+        inner: &'a MockTransport,
+        destinations: Mutex<Vec<PathBuf>>,
+    }
+
+    impl Transport for RecordingTransport<'_> {
+        fn fetch(
+            &self,
+            url: &SourceUrl,
+            range: Option<(u64, u64)>,
+            dest: &Path,
+            io: &Io,
+        ) -> Result<Fetched, String> {
+            self.destinations.lock().unwrap().push(dest.to_path_buf());
+            self.inner.fetch(url, range, dest, io)
+        }
+    }
+
+    struct BarrierTransport<'a> {
+        inner: &'a MockTransport,
+        barrier: Arc<std::sync::Barrier>,
+    }
+
+    impl Transport for BarrierTransport<'_> {
+        fn fetch(
+            &self,
+            url: &SourceUrl,
+            range: Option<(u64, u64)>,
+            dest: &Path,
+            io: &Io,
+        ) -> Result<Fetched, String> {
+            self.barrier.wait();
+            self.inner.fetch(url, range, dest, io)
+        }
+    }
+
+    fn assert_no_staging(parent: &Path) {
+        let entries: Vec<String> = std::fs::read_dir(parent)
+            .unwrap()
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert!(
+            entries.iter().all(|entry| !entry.contains("staging")),
+            "staging leaked under {}: {entries:?}",
+            parent.display()
+        );
+    }
+
+    #[test]
+    fn staging_and_download_parts_stay_under_destination_with_external_work_root() {
+        let g = TempDir::new("px_dl_cross_fs");
+        let (tarball, md5) = tiny_sift_tarball(&g.dir);
+        let mut inner = MockTransport::new();
+        inner.serve(TURL_BASE, &tarball);
+        let transport = RecordingTransport {
+            inner: &inner,
+            destinations: Mutex::new(Vec::new()),
+        };
+        let root = g.dir.join("destination-datasets");
+        let work_root = g.dir.join("external-safe-work");
+        let opts = DownloadOptions {
+            dataset_root: root.clone(),
+            work_root: Some(work_root.clone()),
+            quiet: true,
+            hub: None,
+        };
+
+        let out = install_ladder(&targz_ladder(&md5), &opts, &transport, None).unwrap();
+        let download_part = transport.destinations.lock().unwrap()[0].clone();
+        let staging = download_part.ancestors().nth(2).unwrap();
+        assert_eq!(staging.parent(), Some(root.as_path()));
+        assert!(download_part.starts_with(&root));
+        assert!(!download_part.starts_with(&work_root));
+        assert_eq!(out.dir, root.join("sift1m"));
+        assert!(out.dir.join("sift_base.fvecs").is_file());
+        assert_no_staging(&root);
+    }
+
+    #[test]
+    fn stale_staging_cleanup_preserves_live_and_unrelated_paths() {
+        let g = TempDir::new("px_dl_stale");
+        let root = g.dir.join("datasets");
+        std::fs::create_dir_all(&root).unwrap();
+        let stale = root.join(format!(".sift1m-staging-{}-1", u32::MAX));
+        let active = root.join(format!(".sift1m-staging-{}-2", std::process::id()));
+        let malformed = root.join(".sift1m-staging-not-a-pid");
+        let unrelated = root.join(".other-staging-4294967295-1");
+        for path in [&stale, &active, &malformed, &unrelated] {
+            std::fs::create_dir_all(path).unwrap();
+        }
+
+        cleanup_stale_stagings(&root, "sift1m", &opts_for(&root));
+
+        assert!(!stale.exists(), "dead-process staging should be removed");
+        assert!(active.exists(), "live-process staging must be preserved");
+        assert!(
+            malformed.exists(),
+            "unrecognized staging names must be preserved"
+        );
+        assert!(
+            unrelated.exists(),
+            "unrelated staging names must be preserved"
+        );
+    }
+
+    #[test]
+    fn verified_cache_temp_is_created_on_the_cache_filesystem() {
+        let g = TempDir::new("px_dl_cache_copy");
+        let staging_work = g.dir.join("destination").join(".staging").join("work");
+        let cache_dir = g.dir.join("external-safe-work").join("hf-cache");
+        std::fs::create_dir_all(&staging_work).unwrap();
+        std::fs::create_dir_all(&cache_dir).unwrap();
+        let part = staging_work.join("shard.parquet.part");
+        let bytes = b"fixture shard bytes";
+        std::fs::write(&part, bytes).unwrap();
+
+        let cache_temp = copy_to_cache_temp(&part, &cache_dir, "fixture-sha").unwrap();
+
+        assert!(cache_temp.starts_with(&cache_dir));
+        assert_eq!(std::fs::read(&cache_temp).unwrap(), bytes);
+        assert_eq!(std::fs::read(&part).unwrap(), bytes);
+    }
+
+    #[test]
+    fn failed_publish_reports_os_error_and_preserves_existing_destination() {
+        let g = TempDir::new("px_dl_rename_error");
+        let (tarball, md5) = tiny_sift_tarball(&g.dir);
+        let mut inner = MockTransport::new();
+        inner.serve(TURL_BASE, &tarball);
+        let transport = RecordingTransport {
+            inner: &inner,
+            destinations: Mutex::new(Vec::new()),
+        };
+        let root = g.dir.join("datasets");
+        std::fs::create_dir_all(&root).unwrap();
+        let target = root.join("sift1m");
+        std::fs::create_dir(&target).unwrap();
+        let preserved = target.join("keep.txt");
+        std::fs::write(&preserved, b"preserve this destination").unwrap();
+
+        let probe = root.join("rename-probe");
+        std::fs::create_dir(&probe).unwrap();
+        let expected_os_error = std::fs::rename(&probe, &target).unwrap_err();
+        std::fs::remove_dir(&probe).unwrap();
+
+        let error =
+            install_ladder(&targz_ladder(&md5), &opts_for(&root), &transport, None).unwrap_err();
+        let staged_download = transport.destinations.lock().unwrap()[0].clone();
+        let staging = staged_download.ancestors().nth(2).unwrap();
+        assert!(
+            error
+                .message
+                .contains(&format!("{:?}", expected_os_error.kind())),
+            "{error}"
+        );
+        assert!(
+            error.message.contains(&expected_os_error.to_string()),
+            "{error}"
+        );
+        assert!(
+            error.message.contains(&staging.display().to_string()),
+            "{error}"
+        );
+        assert!(
+            error.message.contains(&target.display().to_string()),
+            "{error}"
+        );
+        assert_eq!(
+            std::fs::read(&preserved).unwrap(),
+            b"preserve this destination"
+        );
+        assert!(
+            !staging.exists(),
+            "failed publication staging should be cleaned"
+        );
+    }
+
+    #[test]
+    fn concurrent_installers_preserve_the_single_published_dataset() {
+        let g = TempDir::new("px_dl_concurrent");
+        let (tarball, md5) = tiny_sift_tarball(&g.dir);
+        let mut transport = MockTransport::new();
+        transport.serve(TURL_BASE, &tarball);
+        let ladder = targz_ladder(&md5);
+        let root = g.dir.join("datasets");
+        let first_opts = DownloadOptions {
+            dataset_root: root.clone(),
+            work_root: Some(g.dir.join("work-one")),
+            quiet: true,
+            hub: None,
+        };
+        let second_opts = DownloadOptions {
+            dataset_root: root.clone(),
+            work_root: Some(g.dir.join("work-two")),
+            quiet: true,
+            hub: None,
+        };
+        let barrier = Arc::new(std::sync::Barrier::new(2));
+        let first_transport = BarrierTransport {
+            inner: &transport,
+            barrier: barrier.clone(),
+        };
+        let second_transport = BarrierTransport {
+            inner: &transport,
+            barrier,
+        };
+
+        let (first, second) = std::thread::scope(|scope| {
+            let first =
+                scope.spawn(|| install_ladder(&ladder, &first_opts, &first_transport, None));
+            let second =
+                scope.spawn(|| install_ladder(&ladder, &second_opts, &second_transport, None));
+            (first.join().unwrap(), second.join().unwrap())
+        });
+        let first = first.unwrap();
+        let second = second.unwrap();
+        assert_ne!(
+            first.already_present, second.already_present,
+            "exactly one installer should win publication"
+        );
+        assert_eq!(first.dir, root.join("sift1m"));
+        assert_eq!(second.dir, root.join("sift1m"));
+        assert!(dataset_present(&root, "sift1m"));
+        assert_no_staging(&root);
+    }
+
     #[test]
     fn tarball_extraction_installs_the_certified_layout_and_ignores_junk() {
         let g = TempDir::new("px_dl_targz");
@@ -2738,10 +3537,19 @@ mod tests {
         t.serve(TURL_BASE, &tarball);
         let root = g.dir.join("datasets");
         // A WRONG published md5: the corrupt-download refusal.
-        let err = install_ladder(&targz_ladder("deadbeefdeadbeefdeadbeefdeadbeef"), &opts_for(&root), &t, None)
-            .unwrap_err();
+        let err = install_ladder(
+            &targz_ladder("deadbeefdeadbeefdeadbeefdeadbeef"),
+            &opts_for(&root),
+            &t,
+            None,
+        )
+        .unwrap_err();
         assert!(err.message.contains("md5 mismatch"), "{err}");
-        assert!(!root.join("sift1m").exists(), "no dataset may install on a checksum failure");
+        assert!(
+            !root.join("sift1m").exists(),
+            "no dataset may install on a checksum failure"
+        );
+        assert_no_staging(&root);
     }
 
     #[test]
@@ -2781,14 +3589,25 @@ mod tests {
         assert_eq!(out.rung_used.as_deref(), Some("test-fvec-slice"));
         let dir = root.join("deep1m");
         let shape = crate::engines::benchmark::fvecs_shape(&dir.join("base.fvecs")).unwrap();
-        assert_eq!(shape, (2, 4), "only the first base_records vectors are installed");
+        assert_eq!(
+            shape,
+            (2, 4),
+            "only the first base_records vectors are installed"
+        );
         let qshape = crate::engines::benchmark::fvecs_shape(&dir.join("query.fvecs")).unwrap();
         assert_eq!(qshape, (1, 4));
         // RAW: row 0 of the fixture is [1,2,3,4] and must come through as-is.
         let fv = crate::engines::benchmark::load_fvecs(&dir.join("base.fvecs"), None).unwrap();
-        assert_eq!(&fv.data[0..4], &[1.0f32, 2.0, 3.0, 4.0], "raw values must be preserved");
+        assert_eq!(
+            &fv.data[0..4],
+            &[1.0f32, 2.0, 3.0, 4.0],
+            "raw values must be preserved"
+        );
         // The provenance disclosure is present (expected mismatch vs certified).
-        assert!(out.sha_verdicts.iter().any(|v| !v.matches_certified && v.expected_mismatch_note.is_some()));
+        assert!(out
+            .sha_verdicts
+            .iter()
+            .any(|v| !v.matches_certified && v.expected_mismatch_note.is_some()));
     }
 
     #[test]
@@ -2826,7 +3645,11 @@ mod tests {
         let fv = crate::engines::benchmark::load_fvecs(&dir.join("base.fvecs"), None).unwrap();
         assert_eq!((fv.n, fv.dim), (3, 4));
         // RAW: uint8 values widen to f32 unchanged (row 0 = [0,1,2,3]).
-        assert_eq!(&fv.data[0..4], &[0.0f32, 1.0, 2.0, 3.0], "raw u8 values must be preserved");
+        assert_eq!(
+            &fv.data[0..4],
+            &[0.0f32, 1.0, 2.0, 3.0],
+            "raw u8 values must be preserved"
+        );
     }
 
     #[test]
@@ -2838,7 +3661,12 @@ mod tests {
         let names: Vec<&str> = s.rungs.iter().map(|r| r.name).collect();
         assert_eq!(
             names,
-            vec!["texmex-http", "texmex-ftp", "ann-benchmarks-hdf5", "hf-qbo-odp-sift1m"]
+            vec![
+                "texmex-http",
+                "texmex-ftp",
+                "ann-benchmarks-hdf5",
+                "hf-qbo-odp-sift1m"
+            ]
         );
         // TEXMEX tarball pin: published MD5 + exact published size.
         let r0 = &s.rungs[0];
@@ -2856,7 +3684,10 @@ mod tests {
         // The FTP rung targets the same file over the same host.
         match &s.rungs[1].kind {
             RungKind::TexmexTarGz { url, md5 } => {
-                assert_eq!(url.describe(), "ftp://ftp.irisa.fr:21/local/texmex/corpus/sift.tar.gz");
+                assert_eq!(
+                    url.describe(),
+                    "ftp://ftp.irisa.fr:21/local/texmex/corpus/sift.tar.gz"
+                );
                 assert_eq!(*md5, SIFT_TARBALL_MD5);
             }
             other => panic!("rung 1 is not the TEXMEX ftp tarball: {other:?}"),
@@ -2865,14 +3696,28 @@ mod tests {
         let dnames: Vec<&str> = d.rungs.iter().map(|r| r.name).collect();
         assert_eq!(
             dnames,
-            vec!["irisa-http-deep1b", "irisa-ftp-deep1b", "yandex-disk-chunk00", "hf-jkhe-chunk00"]
+            vec![
+                "irisa-http-deep1b",
+                "irisa-ftp-deep1b",
+                "yandex-disk-chunk00",
+                "hf-jkhe-chunk00"
+            ]
         );
         // The deep slice shape pins: 1M x 96 base, 1100 queries, RAW L2.
         match &d.rungs[2].kind {
             RungKind::Deep1bSlice {
-                base_records, query_records, base_bytes, query_bytes, format, dim, ..
+                base_records,
+                query_records,
+                base_bytes,
+                query_bytes,
+                format,
+                dim,
+                ..
             } => {
-                assert_eq!((*base_records, *query_records), (DEEP_BASE_RECORDS, DEEP_QUERY_RECORDS));
+                assert_eq!(
+                    (*base_records, *query_records),
+                    (DEEP_BASE_RECORDS, DEEP_QUERY_RECORDS)
+                );
                 assert_eq!(*base_bytes, DEEP_BASE_RECORDS as u64 * DEEP_FVEC_RECORD);
                 assert_eq!(*query_bytes, DEEP_QUERY_RECORDS as u64 * DEEP_FVEC_RECORD);
                 assert_eq!(*format, DeepFormat::Fvecs);
@@ -2911,7 +3756,10 @@ mod tests {
         assert_eq!(out.attempts[1].status, AttemptStatus::Used);
         // The failing rung's URL was called before the working one.
         let calls = t.calls.lock().unwrap();
-        let down = calls.iter().position(|c| c.contains("mock://down")).unwrap();
+        let down = calls
+            .iter()
+            .position(|c| c.contains("mock://down"))
+            .unwrap();
         let up = calls.iter().position(|c| c.contains(TURL_BASE)).unwrap();
         assert!(down < up);
     }
@@ -2930,7 +3778,10 @@ mod tests {
         let root = g.dir.join("datasets");
         let err = install_ladder(&ladder, &opts_for(&root), &t, None).unwrap_err();
         assert!(err.message.contains("ladder failed"), "{err}");
-        assert!(err.message.contains("test-targz"), "refusal names the rung: {err}");
+        assert!(
+            err.message.contains("test-targz"),
+            "refusal names the rung: {err}"
+        );
         assert!(err.message.contains("Manual install for sift1m"), "{err}");
         assert!(err.message.contains("sift.tar.gz"), "{err}");
         // Atomicity: no dataset dir, no staging leftovers.
@@ -2940,7 +3791,10 @@ mod tests {
             .filter_map(|e| e.ok())
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .collect();
-        assert!(entries.iter().all(|e| !e.contains("staging")), "{entries:?}");
+        assert!(
+            entries.iter().all(|e| !e.contains("staging")),
+            "{entries:?}"
+        );
     }
 
     #[test]
@@ -2955,7 +3809,10 @@ mod tests {
         let err = install_ladder(&ladder, &opts_for(&root), &t, Some(1_024)).unwrap_err();
         assert!(err.message.contains("disk preflight refused"), "{err}");
         assert!(err.message.contains("free"), "{err}");
-        assert!(t.calls.lock().unwrap().is_empty(), "no fetch may start after a preflight refusal");
+        assert!(
+            t.calls.lock().unwrap().is_empty(),
+            "no fetch may start after a preflight refusal"
+        );
         assert!(!root.join("sift1m").exists());
     }
 
@@ -2972,9 +3829,17 @@ mod tests {
         let out = install_ladder(&targz_ladder(&md5), &opts_for(&root), &t, None).unwrap();
         assert!(out.already_present);
         assert!(out.rung_used.is_none());
-        assert!(t.calls.lock().unwrap().is_empty(), "a present dataset must not be fetched");
+        assert!(
+            t.calls.lock().unwrap().is_empty(),
+            "a present dataset must not be fetched"
+        );
         // The original file is untouched.
-        assert_eq!(std::fs::metadata(dir.join("sift_base.fvecs")).unwrap().len(), 64);
+        assert_eq!(
+            std::fs::metadata(dir.join("sift_base.fvecs"))
+                .unwrap()
+                .len(),
+            64
+        );
     }
 
     #[test]
@@ -3029,7 +3894,8 @@ mod tests {
         assert_eq!(shape, (5, 4));
         let q = crate::engines::benchmark::fvecs_shape(&out.join("sift_query.fvecs")).unwrap();
         assert_eq!(q, (2, 4));
-        let gt = crate::engines::benchmark::load_ivecs(&out.join("sift_groundtruth.ivecs"), None).unwrap();
+        let gt = crate::engines::benchmark::load_ivecs(&out.join("sift_groundtruth.ivecs"), None)
+            .unwrap();
         assert_eq!((gt.n, gt.dim), (2, 5));
     }
 
@@ -3108,8 +3974,11 @@ mod tests {
         io_step(&opts, "step one");
         io_step(&opts, "step two");
         let got = rec.0.lock().unwrap().clone();
-        assert_eq!(got, vec!["step one".to_string(), "step two".to_string()],
-            "exactly one event per step, in order");
+        assert_eq!(
+            got,
+            vec!["step one".to_string(), "step two".to_string()],
+            "exactly one event per step, in order"
+        );
         // The Io path (per-fetch lines) routes the same way.
         let io = Io::for_fetch(&opts, "file", Some(10));
         io.step("io step");

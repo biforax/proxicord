@@ -11,7 +11,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/biforax/proxicord/build.yml?branch=main&style=flat-square&logo=github&label=CI)](https://github.com/biforax/proxicord/actions/workflows/build.yml)
 [![Website](https://img.shields.io/badge/web-biforax.com-111827?style=flat-square)](https://biforax.com)
 
-**Version 0.2.0** · License: AGPL-3.0 · [GitHub](https://github.com/biforax/proxicord) · [Website](https://biforax.com)
+**Version 0.2.3** · License: AGPL-3.0 · [GitHub](https://github.com/biforax/proxicord) · [Website](https://biforax.com)
 
 crates.io: `cargo add proxicord` — PyPI: `pip install proxicord` — npm: `npm install proxicord`
 
@@ -23,7 +23,7 @@ crates.io: `cargo add proxicord` — PyPI: `pip install proxicord` — npm: `npm
 
 Proxicord is a CPU-first approximate nearest-neighbor (ANN) and semantic vector retrieval engine engineered for high recall with minimal resident memory and zero GPU or async-runtime dependencies. Its Rust core compiles into a native binary, a C ABI shared library (`include/proxicord.h`), and prebuilt bindings for Python (`pip`) and Node.js (`npm`) — so every language executes the exact same SIMD-dispatched retrieval path.
 
-**v0.2.0** ships a multi-stage guarded retrieval pipeline (IVF-PQ8 + OPQ rotation, dynamic precision quantization, predictive routing, exact reranking), a 12-check tamper-evident index loader, and a 10-stage reproducible benchmark harness that measures every engine it competes with on identical hardware, queries, and ground truth.
+**v0.2.3** ships a multi-stage guarded retrieval pipeline (IVF-PQ8 + OPQ rotation, dynamic precision quantization, predictive routing, exact reranking), a 12-check tamper-evident index loader, and a 10-stage reproducible benchmark harness that measures every engine it competes with on identical hardware, queries, and ground truth.
 
 ---
 

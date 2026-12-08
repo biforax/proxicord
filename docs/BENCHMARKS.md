@@ -90,6 +90,10 @@ Every successful install is recorded in the app home's dataset registry
 (`~/.proxicord/datasets_registry.json`) — a later run (or a reinstalled
 binary anywhere on the machine) finds the staging with zero network. A stale
 registry entry (the staging vanished) self-heals into a fresh download.
+Downloads and temporary parts are staged under the destination dataset root,
+then published with a same-filesystem atomic rename. Reusable shard caches
+remain in the safe external work root; a failed download is cleaned up without
+replacing an existing dataset.
 
 ### Useful environment overrides
 - `L2_BENCH_QUERIES=<n>`: Cap query count
