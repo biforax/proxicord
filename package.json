@@ -1,6 +1,6 @@
 {
   "name": "proxicord",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "description": "Proxicord 2.0: CPU-first semantic retrieval engine (IVF-PQ + dynamic precision quantization, verified loading, and CLI).",
   "main": "index.js",
   "types": "index.d.ts",
