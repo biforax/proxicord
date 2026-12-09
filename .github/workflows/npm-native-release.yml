@@ -95,7 +95,7 @@ jobs:
             target/x86_64-apple-darwin/release/libproxicord.dylib \
             target/aarch64-apple-darwin/release/libproxicord.dylib \
             -output native-prebuilds/darwin-universal/libproxicord.dylib
-          lipo -verify_arch x86_64 arm64 native-prebuilds/darwin-universal/libproxicord.dylib
+          lipo native-prebuilds/darwin-universal/libproxicord.dylib -verify_arch x86_64 arm64
           npm test
           cp native-prebuilds/darwin-universal/libproxicord.dylib "dist/proxicord-v${version}-darwin-universal.dylib"
       - uses: actions/upload-artifact@v4
