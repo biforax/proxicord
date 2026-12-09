@@ -310,7 +310,7 @@ fn pool_front_churn_hundreds_of_rounds_keeps_invariants() {
 
 // ---------------------------------------------------------------------------
 // C3. The env OnceLock contract under racing threads: first-write-wins.
-//     Phase A races 8 threads at cap 2 (denials exist). Phase B changes
+//     Phase A races 32 threads at cap 2 (denials exist). Phase B changes
 //     L2_ESCALATION_CONCURRENCY to 8 and races again: the cached cap must
 //     STAY 2 (denials persist) — a later env write must not widen the pool.
 // ---------------------------------------------------------------------------
@@ -319,12 +319,11 @@ fn pool_front_churn_hundreds_of_rounds_keeps_invariants() {
 fn escalation_cap_env_is_first_write_wins_under_racing_threads() {
     let _guard = pool_lock();
     let fx = fixture();
-    let start = Arc::new(std::sync::Barrier::new(8));
 
-    let race = |label: &str, rounds: usize| -> usize {
-        let start = Arc::clone(&start);
+    let race = |label: &str, threads: usize, rounds: usize| -> usize {
+        let start = Arc::new(std::sync::Barrier::new(threads));
         let mut handles = Vec::new();
-        for t in 0..8 {
+        for t in 0..threads {
             let fx_q = (
                 fx.index.clone(),
                 fx.routing.clone(),
@@ -365,9 +364,9 @@ fn escalation_cap_env_is_first_write_wins_under_racing_threads() {
         escalated
     };
 
-    // Phase A: cap 2, 8 threads x 3 — the pool saturates and denies.
-    let escalated_a = race("phase A", 3);
-    let total_a = 8 * 3;
+    // Phase A: cap 2, 32 threads x 5 — the pool saturates and denies.
+    let escalated_a = race("phase A", 32, 5);
+    let total_a = 32 * 5;
     assert!(escalated_a > 0, "phase A: winners must exist");
     assert!(
         escalated_a < total_a,
@@ -375,11 +374,11 @@ fn escalation_cap_env_is_first_write_wins_under_racing_threads() {
     );
 
     // Phase B: a LATER env write must not re-read into the OnceLock. Cap
-    // stays 2 → denials persist (at an honored cap 8, 8 threads would all
-    // escalate and denials would be impossible).
+    // stays 2 → denials persist (at an honored cap 8, 32 racing threads
+    // would all escalate and denials would be impossible).
     std::env::set_var("L2_ESCALATION_CONCURRENCY", "8");
-    let escalated_b = race("phase B", 8);
-    let total_b = 8 * 8;
+    let escalated_b = race("phase B", 32, 8);
+    let total_b = 32 * 8;
     std::env::set_var("L2_ESCALATION_CONCURRENCY", "2");
     assert!(
         escalated_b < total_b,
