@@ -47,9 +47,9 @@ unsafe fn load_lib(path: &std::path::Path) -> Result<LibHandle, String> {
 }
 
 #[cfg(windows)]
-unsafe fn symbol(lib: LibHandle, name: &str) -> Result<*const (), String> {
+unsafe fn symbol(lib: &LibHandle, name: &str) -> Result<*const (), String> {
     let c = std::ffi::CString::new(name).unwrap();
-    let p = GetProcAddress(lib, c.as_ptr() as *const u8);
+    let p = GetProcAddress(*lib, c.as_ptr() as *const u8);
     let p = match p {
         Some(f) => f as *const (),
         None => return Err(format!("GetProcAddress({name}) failed")),
@@ -58,9 +58,9 @@ unsafe fn symbol(lib: LibHandle, name: &str) -> Result<*const (), String> {
 }
 
 #[cfg(not(windows))]
-unsafe fn symbol(lib: LibHandle, name: &str) -> Result<*const (), String> {
+unsafe fn symbol(lib: &LibHandle, name: &str) -> Result<*const (), String> {
     let c = std::ffi::CString::new(name).unwrap();
-    let p = libc::dlsym(lib.0.as_ptr(), c.as_ptr());
+    let p = libc::dlsym(lib.0.as_ptr().cast(), c.as_ptr());
     if p.is_null() {
         return Err(format!("dlsym({name}) failed"));
     }
@@ -111,9 +111,9 @@ fn ffi_abi_open_search_close_roundtrip() {
     }
     unsafe {
         let lib = load_lib(&lib_path).expect("load cdylib");
-        let open: OpenFn = std::mem::transmute(symbol(lib, "proxicord_open").unwrap());
-        let search: SearchFn = std::mem::transmute(symbol(lib, "proxicord_search").unwrap());
-        let close: CloseFn = std::mem::transmute(symbol(lib, "proxicord_close").unwrap());
+        let open: OpenFn = std::mem::transmute(symbol(&lib, "proxicord_open").unwrap());
+        let search: SearchFn = std::mem::transmute(symbol(&lib, "proxicord_search").unwrap());
+        let close: CloseFn = std::mem::transmute(symbol(&lib, "proxicord_close").unwrap());
 
         // 1. Build + save a tiny index through the Rust API.
         let dim = 16usize;
