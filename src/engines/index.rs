@@ -4922,9 +4922,6 @@ impl IvfIndex {
     /// storage modes is not a goal. Consequences, pinned where they matter:
     ///   * every cross-mode pin asserts ids + order EXACTLY and distances to
     ///     1e-5 (tests/stress_suite.rs `mmap_store_is_faithful_and_storm_safe`);
-    ///   * golden fixture hashes (tests/fixtures/golden_synth.json) are
-    ///     PER-STORAGE-MODE — never compare a mapped hash against a resident
-    ///     hash.
     pub fn row_f32_for_id(&self, id: u32) -> Option<Vec<f32>> {
         self.row_for_id(id).map(|row| self.rerank.row_f32(row))
     }
