@@ -27,7 +27,7 @@
   "homepage": "https://biforax.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/biforax/proxicord.git"
+    "url": "git+https://github.com/biforax/proxicord.git"
   },
   "bugs": {
     "url": "https://github.com/biforax/proxicord/issues"
