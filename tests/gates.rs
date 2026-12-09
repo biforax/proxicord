@@ -630,6 +630,16 @@ fn gate_worker_allocation_reports_requested_and_effective() {
             .as_deref()
             .expect("a clamped allocation must record its reason");
         assert!(!reason.trim().is_empty(), "clamp reason must not be blank");
+    } else if pass.meta.pinning_requested && !pass.meta.pinning {
+        let reason = pass
+            .meta
+            .clamp_reason
+            .as_deref()
+            .expect("an unavailable affinity mask must be reported");
+        assert!(
+            reason.contains("unavailable"),
+            "unexpected pinning fallback reason: {reason}"
+        );
     } else {
         assert!(pass.meta.clamp_reason.is_none());
     }
