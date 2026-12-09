@@ -523,14 +523,32 @@ mod tests {
         }
         // The pathological shapes from the finding: rank-deficient samples
         // skip the rotation (bounded build instead of a dim^3 Jacobi hang).
-        assert!(!OpqRotation::trains_on_sample(64, 4096), "n=64 d=4096 must skip");
-        assert!(!OpqRotation::trains_on_sample(64, 1024), "n=64 d=1024 must skip");
-        assert!(!OpqRotation::trains_on_sample(500, 960), "n<d gist-class shape must skip");
+        assert!(
+            !OpqRotation::trains_on_sample(64, 4096),
+            "n=64 d=4096 must skip"
+        );
+        assert!(
+            !OpqRotation::trains_on_sample(64, 1024),
+            "n=64 d=1024 must skip"
+        );
+        assert!(
+            !OpqRotation::trains_on_sample(500, 960),
+            "n<d gist-class shape must skip"
+        );
         // Boundary discipline: centering costs one rank, so train_n == dim is
         // still rank-deficient; the first admissible count is dim + 1.
-        assert!(!OpqRotation::trains_on_sample(96, 96), "train_n == dim: centered rank <= 95 < 96");
-        assert!(OpqRotation::trains_on_sample(97, 96), "train_n == dim + 1: admissible");
-        assert!(OpqRotation::trains_on_sample(256, 16), "a normal small fixture trains");
+        assert!(
+            !OpqRotation::trains_on_sample(96, 96),
+            "train_n == dim: centered rank <= 95 < 96"
+        );
+        assert!(
+            OpqRotation::trains_on_sample(97, 96),
+            "train_n == dim + 1: admissible"
+        );
+        assert!(
+            OpqRotation::trains_on_sample(256, 16),
+            "a normal small fixture trains"
+        );
         // Totality at the degenerate edge (dim 0 is refused at build entry).
         assert!(!OpqRotation::trains_on_sample(64, 0));
         assert!(!OpqRotation::trains_on_sample(0, 0));

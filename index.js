@@ -59,7 +59,11 @@ function resolveLibraryPath() {
   }
 
   const candidates = [
-    path.join(LIB_DIR, filename),
+    path.join(__dirname, "native-prebuilds", `${process.platform}-${process.arch}`, filename),
+    ...(process.platform === "darwin"
+      ? [path.join(__dirname, "native-prebuilds", "darwin-universal", filename)]
+      : []),
+    path.join(LIB_DIR, `${process.platform}-${process.arch}`, filename),
     path.join(__dirname, "target", "release", filename),
   ];
   for (const libPath of candidates) {
@@ -191,8 +195,60 @@ class VerifiedIndex extends BaseIndex {
   }
 }
 
+class WasmIndex {
+  constructor(indexPath) {
+    let CoreWasmIndex;
+    try {
+      ({ WasmIndex: CoreWasmIndex } = require("./wasm/node/proxicord.js"));
+      this._handle = new CoreWasmIndex(fs.readFileSync(indexPath));
+    } catch (error) {
+      throw new ProxicordLoadError(
+        `Failed to open Proxicord WASM index '${indexPath}': ${error.message}`
+      );
+    }
+    this._closed = false;
+  }
+
+  search(query, k = 10) {
+    if (this._closed) {
+      throw new ProxicordSearchError(-1, "index handle is closed (-1)");
+    }
+    if (!Number.isInteger(k) || k <= 0) {
+      throw mapSearchError(-4);
+    }
+    const qArr = query instanceof Float32Array ? query : Float32Array.from(query);
+    try {
+      return JSON.parse(this._handle.search(qArr, k));
+    } catch (error) {
+      const code = / \((-?\d+)\)/.exec(error.message);
+      throw code ? mapSearchError(Number(code[1])) : new ProxicordSearchError(-3, error.message);
+    }
+  }
+
+  searchBatch(queries, k = 10) {
+    return Array.from(queries, (query) => this.search(query, k));
+  }
+
+  async searchText(text, k = 10, embedder = null) {
+    const client = embedder || getEmbedder();
+    return this.search(await client.embed(text), k);
+  }
+
+  close() {
+    if (!this._closed) {
+      this._handle.free();
+      this._handle = null;
+      this._closed = true;
+    }
+  }
+}
+
 function open(indexPath) {
   return new Index(indexPath);
+}
+
+function openWasm(indexPath) {
+  return new WasmIndex(indexPath);
 }
 
 function openVerified(indexPath) {
@@ -225,12 +281,14 @@ module.exports = {
   DEFAULT_EMBED_ENDPOINT,
   Index,
   VerifiedIndex,
+  WasmIndex,
   Embedder,
   ProxicordError,
   ProxicordLoadError,
   ProxicordSearchError,
   ProxicordEmbedError,
   open,
+  openWasm,
   openVerified,
   configureEmbedding,
   getEmbedder,

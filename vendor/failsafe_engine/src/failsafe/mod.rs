@@ -9,402 +9,357 @@
 //! uncontrolled safety-boundary crossing, unauthorized permanent mutation, silent
 //! critical corruption, or unbounded propagation of failure.
 
-pub mod charter;
-pub mod state_machine;
-pub mod invariants;
-pub mod recovery;
-pub mod failure_taxonomy;
-pub mod kernel;
+pub mod adversarial_sequencing;
+pub mod amplification_analyzer;
+pub mod anomaly_detection;
 pub mod audit;
 pub mod authorization;
-pub mod resource_governor;
-pub mod invariant_engine;
-pub mod taxonomy;
-pub mod telemetry;
-pub mod anomaly_detection;
-pub mod prediction_engine;
-pub mod correlation_engine;
-pub mod dependency_graph;
 pub mod blast_radius_governor;
-pub mod capability_engine;
-pub mod retry_storm_protection;
-pub mod concurrency_protection;
-pub mod distributed_engine;
-pub mod integrity_defense;
-pub mod quarantine;
 pub mod byzantine_defense;
-pub mod transaction_safety;
-pub mod snapshot;
-pub mod recovery_controller;
-pub mod shadow_recovery;
-pub mod canary_restoration;
-pub mod unknown_protocol;
-pub mod human_protection;
-pub mod deployment_safety;
-pub mod clock_defense;
 pub mod cache_safety;
-pub mod memory_safety;
-pub mod security_containment;
+pub mod canary_restoration;
+pub mod capability_engine;
 pub mod chaos_laboratory;
-pub mod property_testing;
-pub mod model_testing;
+pub mod charter;
+pub mod clock_defense;
+pub mod concurrency_protection;
+pub mod correlation_engine;
 pub mod coverage_matrix;
-pub mod rare_event_simulator;
-pub mod recovery_on_recovery;
-pub mod self_protection;
-pub mod independent_watchdog;
-pub mod forensics;
-pub mod near_miss_learning;
-pub mod production_readiness;
-pub mod evidence_engine;
-pub mod metamorphic_testing;
-pub mod differential_testing;
+pub mod dependency_graph;
+pub mod deployment_safety;
 pub mod deterministic_testing;
-pub mod adversarial_sequencing;
-pub mod safety_budget;
-pub mod amplification_analyzer;
-pub mod recovery_integrity;
+pub mod differential_testing;
+pub mod distributed_engine;
+pub mod evidence_engine;
+pub mod failure_taxonomy;
+pub mod forensics;
+pub mod human_protection;
 pub mod independent_verifier;
+pub mod independent_watchdog;
+pub mod integrity_defense;
+pub mod invariant_engine;
+pub mod invariants;
+pub mod kernel;
+pub mod memory_safety;
+pub mod metamorphic_testing;
+pub mod model_testing;
+pub mod near_miss_learning;
 pub mod notification;
 pub mod panic_hook;
+pub mod prediction_engine;
+pub mod production_readiness;
+pub mod property_testing;
+pub mod quarantine;
+pub mod rare_event_simulator;
+pub mod recovery;
+pub mod recovery_controller;
+pub mod recovery_integrity;
+pub mod recovery_on_recovery;
+pub mod resource_governor;
+pub mod retry_storm_protection;
+pub mod safety_budget;
+pub mod security_containment;
+pub mod self_protection;
+pub mod shadow_recovery;
+pub mod snapshot;
+pub mod state_machine;
+pub mod taxonomy;
+pub mod telemetry;
+pub mod transaction_safety;
+pub mod unknown_protocol;
 
 // Re-exports for convenience
-pub use charter::{SafetyState, SafetySeverity, SafetyInvariant, SafetyCharter, RecoveryAction};
-pub use state_machine::{SafetyStateMachine, StateTransition, TransitionEvent};
-pub use invariants::{InvariantCheck, InvariantResult, InvariantRegistry, SystemState, ResourceUsage, Mutation, Transaction};
-pub use recovery::{RecoveryPolicy, RecoveryLevel, RecoveryOperation};
-pub use failure_taxonomy::{FailureCategory as OldFailureCategory, FailureSeverity as OldFailureSeverity, FailureType, FailureClassification as OldFailureClassification};
-pub use kernel::{SafetyKernel, KernelConfig, KernelError, KernelState, QuarantineStatus};
-pub use audit::{AuditEmitter, AuditEntry, AuditEvent, AuditSeverity, AuditStats};
-pub use authorization::{AuthorizationBoundary, AuthorizationResult, AccessPermission, Component, Namespace};
-pub use resource_governor::{
-    ResourceGovernor, ResourceLimits, ExecutionTimer,
-    ResourceType, ResourcePriority,
-    AdmissionResult, AdmissionRequest, AdmissionStats, AdmissionController,
-    PriorityQueues, LoadShedder, MemoryPressureLevel, MemoryAction,
-};
-pub use invariant_engine::{
-    InvariantEngine, ValidationResult, ContainmentAction,
-    Precondition, Postcondition, StateValidator, TemporalValidator,
-    MonotonicCheck, InvariantDependencyGraph, InvariantEdge, DependencyType,
-    Operation, OperationType, ViolationRecord, EngineStats,
-};
-pub use taxonomy::{
-    FailureClass, FailureCategory, FailureSeverity, BlastRadius,
-    FailureRisk, RiskLevel, ContainmentStrategy, FallbackType,
-    FailureClassification, FailureClassifier, FailureClassRisk,
-};
-pub use telemetry::{
-    TelemetryFabric, TelemetryPoint, TelemetryConfig, TelemetryStats,
-    TelemetrySource, TelemetryAggregation, IntegrityChecker,
-    AppMetrics, PerfMetrics, ResourceMetrics, MemorySignals,
-    Gauge, Counter, Histogram, RingBuffer, HashChain,
-};
-pub use anomaly_detection::{
-    AnomalyDetectorEnsemble, AnomalyScore, DetectionResult,
-    Detector, EnsembleConfig,
-    EwmaDetector, CusumDetector, MadDetector, ChangePointDetector,
-    TailAnalysisDetector, RateOfChangeDetector,
-};
-pub use prediction_engine::{
-    FailurePredictionEngine, PredictionResult, PredictionDetail,
-    PredictionWeights, PredictionStats, RiskThresholds, RiskFactor,
-    SystemState as PredictionSystemState, HealthScore, ResourcePressure,
-    ErrorRates, LatencyProfile, MemoryMetrics,
-};
-pub use correlation_engine::{
-    FailureCorrelationEngine, CorrelationResult, CascadeInfo,
-    CorrelationConfig, CorrelationStats, CorrelationMethod, CorrelationStrength,
-    Incident, IncidentId, Symptom, IncidentFingerprint,
-    CausalLink, CorrelatedIncident,
-};
-pub use dependency_graph::{
-    DependencyGraph, DependencyNode, GraphEdge, DependencyGraphBuilder,
-    ComponentType, Criticality, TrustLevel, BlastRadius as GraphBlastRadius,
-    EdgeType, FailureMode, HealthStatus, ResourceBudget,
-    GraphStats, GraphError, HealthAggregator,
-};
-pub use blast_radius_governor::{
-    BlastRadiusGovernor, BlastRadiusInfo, FailureEvent, ContainmentPlan,
-    QuarantineAction, GovernorStats, DataScope, MutationScope, AffectedOperation,
-};
-pub use capability_engine::{
-    CapabilityDegradationEngine, CapabilityLevel, CapabilityState,
-    Feature, DegradationRule, DegradationEvent, DegradationError, CapabilityEngineStats,
-};
-pub use retry_storm_protection::{
-    RetryStormProtection, ExponentialBackoff, FullJitter, RetryBudget,
-    CircuitBreaker, CircuitBreakerState, CircuitBreakerStats,
-    IdempotencyStore, Deduplicator, RetryOperationType,
-    RetryDecision, RetryRequest, StormProtectionStats,
-};
-pub use distributed_engine::{
-    DistributedFailureEngine, DistributedStats, PartitionStatus,
-    SafetyAction, VectorClock, NodeId, NodeHealth,
-    PartitionDetector, StaleStateDetector, StaleReport,
-    QuorumPolicy, ConflictResolver, ConflictResolutionStrategy,
-    Conflict, VersionedState, ResolutionResult,
-    FencingManager, ReconciliationEngine,
-};
-pub use integrity_defense::{
-    IntegrityDefense, IntegrityError, IntegrityStats, IntegrityCheckResult,
-    ChecksumVerifier, Checksum, HashAlgorithm,
-    SignatureVerifier, Signature,
-    SchemaVerifier, SchemaDefinition, FieldType, DataRecord, FieldValue,
-    PolicyVerifier, MutationPolicy, MutationRecord, MutationIntegrityChecker,
-};
-pub use quarantine::{
-    QuarantineFabric, Quarantine, QuarantineItem, SimpleQuarantineItem,
-    QuarantineEntry, QuarantineLevel, QuarantineType,
-    QuarantineEvent, QuarantineEventType, QuarantineError, QuarantineStats,
-    FabricStats,
-};
-pub use byzantine_defense::{
-    ByzantineDefense, ByzantineStats, CriticalOutput, VerificationResult,
-    SuggestedAction, Value, Provenance, ValidationStatus, ConfidenceLevel,
-    Validator, RangeValidator, SchemaValidator, ChecksumValidator,
-    ConsistencyChecker, ConsistencyRule, ProvenanceVerifier,
-    InvariantChecker, Invariant, ByzantineValidationResult,
-};
-pub use concurrency_protection::{
-    ConcurrencyProtection, ConcurrencyStats, ConcurrencyError,
-    VersionChecker, VersionError,
-    FencingToken, FencingTokenGenerator, OptimisticLock, OptimisticLockManager,
-    LockError, DeadlockDetector, DeadlockReport, DeadlockResolution,
-    LeaseManager, Lease, LeaseError, ConcurrencyTransaction,
-};
-pub use transaction_safety::{
-    TransactionSafety, TransactionManager, RollbackHandler,
-    CompensatingTransactionStore, CompensatingTransaction,
-    TransactionPhase, TransactionStatus, TransactionError,
-    PrepareResult, CommitResult, TxValidationResult, VerifyResult,
-    TransactionRecord, RollbackRecord, TxManagerStats, RollbackStats,
-    CompensationStats, TransactionSafetyStats,
-};
-pub use snapshot::{
-    SnapshotSystem, Snapshot, SnapshotStore, SnapshotStoreConfig,
-    IntegrityVerifier, AtomicPublisher, SnapshotMetadata,
-    SnapshotVersion, SnapshotError, SnapshotStats, IntegrityStatus,
-};
-pub use recovery_controller::{
-    RecoveryController, RecoveryState, RecoveryConfig, RecoveryStats,
-    RecoveryFailureEvent, RecoveryFailureSeverity, FailureContext, ActionResult,
-    RecoveryError, RecoveryRecord, RecoveryContext, ShadowTestResults,
-    CanaryTestResults, RecoveryActionHandler, HealthChecker, VerificationEngine,
-};
-pub use shadow_recovery::{
-    ShadowRecovery, ShadowResult, ShadowError, ShadowConfig, ShadowStats,
-    ShadowRun, TrafficMirror, MirrorConfig, ComparisonEngine, ComparisonConfig,
-    ComparisonResult, ShadowInvariantChecker, InvariantViolation, ViolationSeverity,
-    HealthMetrics, MirroredTraffic, RequestResult, RequestMismatch,
-};
-pub use canary_restoration::{
-    CanaryRestoration, CanaryConfig, CanaryRestorationResult, CanaryStepResult,
-    CanaryStepStatus, CanaryOutcome, CanaryCheckType, CanaryError,
-    CheckResult, CanaryStats, CanaryObserver, DefaultCanaryObserver,
-};
-pub use unknown_protocol::{
-    UnknownFailureProtocol, UnknownProtocolConfig, UnknownProtocolStats,
-    UnknownFailure, UnknownHandlingResult, UnknownDetector,
-    SafeStatePreserver, QuarantineHandler, ForensicCapturer,
-    ForensicTrace, FailureScope, FallbackMode, PreservedState,
-};
-pub use human_protection::{
-    HumanFailureProtection, HumanProtectionConfig, HumanProtectionStats,
-    HumanError, ConfigChange, ConfigValue, DestructiveOperation,
-    ActionSeverity, ActionStatus, DryRunResult, DeploymentInfo,
-    DeploymentCheckResult, CheckResult as DeploymentCheckItem, Migration, MigrationVerifyResult,
-    ApprovalGates, ApprovalRequestResult, ApprovalRecord,
-    ConfigurationValidator, DeploymentChecker, MigrationVerifier,
-    TwoPhaseDestructiveOps, ValueConstraint,
-};
-pub use deployment_safety::{
-    DeploymentSafety, DeploymentSafetyConfig, DeploymentSafetyStats,
-    Version, DeploymentStatus, DeploymentError, DeploymentRecord,
-    CompatibilityChecker, CompatibilityResult, CompatibilityRule,
-    FeatureNegotiator, FeatureInfo, FeatureNegotiationResult,
-    MigrationPreflight, MigrationInfo, MigrationPreflightResult,
-    CanaryDeployer, CanaryDeployment, CanaryHealthResult,
-    AutomaticRollback, DeployRollbackRecord, RollbackResult,
-    SchemaGate, SchemaChange, SchemaGateResult,
-    VersionGate, VersionGateResult,
-};
-pub use clock_defense::{
-    ClockDefense, ClockDefenseConfig, ClockDefenseStats,
-    ClockError, Timestamp, MonotonicClock, LogicalClock,
-    TimestampValidator, ClockValidationResult, ValidationViolation,
-    ClockSanityBounds, BoundsCheckResult,
-    CausalOrdering, CausalRule, CausalViolation,
-    EventValidationResult,
-};
-pub use cache_safety::{
-    CacheSafety, CacheSafetyConfig, CacheSafetyStats,
-    CacheEntry, CacheSource, CacheLayerType, CacheLayer,
-    CacheResult, CacheError, StaleDetector, StalenessResult,
-    PoisoningPrevention, InvalidationEngine, InvalidationStrategy,
-    InvalidationResult, StampedePrevention, StampedeLockResult,
-    ValueValidator, NonEmptyValidator, SizeValidator, NoNullBytesValidator,
-};
-pub use memory_safety::{
-    MemorySystemSafety, MemorySafetyConfig, MemorySafetyStats,
-    MemoryNode, MemoryError,
-    NamespaceController, NamespaceCheckResult,
-    ConsolidationGuard,
-    PromptInjectionDetector, InjectionPattern, InjectionDetectionResult, InjectionMatch,
-    MaliciousContentDetector, MaliciousDetectionResult, MaliciousFinding,
-    ContradictionDetector, ContradictionCheckResult,
-    RetrievalFilter, RetrievalFilterResult, RetrievalFilteredNode,
-    EntropyMonitor, EntropyCheckResult,
-};
-pub use security_containment::{
-    SecurityFailureContainment, SecurityContainmentConfig, SecurityContainmentStats,
-    SecurityFailure, SecurityFailureType, SecuritySeverity, ContainmentSafetyAction,
-    ContainmentResult,
-    AuthAnomalyDetector, AuthAnomalyResult,
-    AuthorizationEnforcer, SecurityAuthorizationResult,
-    ReplayProtection, ReplayCheckResult,
-    SecuritySignatureVerifier, SignatureVerifyResult,
-    NamespaceBoundaryEnforcer, NamespaceTransitionResult,
-    RateLimiter, RateLimitResult,
-};
-pub use chaos_laboratory::{
-    ChaosLaboratory, ChaosReport, ChaosResult, ChaosStats,
-    ChaosSeverity, ExpectedOutcome, ChaosSystemState, ComponentHealth,
-    FailureInjector, InjectorCategory,
-    CoverageTracker as ChaosCoverageTracker, CoverageSummary as ChaosCoverageSummary, ResultVerifier as ChaosResultVerifier, ChaosVerificationResult,
-    CpuStarvationInjector, RamExhaustionInjector, DiskFullInjector,
-    NetworkPartitionInjector, PacketLossInjector, ProcessCrashInjector,
-    DependencyCrashInjector, CorruptResponseInjector, StaleResponseInjector,
-    DuplicateRequestInjector, PartialCommitInjector, DeadlockInjector,
-    ClockSkewInjector, BadConfigurationInjector, SchemaMismatchInjector,
-    CacheCorruptionInjector, SnapshotCorruptionInjector,
-};
-pub use property_testing::{
-    PropertyTestRunner, PropertyTestConfig, PropertyStats, PropertyResult,
-    FuzzTestRunner, FuzzTestConfig, FuzzResult, FuzzStats,
-    MalformedInput, TestMutation, PropertySystemState,
-    TestCoverageTracker, CoverageReport,
-    XorShift64,
-    property_no_panic, property_no_invariant_violation,
-    property_no_duplicate_idempotent, property_quarantine_cannot_escape,
-};
-pub use model_testing::{
-    SafetyStateMachine as ModelSafetyStateMachine,
-    ModelBasedTester, SequenceGenerator,
-    SafetyState as ModelSafetyState, SafetyAction as ModelSafetyAction,
-    ModelTestConfig, ModelTestStats, ModelTestResult,
-    ComprehensiveTestResult, ImplState,
-    StateComparator, TransitionResult,
-    DivergenceReport, DivergenceIssue,
-};
-pub use coverage_matrix::{
-    FaultCoverageEngine, CoverageMatrix, CoverageTracker,
-    CoverageCell, CoverageKey, CoverageConfig, CoverageStats,
-    CoverageStatus, CoverageSnapshot, TestCaseGenerator, TestCase,
-    FailureType as CoverageFailureType, FailureSeverity as CoverageFailureSeverity,
-    Subsystem as CoverageSubsystem, Operation as CoverageOperation,
-    SafetyState as CoverageSafetyState, DependencyType as CoverageDependencyType,
-    RecoveryPath as CoverageRecoveryPath,
-};
-pub use rare_event_simulator::{
-    RareEventSimulator, RareEventConfig, SimulationResult, SimulationStats,
-    CompoundFailure, CompoundFailureGenerator, CompoundCategory,
-    FailureEvent as RareFailureEvent, EventType as RareEventType,
-    EventSeverity as RareEventSeverity, EventTiming as RareEventTiming,
-    EventSequenceGenerator, ResultAnalyzer,
-    SafetyResponse, SafetyAction as RareSafetyAction,
-    SystemState as RareSystemState, DataIntegrityStatus,
-    VerificationResult as RareVerificationResult, InvariantViolation as RareInvariantViolation,
-    ContainmentExpectation,
-};
-pub use recovery_on_recovery::{
-    RecoveryOnRecoveryEngine, RecoveryOnRecoveryConfig, RecoveryOnRecoveryStats,
-    RecoveryFailureClass, RecoveryLevel as DoubleRecoveryLevel, RecoveryStatus,
-    RecoveryFailure, RecoveryAttempt, RecoveryChain,
-    RecoveryFallbackChain, FallbackAction,
-    StatePreserver, PreservedState as RecoveryPreservedState, ChecksumAlgorithm,
-    RecoveryLoopDetector,
-};
-pub use self_protection::{
-    FailSafeSelfProtection, SelfProtectionConfig, SelfProtectionStats,
-    SelfHealth, FailSafeSubsystem, SubsystemHealth,
-    Heartbeat, HeartbeatConfig, HealthMonitor,
-    SelfHealer, RepairAction, RepairRecord,
-    Watchdog,
-};
-pub use independent_watchdog::{
-    IndependentWatchdog, IndependentWatchdogConfig, WatchdogStatus,
-    ResourceSnapshot, HeartbeatStatus, EmergencyAction,    EmergencyEvent,
-};
-pub use forensics::{
-    ForensicIncidentSystem, ForensicStats, FingerprintGenerator, IncidentStore,
-    IncidentTrace, IncidentSeverity, IncidentOutcome, ForensicStateTransition, ForensicIncidentAction,
-};
-pub use near_miss_learning::{
-    NearMissLearning, NearMiss, NearMissSeverity, NearMissStats, NearMissChaosScenario,
-};
-pub use production_readiness::{
-    ProductionReadiness, Certification, CertItem, CertItemStatus,
-    TestGate, TestGateResult, TestCategory,
-    TrinityWorkflow, TrinityRole, TrinityResult, TrinityStep,
-};
-pub use evidence_engine::{
-    SafetyEvidenceEngine, EvidenceEngineConfig, EvidenceEngineStats,
-    SafetyEvidence, EvidenceSeverity, EvidenceFailureClass, EvidenceSystemState,
-    EvidenceFallbackAction, EvidenceBlastRadius, RecoveryStep,
-    EvidenceHasher, EvidenceStore, EvidenceVerifier,
-    EvidenceVerificationResult, BatchVerificationResult,
-};
-pub use metamorphic_testing::{
-    MetamorphicTestEngine, MetamorphicConfig, MetamorphicStats,
-    MetamorphicRelation, MetamorphicRelationWithChecker, RelationType,
-    MetamorphicInput, LoadLevel, MetamorphicResult,
-    MetamorphicTestResult, MetamorphicTestReport, RelationReport,
-    MetamorphicTestGenerator,
-};
-pub use differential_testing::{
-    DifferentialTestEngine, DiffTestConfig, DiffTestResult, DiffStats,
-    DiffFailureType, DiffFailure, DiffSafetyResponse, DiffSystemState,
-    BehaviorComparator, BehaviorComparison, StepMismatch,
-    DiffCertification, SafetySystem, ReferenceImplementation, TestImplementation,
-};
-pub use deterministic_testing::{
-    DeterminismTestEngine, DeterminismConfig, DeterminismTestResult, DeterminismStats,
-    DeterminismTestCase, Deviation, DeviationKind, SingleRunResult,
-    NondeterminismMarker, OutputHasher, ResultCompactor,
-    DeterminismCertification, DeterminismCertifier,
-};
 pub use adversarial_sequencing::{
-    AdversarialSequenceGenerator, AdversarialSequence, AdvFailureEvent, AdvFailureType,
-    AdvSafetyOutcome, SequenceCategory, SequenceBuilder, SequenceSimulator,
-    SequenceResponse, SequenceTestResult, SequenceStats,
-    ConcurrencyAmplifier, DepthAmplifier, PressureAmplifier,
-};
-pub use safety_budget::{
-    SafetyBudgetEnforcer, SafetyBudget, BudgetCategory, BudgetUnit,
-    BudgetCheckResult, BudgetViolation, BudgetCertification, BudgetStats,
+    AdvFailureEvent, AdvFailureType, AdvSafetyOutcome, AdversarialSequence,
+    AdversarialSequenceGenerator, ConcurrencyAmplifier, DepthAmplifier, PressureAmplifier,
+    SequenceBuilder, SequenceCategory, SequenceResponse, SequenceSimulator, SequenceStats,
+    SequenceTestResult,
 };
 pub use amplification_analyzer::{
-    FailureAmplificationAnalyzer, AmplificationConfig, Impact,
-    AmplificationMeasurement, AmplificationStats, AmplificationCertification,
-    ContainmentEffectivenessCalculator, ImpactTracker,
+    AmplificationCertification, AmplificationConfig, AmplificationMeasurement, AmplificationStats,
+    ContainmentEffectivenessCalculator, FailureAmplificationAnalyzer, Impact, ImpactTracker,
 };
-pub use recovery_integrity::{
-    RecoveryIntegrityScorer, RecoveryScorerConfig, RecoveryScorerStats,
-    RecoveryInput, RecoveryIntegrityScore, Dimension,
-    ZeroToleranceCheck, AuthorityRestorer, AuthorityDecision,
+pub use anomaly_detection::{
+    AnomalyDetectorEnsemble, AnomalyScore, ChangePointDetector, CusumDetector, DetectionResult,
+    Detector, EnsembleConfig, EwmaDetector, MadDetector, RateOfChangeDetector,
+    TailAnalysisDetector,
+};
+pub use audit::{AuditEmitter, AuditEntry, AuditEvent, AuditSeverity, AuditStats};
+pub use authorization::{
+    AccessPermission, AuthorizationBoundary, AuthorizationResult, Component, Namespace,
+};
+pub use blast_radius_governor::{
+    AffectedOperation, BlastRadiusGovernor, BlastRadiusInfo, ContainmentPlan, DataScope,
+    FailureEvent, GovernorStats, MutationScope, QuarantineAction,
+};
+pub use byzantine_defense::{
+    ByzantineDefense, ByzantineStats, ByzantineValidationResult, ChecksumValidator,
+    ConfidenceLevel, ConsistencyChecker, ConsistencyRule, CriticalOutput, Invariant,
+    InvariantChecker, Provenance, ProvenanceVerifier, RangeValidator, SchemaValidator,
+    SuggestedAction, ValidationStatus, Validator, Value, VerificationResult,
+};
+pub use cache_safety::{
+    CacheEntry, CacheError, CacheLayer, CacheLayerType, CacheResult, CacheSafety,
+    CacheSafetyConfig, CacheSafetyStats, CacheSource, InvalidationEngine, InvalidationResult,
+    InvalidationStrategy, NoNullBytesValidator, NonEmptyValidator, PoisoningPrevention,
+    SizeValidator, StaleDetector, StalenessResult, StampedeLockResult, StampedePrevention,
+    ValueValidator,
+};
+pub use canary_restoration::{
+    CanaryCheckType, CanaryConfig, CanaryError, CanaryObserver, CanaryOutcome, CanaryRestoration,
+    CanaryRestorationResult, CanaryStats, CanaryStepResult, CanaryStepStatus, CheckResult,
+    DefaultCanaryObserver,
+};
+pub use capability_engine::{
+    CapabilityDegradationEngine, CapabilityEngineStats, CapabilityLevel, CapabilityState,
+    DegradationError, DegradationEvent, DegradationRule, Feature,
+};
+pub use chaos_laboratory::{
+    BadConfigurationInjector, CacheCorruptionInjector, ChaosLaboratory, ChaosReport, ChaosResult,
+    ChaosSeverity, ChaosStats, ChaosSystemState, ChaosVerificationResult, ClockSkewInjector,
+    ComponentHealth, CorruptResponseInjector, CoverageSummary as ChaosCoverageSummary,
+    CoverageTracker as ChaosCoverageTracker, CpuStarvationInjector, DeadlockInjector,
+    DependencyCrashInjector, DiskFullInjector, DuplicateRequestInjector, ExpectedOutcome,
+    FailureInjector, InjectorCategory, NetworkPartitionInjector, PacketLossInjector,
+    PartialCommitInjector, ProcessCrashInjector, RamExhaustionInjector,
+    ResultVerifier as ChaosResultVerifier, SchemaMismatchInjector, SnapshotCorruptionInjector,
+    StaleResponseInjector,
+};
+pub use charter::{RecoveryAction, SafetyCharter, SafetyInvariant, SafetySeverity, SafetyState};
+pub use clock_defense::{
+    BoundsCheckResult, CausalOrdering, CausalRule, CausalViolation, ClockDefense,
+    ClockDefenseConfig, ClockDefenseStats, ClockError, ClockSanityBounds, ClockValidationResult,
+    EventValidationResult, LogicalClock, MonotonicClock, Timestamp, TimestampValidator,
+    ValidationViolation,
+};
+pub use concurrency_protection::{
+    ConcurrencyError, ConcurrencyProtection, ConcurrencyStats, ConcurrencyTransaction,
+    DeadlockDetector, DeadlockReport, DeadlockResolution, FencingToken, FencingTokenGenerator,
+    Lease, LeaseError, LeaseManager, LockError, OptimisticLock, OptimisticLockManager,
+    VersionChecker, VersionError,
+};
+pub use correlation_engine::{
+    CascadeInfo, CausalLink, CorrelatedIncident, CorrelationConfig, CorrelationMethod,
+    CorrelationResult, CorrelationStats, CorrelationStrength, FailureCorrelationEngine, Incident,
+    IncidentFingerprint, IncidentId, Symptom,
+};
+pub use coverage_matrix::{
+    CoverageCell, CoverageConfig, CoverageKey, CoverageMatrix, CoverageSnapshot, CoverageStats,
+    CoverageStatus, CoverageTracker, DependencyType as CoverageDependencyType,
+    FailureSeverity as CoverageFailureSeverity, FailureType as CoverageFailureType,
+    FaultCoverageEngine, Operation as CoverageOperation, RecoveryPath as CoverageRecoveryPath,
+    SafetyState as CoverageSafetyState, Subsystem as CoverageSubsystem, TestCase,
+    TestCaseGenerator,
+};
+pub use dependency_graph::{
+    BlastRadius as GraphBlastRadius, ComponentType, Criticality, DependencyGraph,
+    DependencyGraphBuilder, DependencyNode, EdgeType, FailureMode, GraphEdge, GraphError,
+    GraphStats, HealthAggregator, HealthStatus, ResourceBudget, TrustLevel,
+};
+pub use deployment_safety::{
+    AutomaticRollback, CanaryDeployer, CanaryDeployment, CanaryHealthResult, CompatibilityChecker,
+    CompatibilityResult, CompatibilityRule, DeployRollbackRecord, DeploymentError,
+    DeploymentRecord, DeploymentSafety, DeploymentSafetyConfig, DeploymentSafetyStats,
+    DeploymentStatus, FeatureInfo, FeatureNegotiationResult, FeatureNegotiator, MigrationInfo,
+    MigrationPreflight, MigrationPreflightResult, RollbackResult, SchemaChange, SchemaGate,
+    SchemaGateResult, Version, VersionGate, VersionGateResult,
+};
+pub use deterministic_testing::{
+    DeterminismCertification, DeterminismCertifier, DeterminismConfig, DeterminismStats,
+    DeterminismTestCase, DeterminismTestEngine, DeterminismTestResult, Deviation, DeviationKind,
+    NondeterminismMarker, OutputHasher, ResultCompactor, SingleRunResult,
+};
+pub use differential_testing::{
+    BehaviorComparator, BehaviorComparison, DiffCertification, DiffFailure, DiffFailureType,
+    DiffSafetyResponse, DiffStats, DiffSystemState, DiffTestConfig, DiffTestResult,
+    DifferentialTestEngine, ReferenceImplementation, SafetySystem, StepMismatch,
+    TestImplementation,
+};
+pub use distributed_engine::{
+    Conflict, ConflictResolutionStrategy, ConflictResolver, DistributedFailureEngine,
+    DistributedStats, FencingManager, NodeHealth, NodeId, PartitionDetector, PartitionStatus,
+    QuorumPolicy, ReconciliationEngine, ResolutionResult, SafetyAction, StaleReport,
+    StaleStateDetector, VectorClock, VersionedState,
+};
+pub use evidence_engine::{
+    BatchVerificationResult, EvidenceBlastRadius, EvidenceEngineConfig, EvidenceEngineStats,
+    EvidenceFailureClass, EvidenceFallbackAction, EvidenceHasher, EvidenceSeverity, EvidenceStore,
+    EvidenceSystemState, EvidenceVerificationResult, EvidenceVerifier, RecoveryStep,
+    SafetyEvidence, SafetyEvidenceEngine,
+};
+pub use failure_taxonomy::{
+    FailureCategory as OldFailureCategory, FailureClassification as OldFailureClassification,
+    FailureSeverity as OldFailureSeverity, FailureType,
+};
+pub use forensics::{
+    FingerprintGenerator, ForensicIncidentAction, ForensicIncidentSystem, ForensicStateTransition,
+    ForensicStats, IncidentOutcome, IncidentSeverity, IncidentStore, IncidentTrace,
+};
+pub use human_protection::{
+    ActionSeverity, ActionStatus, ApprovalGates, ApprovalRecord, ApprovalRequestResult,
+    CheckResult as DeploymentCheckItem, ConfigChange, ConfigValue, ConfigurationValidator,
+    DeploymentCheckResult, DeploymentChecker, DeploymentInfo, DestructiveOperation, DryRunResult,
+    HumanError, HumanFailureProtection, HumanProtectionConfig, HumanProtectionStats, Migration,
+    MigrationVerifier, MigrationVerifyResult, TwoPhaseDestructiveOps, ValueConstraint,
 };
 pub use independent_verifier::{
-    IndependentSafetyVerifier, IndepVerificationEngine, SafetyKernelConnector,
-    IndependentAuthorityRestorer, RecoveryClaim, IndepVerificationResult,
-    VerificationDimension, DimensionResult, VerifierStats, AuthorityRecord,
-    KernelVerification,
+    AuthorityRecord, DimensionResult, IndepVerificationEngine, IndepVerificationResult,
+    IndependentAuthorityRestorer, IndependentSafetyVerifier, KernelVerification, RecoveryClaim,
+    SafetyKernelConnector, VerificationDimension, VerifierStats,
+};
+pub use independent_watchdog::{
+    EmergencyAction, EmergencyEvent, HeartbeatStatus, IndependentWatchdog,
+    IndependentWatchdogConfig, ResourceSnapshot, WatchdogStatus,
+};
+pub use integrity_defense::{
+    Checksum, ChecksumVerifier, DataRecord, FieldType, FieldValue, HashAlgorithm,
+    IntegrityCheckResult, IntegrityDefense, IntegrityError, IntegrityStats,
+    MutationIntegrityChecker, MutationPolicy, MutationRecord, PolicyVerifier, SchemaDefinition,
+    SchemaVerifier, Signature, SignatureVerifier,
+};
+pub use invariant_engine::{
+    ContainmentAction, DependencyType, EngineStats, InvariantDependencyGraph, InvariantEdge,
+    InvariantEngine, MonotonicCheck, Operation, OperationType, Postcondition, Precondition,
+    StateValidator, TemporalValidator, ValidationResult, ViolationRecord,
+};
+pub use invariants::{
+    InvariantCheck, InvariantRegistry, InvariantResult, Mutation, ResourceUsage, SystemState,
+    Transaction,
+};
+pub use kernel::{KernelConfig, KernelError, KernelState, QuarantineStatus, SafetyKernel};
+pub use memory_safety::{
+    ConsolidationGuard, ContradictionCheckResult, ContradictionDetector, EntropyCheckResult,
+    EntropyMonitor, InjectionDetectionResult, InjectionMatch, InjectionPattern,
+    MaliciousContentDetector, MaliciousDetectionResult, MaliciousFinding, MemoryError, MemoryNode,
+    MemorySafetyConfig, MemorySafetyStats, MemorySystemSafety, NamespaceCheckResult,
+    NamespaceController, PromptInjectionDetector, RetrievalFilter, RetrievalFilterResult,
+    RetrievalFilteredNode,
+};
+pub use metamorphic_testing::{
+    LoadLevel, MetamorphicConfig, MetamorphicInput, MetamorphicRelation,
+    MetamorphicRelationWithChecker, MetamorphicResult, MetamorphicStats, MetamorphicTestEngine,
+    MetamorphicTestGenerator, MetamorphicTestReport, MetamorphicTestResult, RelationReport,
+    RelationType,
+};
+pub use model_testing::{
+    ComprehensiveTestResult, DivergenceIssue, DivergenceReport, ImplState, ModelBasedTester,
+    ModelTestConfig, ModelTestResult, ModelTestStats, SafetyAction as ModelSafetyAction,
+    SafetyState as ModelSafetyState, SafetyStateMachine as ModelSafetyStateMachine,
+    SequenceGenerator, StateComparator, TransitionResult,
+};
+pub use near_miss_learning::{
+    NearMiss, NearMissChaosScenario, NearMissLearning, NearMissSeverity, NearMissStats,
 };
 pub use notification::{
-    NotificationEngine, NotificationSeverity, NotificationCategory,
-    ErrorLocation, RemediationStep, EmailNotification, NotificationStatus,
-    ErrorLocationDetector, RemediationSuggester, SeverityRouter,
-    EscalationManager, EscalationRecord, NotificationStats, ResendConfig,
+    EmailNotification, ErrorLocation, ErrorLocationDetector, EscalationManager, EscalationRecord,
+    NotificationCategory, NotificationEngine, NotificationSeverity, NotificationStats,
+    NotificationStatus, RemediationStep, RemediationSuggester, ResendConfig, SeverityRouter,
 };
-pub use panic_hook::{install_hook, global_report_error, global_report_activation, global_report_security, global_report_recovery};
-
+pub use panic_hook::{
+    global_report_activation, global_report_error, global_report_recovery, global_report_security,
+    install_hook,
+};
+pub use prediction_engine::{
+    ErrorRates, FailurePredictionEngine, HealthScore, LatencyProfile, MemoryMetrics,
+    PredictionDetail, PredictionResult, PredictionStats, PredictionWeights, ResourcePressure,
+    RiskFactor, RiskThresholds, SystemState as PredictionSystemState,
+};
+pub use production_readiness::{
+    CertItem, CertItemStatus, Certification, ProductionReadiness, TestCategory, TestGate,
+    TestGateResult, TrinityResult, TrinityRole, TrinityStep, TrinityWorkflow,
+};
+pub use property_testing::{
+    property_no_duplicate_idempotent, property_no_invariant_violation, property_no_panic,
+    property_quarantine_cannot_escape, CoverageReport, FuzzResult, FuzzStats, FuzzTestConfig,
+    FuzzTestRunner, MalformedInput, PropertyResult, PropertyStats, PropertySystemState,
+    PropertyTestConfig, PropertyTestRunner, TestCoverageTracker, TestMutation, XorShift64,
+};
+pub use quarantine::{
+    FabricStats, Quarantine, QuarantineEntry, QuarantineError, QuarantineEvent,
+    QuarantineEventType, QuarantineFabric, QuarantineItem, QuarantineLevel, QuarantineStats,
+    QuarantineType, SimpleQuarantineItem,
+};
+pub use rare_event_simulator::{
+    CompoundCategory, CompoundFailure, CompoundFailureGenerator, ContainmentExpectation,
+    DataIntegrityStatus, EventSequenceGenerator, EventSeverity as RareEventSeverity,
+    EventTiming as RareEventTiming, EventType as RareEventType, FailureEvent as RareFailureEvent,
+    InvariantViolation as RareInvariantViolation, RareEventConfig, RareEventSimulator,
+    ResultAnalyzer, SafetyAction as RareSafetyAction, SafetyResponse, SimulationResult,
+    SimulationStats, SystemState as RareSystemState, VerificationResult as RareVerificationResult,
+};
+pub use recovery::{RecoveryLevel, RecoveryOperation, RecoveryPolicy};
+pub use recovery_controller::{
+    ActionResult, CanaryTestResults, FailureContext, HealthChecker, RecoveryActionHandler,
+    RecoveryConfig, RecoveryContext, RecoveryController, RecoveryError, RecoveryFailureEvent,
+    RecoveryFailureSeverity, RecoveryRecord, RecoveryState, RecoveryStats, ShadowTestResults,
+    VerificationEngine,
+};
+pub use recovery_integrity::{
+    AuthorityDecision, AuthorityRestorer, Dimension, RecoveryInput, RecoveryIntegrityScore,
+    RecoveryIntegrityScorer, RecoveryScorerConfig, RecoveryScorerStats, ZeroToleranceCheck,
+};
+pub use recovery_on_recovery::{
+    ChecksumAlgorithm, FallbackAction, PreservedState as RecoveryPreservedState, RecoveryAttempt,
+    RecoveryChain, RecoveryFailure, RecoveryFailureClass, RecoveryFallbackChain,
+    RecoveryLevel as DoubleRecoveryLevel, RecoveryLoopDetector, RecoveryOnRecoveryConfig,
+    RecoveryOnRecoveryEngine, RecoveryOnRecoveryStats, RecoveryStatus, StatePreserver,
+};
+pub use resource_governor::{
+    AdmissionController, AdmissionRequest, AdmissionResult, AdmissionStats, ExecutionTimer,
+    LoadShedder, MemoryAction, MemoryPressureLevel, PriorityQueues, ResourceGovernor,
+    ResourceLimits, ResourcePriority, ResourceType,
+};
+pub use retry_storm_protection::{
+    CircuitBreaker, CircuitBreakerState, CircuitBreakerStats, Deduplicator, ExponentialBackoff,
+    FullJitter, IdempotencyStore, RetryBudget, RetryDecision, RetryOperationType, RetryRequest,
+    RetryStormProtection, StormProtectionStats,
+};
+pub use safety_budget::{
+    BudgetCategory, BudgetCertification, BudgetCheckResult, BudgetStats, BudgetUnit,
+    BudgetViolation, SafetyBudget, SafetyBudgetEnforcer,
+};
+pub use security_containment::{
+    AuthAnomalyDetector, AuthAnomalyResult, AuthorizationEnforcer, ContainmentResult,
+    ContainmentSafetyAction, NamespaceBoundaryEnforcer, NamespaceTransitionResult, RateLimitResult,
+    RateLimiter, ReplayCheckResult, ReplayProtection, SecurityAuthorizationResult,
+    SecurityContainmentConfig, SecurityContainmentStats, SecurityFailure,
+    SecurityFailureContainment, SecurityFailureType, SecuritySeverity, SecuritySignatureVerifier,
+    SignatureVerifyResult,
+};
+pub use self_protection::{
+    FailSafeSelfProtection, FailSafeSubsystem, HealthMonitor, Heartbeat, HeartbeatConfig,
+    RepairAction, RepairRecord, SelfHealer, SelfHealth, SelfProtectionConfig, SelfProtectionStats,
+    SubsystemHealth, Watchdog,
+};
+pub use shadow_recovery::{
+    ComparisonConfig, ComparisonEngine, ComparisonResult, HealthMetrics, InvariantViolation,
+    MirrorConfig, MirroredTraffic, RequestMismatch, RequestResult, ShadowConfig, ShadowError,
+    ShadowInvariantChecker, ShadowRecovery, ShadowResult, ShadowRun, ShadowStats, TrafficMirror,
+    ViolationSeverity,
+};
+pub use snapshot::{
+    AtomicPublisher, IntegrityStatus, IntegrityVerifier, Snapshot, SnapshotError, SnapshotMetadata,
+    SnapshotStats, SnapshotStore, SnapshotStoreConfig, SnapshotSystem, SnapshotVersion,
+};
+pub use state_machine::{SafetyStateMachine, StateTransition, TransitionEvent};
+pub use taxonomy::{
+    BlastRadius, ContainmentStrategy, FailureCategory, FailureClass, FailureClassRisk,
+    FailureClassification, FailureClassifier, FailureRisk, FailureSeverity, FallbackType,
+    RiskLevel,
+};
+pub use telemetry::{
+    AppMetrics, Counter, Gauge, HashChain, Histogram, IntegrityChecker, MemorySignals, PerfMetrics,
+    ResourceMetrics, RingBuffer, TelemetryAggregation, TelemetryConfig, TelemetryFabric,
+    TelemetryPoint, TelemetrySource, TelemetryStats,
+};
+pub use transaction_safety::{
+    CommitResult, CompensatingTransaction, CompensatingTransactionStore, CompensationStats,
+    PrepareResult, RollbackHandler, RollbackRecord, RollbackStats, TransactionError,
+    TransactionManager, TransactionPhase, TransactionRecord, TransactionSafety,
+    TransactionSafetyStats, TransactionStatus, TxManagerStats, TxValidationResult, VerifyResult,
+};
+pub use unknown_protocol::{
+    FailureScope, FallbackMode, ForensicCapturer, ForensicTrace, PreservedState, QuarantineHandler,
+    SafeStatePreserver, UnknownDetector, UnknownFailure, UnknownFailureProtocol,
+    UnknownHandlingResult, UnknownProtocolConfig, UnknownProtocolStats,
+};

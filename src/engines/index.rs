@@ -159,7 +159,10 @@ impl MappedRerankStore {
         }
         let element_bytes = rerank_element_bytes(precision);
         let row_bytes = rerank_row_bytes(precision, dim);
-        debug_assert!(row_bytes >= dim * element_bytes || matches!(precision, RerankPrecision::P4 | RerankPrecision::P6));
+        debug_assert!(
+            row_bytes >= dim * element_bytes
+                || matches!(precision, RerankPrecision::P4 | RerankPrecision::P6)
+        );
         let expected = n
             .checked_mul(row_bytes)
             .and_then(|v| v.checked_add(RERANK_FILE_HEADER))
@@ -201,7 +204,10 @@ fn rerank_precision_tag(precision: RerankPrecision) -> u8 {
 /// per-dim `[f32 lo, f32 scale]` pairs (spec §7.1's P4 payload shape; the
 /// in-memory planar layout is converted here, once, at serialize time).
 fn write_pq_scales(w: &mut crate::utils::byteio::ByteWriter, rerank: &RerankStore) {
-    let lo = rerank.pq_lo.as_deref().expect("P4/P6 store missing its grid");
+    let lo = rerank
+        .pq_lo
+        .as_deref()
+        .expect("P4/P6 store missing its grid");
     let scale = rerank
         .pq_scale
         .as_deref()
@@ -519,8 +525,11 @@ fn pq_quantize_cell_cb(v: f32, cb: &[f32], levels: u32) -> u32 {
 /// dim), identical bit layout to the uniform-grid P4 packing.
 fn pq_pack_row_p4_cb(row: &[f32], cb: &[f32], levels: u32, out: &mut [u8]) {
     for (d, &v) in row.iter().enumerate() {
-        let code = pq_quantize_cell_cb(v, &cb[d * levels as usize..(d + 1) * levels as usize], levels)
-            as u8;
+        let code = pq_quantize_cell_cb(
+            v,
+            &cb[d * levels as usize..(d + 1) * levels as usize],
+            levels,
+        ) as u8;
         let byte = d / 2;
         let shift = 4 * (d % 2);
         out[byte] |= (code & 0x0F) << shift;
@@ -661,7 +670,11 @@ fn train_pq_codebooks_rows(
 /// packing (no nibble/sixlet bit math).
 fn pq_pack_row_p8_cb(row: &[f32], cb: &[f32], levels: u32, out: &mut [u8]) {
     for (d, &v) in row.iter().enumerate() {
-        let code = pq_quantize_cell_cb(v, &cb[d * levels as usize..(d + 1) * levels as usize], levels);
+        let code = pq_quantize_cell_cb(
+            v,
+            &cb[d * levels as usize..(d + 1) * levels as usize],
+            levels,
+        );
         out[d] = code as u8;
     }
 }
@@ -700,20 +713,15 @@ fn pq_pack_row_p10_cb(row: &[f32], cb: &[f32], levels: u32, out: &mut [u8]) {
 
 /// Decode the P4/P6 cell of dimension `d` from a packed row.
 #[inline]
-fn pq_decode_cell(
-    precision: RerankPrecision,
-    data: &[u8],
-    d: usize,
-) -> u32 {
+fn pq_decode_cell(precision: RerankPrecision, data: &[u8], d: usize) -> u32 {
     // Route by LEVEL count: 16-level stores (P4/P4K) pack nibbles, 64-level
     // stores (P6/P6K) pack 4 dims per 24-bit little-endian group — the
     // packing follows the layout, not the decode-table kind.
     match precision.pq_levels() {
         Some(64) => {
             let base = (d / 4) * 3;
-            let packed = data[base] as u32
-                | (data[base + 1] as u32) << 8
-                | (data[base + 2] as u32) << 16;
+            let packed =
+                data[base] as u32 | (data[base + 1] as u32) << 8 | (data[base + 2] as u32) << 16;
             (packed >> (6 * (d % 4))) & 0x3F
         }
         Some(256) => data[d] as u32, // P8K: one byte per dim, no unpacking
@@ -821,9 +829,11 @@ impl RerankStore {
                     Ok(Self::from_vectors_pq(vectors, dim, levels))
                 }
             }
-            RerankPrecision::P4 | RerankPrecision::P6 => {
-                Ok(Self::from_vectors_pq(vectors, dim, precision.pq_levels().unwrap_or(16)))
-            }
+            RerankPrecision::P4 | RerankPrecision::P6 => Ok(Self::from_vectors_pq(
+                vectors,
+                dim,
+                precision.pq_levels().unwrap_or(16),
+            )),
             // P4K/P6K/P8K/P10K: per-dim k-means codebooks, trained with the
             // index seed over the house sample discipline.
             RerankPrecision::P4K
@@ -881,15 +891,13 @@ impl RerankStore {
             RerankPrecision::P4K
             | RerankPrecision::P6K
             | RerankPrecision::P8K
-            | RerankPrecision::P10K => {
-                Self::from_rows_pq_kmeans(
-                    n,
-                    dim,
-                    precision.pq_levels().unwrap_or(16),
-                    fetch_row,
-                    seed,
-                )
-            }
+            | RerankPrecision::P10K => Self::from_rows_pq_kmeans(
+                n,
+                dim,
+                precision.pq_levels().unwrap_or(16),
+                fetch_row,
+                seed,
+            ),
             other => Self::from_rows(n, dim, other, fetch_row),
         }
     }
@@ -905,7 +913,10 @@ impl RerankStore {
     /// [`Self::from_vectors_pq`] with an explicit grid-tightening percentile
     /// (unit-test entry point; production reads `L2_TT_GRID_PCTL` once).
     pub fn from_vectors_pq_grid(vectors: &[f32], dim: usize, levels: u32, pctl: f32) -> Self {
-        debug_assert!(levels == 16 || levels == 64, "P4/P6 levels must be 16 or 64");
+        debug_assert!(
+            levels == 16 || levels == 64,
+            "P4/P6 levels must be 16 or 64"
+        );
         let n = vectors.len().checked_div(dim).unwrap_or(0);
         let mut lo = vec![f32::INFINITY; dim];
         let mut hi = vec![f32::NEG_INFINITY; dim];
@@ -996,7 +1007,7 @@ impl RerankStore {
             appended_f16: Vec::new(),
             appended_u8: Vec::new(),
             pq_lo: Some(lo),
-                pq_codebooks: None,
+            pq_codebooks: None,
             pq_scale: Some(scale),
             pq_levels: levels,
         };
@@ -1126,7 +1137,10 @@ impl RerankStore {
         fetch_row: &dyn Fn(usize, &mut [f32]),
         pctl: f32,
     ) -> Self {
-        debug_assert!(levels == 16 || levels == 64, "P4/P6 levels must be 16 or 64");
+        debug_assert!(
+            levels == 16 || levels == 64,
+            "P4/P6 levels must be 16 or 64"
+        );
         let mut row = vec![0.0f32; dim];
         let mut lo = vec![f32::INFINITY; dim];
         let mut hi = vec![f32::NEG_INFINITY; dim];
@@ -1158,8 +1172,7 @@ impl RerankStore {
                 fetch_row(i, &mut row);
                 for d in 0..dim {
                     if inv[d] > 0.0 {
-                        let b = (((row[d] - lo[d]) * inv[d]) as usize)
-                            .min(TT_GRID_BUCKETS - 1);
+                        let b = (((row[d] - lo[d]) * inv[d]) as usize).min(TT_GRID_BUCKETS - 1);
                         h[d * TT_GRID_BUCKETS + b] += 1;
                     }
                 }
@@ -1210,7 +1223,7 @@ impl RerankStore {
             appended_f16: Vec::new(),
             appended_u8: Vec::new(),
             pq_lo: Some(lo),
-                pq_codebooks: None,
+            pq_codebooks: None,
             pq_scale: Some(scale),
             pq_levels: levels,
         };
@@ -1257,7 +1270,7 @@ impl RerankStore {
                     appended_u8: Vec::new(),
                     pq_lo: None,
                     pq_scale: None,
-                pq_codebooks: None,
+                    pq_codebooks: None,
                     pq_levels: 0,
                 }
             }
@@ -1279,7 +1292,7 @@ impl RerankStore {
                     appended_u8: Vec::new(),
                     pq_lo: None,
                     pq_scale: None,
-                pq_codebooks: None,
+                    pq_codebooks: None,
                     pq_levels: 0,
                 }
             }
@@ -1366,7 +1379,7 @@ impl RerankStore {
                     appended_u8: Vec::new(),
                     pq_lo: None,
                     pq_scale: None,
-                pq_codebooks: None,
+                    pq_codebooks: None,
                     pq_levels: 0,
                 }
             }
@@ -1389,7 +1402,7 @@ impl RerankStore {
                     appended_u8: Vec::new(),
                     pq_lo: None,
                     pq_scale: None,
-                pq_codebooks: None,
+                    pq_codebooks: None,
                     pq_levels: 0,
                 }
             }
@@ -1412,7 +1425,7 @@ impl RerankStore {
                     appended_u8: Vec::new(),
                     pq_lo: None,
                     pq_scale: None,
-                pq_codebooks: None,
+                    pq_codebooks: None,
                     pq_levels: 0,
                 }
             }
@@ -1478,7 +1491,9 @@ impl RerankStore {
                 .ok_or_else(|| IndexError::InvalidConfig("rerank store shape overflows".into()))?;
             let mapped_bytes = self.mapped.as_ref().map_or(0, |m| {
                 m.n.checked_mul(row_bytes)
-                    .ok_or(IndexError::InvalidConfig("rerank store shape overflows".into()))
+                    .ok_or(IndexError::InvalidConfig(
+                        "rerank store shape overflows".into(),
+                    ))
                     .unwrap_or(usize::MAX)
             });
             let owned_bytes = self.u8_data.as_ref().map_or(0, Vec::len) + self.appended_u8.len();
@@ -1559,7 +1574,9 @@ impl RerankStore {
                 let want = self
                     .dim
                     .checked_mul(self.pq_levels as usize)
-                    .ok_or_else(|| IndexError::InvalidConfig("rerank codebook shape overflows".into()))?;
+                    .ok_or_else(|| {
+                        IndexError::InvalidConfig("rerank codebook shape overflows".into())
+                    })?;
                 if self.pq_codebooks.as_ref().map_or(0, Vec::len) != want {
                     return Err(IndexError::InvalidConfig(format!(
                         "P4K/P6K/P8K/P10K rerank store missing its per-dim codebooks: {} floats != dim*levels = {want}",
@@ -1776,7 +1793,7 @@ impl RerankStore {
             appended_u8: Vec::new(),
             pq_lo: None,
             pq_scale: None,
-                pq_codebooks: None,
+            pq_codebooks: None,
             pq_levels: 0,
         };
         store.verify_layout()?;
@@ -1828,15 +1845,11 @@ impl RerankStore {
                     // kernel is the same shape); P6K's 6-bit packing stays
                     // scalar — it is a recall-quality store, not a throughput
                     // path.
-                    if self.precision == RerankPrecision::P4K
-                        && is_x86_feature_detected!("avx2")
-                    {
+                    if self.precision == RerankPrecision::P4K && is_x86_feature_detected!("avx2") {
                         let tab = p4k_squared_table(cb, query, 16);
                         return unsafe { dist_p4k_avx2(row, &tab, query) };
                     }
-                    if self.precision == RerankPrecision::P8K
-                        && is_x86_feature_detected!("avx2")
-                    {
+                    if self.precision == RerankPrecision::P8K && is_x86_feature_detected!("avx2") {
                         let tab = p4k_squared_table(cb, query, 256);
                         return unsafe { dist_p8k_avx2(row, &tab, query) };
                     }
@@ -1853,7 +1866,10 @@ impl RerankStore {
             RerankPrecision::P4 | RerankPrecision::P6 => {
                 let row = self.pq_row(id);
                 let lo = self.pq_lo.as_deref().expect("P4/P6 store missing its grid");
-                let scale = self.pq_scale.as_deref().expect("P4/P6 store missing its grid");
+                let scale = self
+                    .pq_scale
+                    .as_deref()
+                    .expect("P4/P6 store missing its grid");
                 #[cfg(target_arch = "x86_64")]
                 {
                     // P4 carries the AVX2 decode kernel (16 dims per block via
@@ -2042,10 +2058,7 @@ impl RerankStore {
                 } else {
                     let bytes = self.mapped.as_ref().expect("rerank storage missing").data();
                     let off = (row + d) * 2;
-                    crate::utils::math::f16_to_f32(u16::from_le_bytes([
-                        bytes[off],
-                        bytes[off + 1],
-                    ]))
+                    crate::utils::math::f16_to_f32(u16::from_le_bytes([bytes[off], bytes[off + 1]]))
                 };
                 let diff = value - query[d];
                 sum += diff * diff;
@@ -2092,20 +2105,19 @@ impl RerankStore {
                     .expect("P4K/P6K/P8K store missing its codebooks");
                 #[cfg(target_arch = "x86_64")]
                 {
-                    let k_kernel: Option<PqDistKernel> =
-                        if is_x86_feature_detected!("avx2") {
-                            match self.precision {
-                                RerankPrecision::P4K => {
-                                    Some(|row, tab, q| unsafe { dist_p4k_avx2(row, tab, q) })
-                                }
-                                RerankPrecision::P8K => {
-                                    Some(|row, tab, q| unsafe { dist_p8k_avx2(row, tab, q) })
-                                }
-                                _ => None, // P6K stays scalar
+                    let k_kernel: Option<PqDistKernel> = if is_x86_feature_detected!("avx2") {
+                        match self.precision {
+                            RerankPrecision::P4K => {
+                                Some(|row, tab, q| unsafe { dist_p4k_avx2(row, tab, q) })
                             }
-                        } else {
-                            None
-                        };
+                            RerankPrecision::P8K => {
+                                Some(|row, tab, q| unsafe { dist_p8k_avx2(row, tab, q) })
+                            }
+                            _ => None, // P6K stays scalar
+                        }
+                    } else {
+                        None
+                    };
                     if let Some(kernel) = k_kernel {
                         let levels = self.pq_levels as usize;
                         let mapped_data;
@@ -2154,12 +2166,13 @@ impl RerankStore {
                     return;
                 }
                 let lo = self.pq_lo.as_deref().expect("P4/P6 store missing its grid");
-                let scale = self.pq_scale.as_deref().expect("P4/P6 store missing its grid");
+                let scale = self
+                    .pq_scale
+                    .as_deref()
+                    .expect("P4/P6 store missing its grid");
                 #[cfg(target_arch = "x86_64")]
                 {
-                    if self.precision == RerankPrecision::P4
-                        && is_x86_feature_detected!("avx2")
-                    {
+                    if self.precision == RerankPrecision::P4 && is_x86_feature_detected!("avx2") {
                         let mapped_data;
                         let data: &[u8] = if let Some(data) = self.u8_data.as_deref() {
                             data
@@ -2181,7 +2194,8 @@ impl RerankStore {
                                 }
                             }
                             let base = id as usize * rb;
-                            *dst = unsafe { dist_p4_avx2(&data[base..base + rb], lo, scale, query) };
+                            *dst =
+                                unsafe { dist_p4_avx2(&data[base..base + rb], lo, scale, query) };
                         }
                         return;
                     }
@@ -2394,7 +2408,10 @@ impl RerankStore {
             RerankPrecision::P4 | RerankPrecision::P6 => {
                 let row = self.pq_row(id);
                 let lo = self.pq_lo.as_deref().expect("P4/P6 store missing its grid");
-                let scale = self.pq_scale.as_deref().expect("P4/P6 store missing its grid");
+                let scale = self
+                    .pq_scale
+                    .as_deref()
+                    .expect("P4/P6 store missing its grid");
                 for d in 0..self.dim {
                     let code = pq_decode_cell(self.precision, row, d);
                     out[d] = lo[d] + code as f32 * scale[d];
@@ -2509,15 +2526,9 @@ impl RerankStore {
                     packed.iter_mut().for_each(|b| *b = 0);
                     let row = &vectors[i * self.dim..(i + 1) * self.dim];
                     match self.precision {
-                        RerankPrecision::P4K => {
-                            pq_pack_row_p4_cb(row, &cb, levels, &mut packed)
-                        }
-                        RerankPrecision::P6K => {
-                            pq_pack_row_p6_cb(row, &cb, levels, &mut packed)
-                        }
-                        RerankPrecision::P8K => {
-                            pq_pack_row_p8_cb(row, &cb, levels, &mut packed)
-                        }
+                        RerankPrecision::P4K => pq_pack_row_p4_cb(row, &cb, levels, &mut packed),
+                        RerankPrecision::P6K => pq_pack_row_p6_cb(row, &cb, levels, &mut packed),
+                        RerankPrecision::P8K => pq_pack_row_p8_cb(row, &cb, levels, &mut packed),
                         _ => pq_pack_row_p10_cb(row, &cb, levels, &mut packed),
                     }
                     if self.mapped.is_some() {
@@ -2755,7 +2766,9 @@ fn rescore_v2_enabled() -> bool {
             // no-ops it on pre-AVX2 machines.
             // `L2_RESCORE_V2=0|false|off` restores the shipping loop.
             let on = !std::env::var("L2_RESCORE_V2")
-                .map(|v| v == "0" || v.eq_ignore_ascii_case("false") || v.eq_ignore_ascii_case("off"))
+                .map(|v| {
+                    v == "0" || v.eq_ignore_ascii_case("false") || v.eq_ignore_ascii_case("off")
+                })
                 .unwrap_or(false);
             RESCORE_V2.store(if on { 2 } else { 1 }, Ordering::Relaxed);
             on
@@ -3257,7 +3270,11 @@ pub struct BuildPhases {
 impl BuildPhases {
     /// Sum of the six phases (== `build_ms` when this instance measured).
     pub fn total_ms(&self) -> f64 {
-        self.kmeans_ms + self.assign_ms + self.opq_ms + self.pq_train_ms + self.encode_ms
+        self.kmeans_ms
+            + self.assign_ms
+            + self.opq_ms
+            + self.pq_train_ms
+            + self.encode_ms
             + self.store_ms
     }
 
@@ -4672,8 +4689,8 @@ impl IvfIndex {
                 let end = self.list_offsets[list + 1] as usize;
                 let list_len = end - start;
                 let region_start = self.list_code_offsets[list] as usize;
-                let region = &self.list_codes[region_start
-                    ..region_start + quant.list_region_bytes(list_len)];
+                let region = &self.list_codes
+                    [region_start..region_start + quant.list_region_bytes(list_len)];
                 let descs = quant.group_descriptors(list_len);
                 for pos in 0..list_len {
                     decode_plane_vector(quant, region, &descs, pos, &mut out);
@@ -5436,7 +5453,9 @@ impl IvfIndex {
     /// codebooks + validated plane total), or 0 when the index has no
     /// filter tier.
     fn tt_tail_len(&self) -> usize {
-        let Some(fq) = &self.filter_quant else { return 0 };
+        let Some(fq) = &self.filter_quant else {
+            return 0;
+        };
         use crate::utils::byteio::ByteWriter;
         let mut w = ByteWriter::new(64);
         w.bytes(b"TT01");
@@ -5581,7 +5600,12 @@ impl IvfIndex {
             let (pq_lo, pq_scale, pq_codebooks, pq_levels) = match precision {
                 RerankPrecision::P4 | RerankPrecision::P6 => {
                     let (lo, sc) = read_pq_scales(&mut r, dim, &e)?;
-                    (Some(lo), Some(sc), None, precision.pq_levels().unwrap_or(16))
+                    (
+                        Some(lo),
+                        Some(sc),
+                        None,
+                        precision.pq_levels().unwrap_or(16),
+                    )
                 }
                 RerankPrecision::P4K
                 | RerankPrecision::P6K
@@ -5690,7 +5714,7 @@ impl IvfIndex {
                         appended_u8: Vec::new(),
                         pq_lo: None,
                         pq_scale: None,
-                pq_codebooks: None,
+                        pq_codebooks: None,
                         pq_levels: 0,
                     }
                 }
@@ -5734,7 +5758,7 @@ impl IvfIndex {
                         appended_u8: Vec::new(),
                         pq_lo: None,
                         pq_scale: None,
-                pq_codebooks: None,
+                        pq_codebooks: None,
                         pq_levels: 0,
                     }
                 }
@@ -5763,7 +5787,7 @@ impl IvfIndex {
                         appended_u8: Vec::new(),
                         pq_lo: None,
                         pq_scale: None,
-                pq_codebooks: None,
+                        pq_codebooks: None,
                         pq_levels: 0,
                     }
                 }
@@ -6071,10 +6095,7 @@ impl IvfIndex {
             };
             *seen += 1;
         }
-        if let Some(bad) = row_seen
-            .iter()
-            .position(|&c| c != spill as u32)
-        {
+        if let Some(bad) = row_seen.iter().position(|&c| c != spill as u32) {
             return Err(e(format!(
                 "corrupt list_ids: row {bad} appears {} time(s), expected exactly {spill} (spill {spill})",
                 row_seen[bad]
@@ -7088,8 +7109,7 @@ impl IndexManager for IndexManagerImpl {
                 .list_codes
                 .splice(old_region_start..old_region_end, region);
             // Shift later region offsets by the size delta (tier-R + tier-F).
-            let region_delta = region_size as i64
-                - (old_region_end - old_region_start) as i64;
+            let region_delta = region_size as i64 - (old_region_end - old_region_start) as i64;
             for cc in c + 1..=index.nlist {
                 let off = index.list_code_offsets[cc] as i64 + region_delta;
                 index.list_code_offsets[cc] = off as u32;
@@ -7240,13 +7260,19 @@ mod tests {
         for d in 0..dim {
             // The min/max grid must swallow the outlier (hi ≈ 1000); the
             // tightened grid must cut that tail and stay ordered + positive.
-            assert!(wide_hi[d] > 900.0, "min/max grid should be outlier-stretched");
+            assert!(
+                wide_hi[d] > 900.0,
+                "min/max grid should be outlier-stretched"
+            );
             assert!(
                 tight_hi[d] < 2.0,
                 "tightened grid must cut the outlier tail (dim {d}): {}",
                 tight_hi[d]
             );
-            assert!(tight_hi[d] > tight_lo[d], "tightened bounds must stay ordered");
+            assert!(
+                tight_hi[d] > tight_lo[d],
+                "tightened bounds must stay ordered"
+            );
         }
         // Streaming builder must agree byte-for-byte with the resident one.
         let fetch = |i: usize, out: &mut [f32]| {
@@ -7259,7 +7285,6 @@ mod tests {
             "resident and streaming P4 grids must be byte-identical"
         );
     }
-
 
     fn synthetic(n: usize, dim: usize, clusters: usize, seed: u64) -> Vec<f32> {
         use rand::Rng;
@@ -7529,7 +7554,7 @@ mod tests {
             appended_u8: Vec::new(),
             pq_lo: None,
             pq_scale: None,
-                pq_codebooks: None,
+            pq_codebooks: None,
             pq_levels: 0,
         };
         assert!(
@@ -7577,7 +7602,9 @@ mod tests {
         let dim = 96;
         let n = 10_000;
         let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(0xC0DE);
-        let vectors: Vec<f32> = (0..n * dim).map(|_| rng.gen::<f32>() * 40.0 - 20.0).collect();
+        let vectors: Vec<f32> = (0..n * dim)
+            .map(|_| rng.gen::<f32>() * 40.0 - 20.0)
+            .collect();
         for levels in [16u32, 64] {
             let store = RerankStore::from_vectors_pq(&vectors, dim, levels);
             assert_eq!(
@@ -7649,13 +7676,21 @@ mod tests {
             }
         }
         store.extend(&added, 2);
-        store.verify_layout().expect("layout must hold after append");
+        store
+            .verify_layout()
+            .expect("layout must hold after append");
         assert_eq!(store.n, n + 2);
         let r0 = store.row_f32(n as u32);
         let r1 = store.row_f32((n + 1) as u32);
         let upper0 = lo[0] + scale[0] * 15.0;
-        assert!((r0[0] - upper0).abs() <= scale[0] * 0.5 + 1e-3, "above-hi clamps to the top cell");
-        assert!((r1[0] - lo[0]).abs() <= scale[0] * 0.5 + 1e-3, "below-lo clamps to cell 0");
+        assert!(
+            (r0[0] - upper0).abs() <= scale[0] * 0.5 + 1e-3,
+            "above-hi clamps to the top cell"
+        );
+        assert!(
+            (r1[0] - lo[0]).abs() <= scale[0] * 0.5 + 1e-3,
+            "below-lo clamps to cell 0"
+        );
         // Distances still work on appended rows.
         let q = vec![5.0f32; dim];
         let _ = store.dist(n as u32, &q);
@@ -7677,7 +7712,9 @@ mod tests {
         let dim = 96;
         let n = 10_000;
         let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(0xC0DE);
-        let vectors: Vec<f32> = (0..n * dim).map(|_| rng.gen::<f32>() * 40.0 - 20.0).collect();
+        let vectors: Vec<f32> = (0..n * dim)
+            .map(|_| rng.gen::<f32>() * 40.0 - 20.0)
+            .collect();
         for levels in [16u32, 64] {
             let store = RerankStore::from_vectors_pq_kmeans(&vectors, dim, levels, 0x5EED);
             assert_eq!(
@@ -7797,8 +7834,12 @@ mod tests {
         let cb = store.pq_codebooks.as_ref().unwrap().clone();
         let added: Vec<f32> = (0..2 * dim).map(|_| rng.gen::<f32>() * 10.0).collect();
         store.extend(&added, 2);
-        store.verify_layout().expect("layout must hold after append");
-        store.verify_pq_grid().expect("codebooks must survive append");
+        store
+            .verify_layout()
+            .expect("layout must hold after append");
+        store
+            .verify_pq_grid()
+            .expect("codebooks must survive append");
         assert_eq!(store.n, n + 2);
         // The appended rows' codes must be the nearest level per dim of the
         // FIXED codebooks.
@@ -7818,7 +7859,10 @@ mod tests {
                         best = c;
                     }
                 }
-                assert_eq!(code, best, "appended row {k} dim {d} must hit the nearest level");
+                assert_eq!(
+                    code, best,
+                    "appended row {k} dim {d} must hit the nearest level"
+                );
             }
             let q = vec![5.0f32; dim];
             let _ = store.dist((n + k) as u32, &q);
@@ -7861,7 +7905,10 @@ mod tests {
                 .unwrap()
                 .to_vec();
             assert_eq!(tag, rerank_precision_tag(want));
-            assert_eq!(cb.as_slice(), store.pq_codebooks.as_ref().unwrap().as_slice());
+            assert_eq!(
+                cb.as_slice(),
+                store.pq_codebooks.as_ref().unwrap().as_slice()
+            );
             assert_eq!(data, store.u8_data.as_ref().unwrap().as_slice());
         }
     }
@@ -7880,7 +7927,9 @@ mod tests {
         let dim = 96;
         let n = 10_000;
         let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(0xC0DE);
-        let vectors: Vec<f32> = (0..n * dim).map(|_| rng.gen::<f32>() * 40.0 - 20.0).collect();
+        let vectors: Vec<f32> = (0..n * dim)
+            .map(|_| rng.gen::<f32>() * 40.0 - 20.0)
+            .collect();
         let store = RerankStore::from_vectors_pq_kmeans(&vectors, dim, 256, 0x5EED);
         assert_eq!(store.precision, RerankPrecision::P8K);
         assert_eq!(store.row_bytes(), dim, "P8K is one byte per dim");
@@ -7983,8 +8032,12 @@ mod tests {
         let cb = store.pq_codebooks.as_ref().unwrap().clone();
         let added: Vec<f32> = (0..2 * dim).map(|_| rng.gen::<f32>() * 10.0).collect();
         store.extend(&added, 2);
-        store.verify_layout().expect("layout must hold after append");
-        store.verify_pq_grid().expect("codebooks must survive append");
+        store
+            .verify_layout()
+            .expect("layout must hold after append");
+        store
+            .verify_pq_grid()
+            .expect("codebooks must survive append");
         assert_eq!(store.n, n + 2);
         let row_bytes = store.row_bytes();
         for k in 0..2 {
@@ -8002,7 +8055,10 @@ mod tests {
                         best = c;
                     }
                 }
-                assert_eq!(code, best, "appended row {k} dim {d} must hit the nearest level");
+                assert_eq!(
+                    code, best,
+                    "appended row {k} dim {d} must hit the nearest level"
+                );
             }
             let q = vec![5.0f32; dim];
             let _ = store.dist((n + k) as u32, &q);
@@ -8041,7 +8097,10 @@ mod tests {
             .unwrap()
             .to_vec();
         assert_eq!(tag, 8);
-        assert_eq!(cb.as_slice(), store.pq_codebooks.as_ref().unwrap().as_slice());
+        assert_eq!(
+            cb.as_slice(),
+            store.pq_codebooks.as_ref().unwrap().as_slice()
+        );
         assert_eq!(data, store.u8_data.as_ref().unwrap().as_slice());
     }
 
@@ -8076,21 +8135,19 @@ mod tests {
                 // Random rows inside the codebook range.
                 rows.push(
                     (0..dim)
-                        .map(|d| {
-                            d as f32 * 10000.0 + rng.gen::<f32>() * 999999.0
-                        })
+                        .map(|d| d as f32 * 10000.0 + rng.gen::<f32>() * 999999.0)
                         .collect(),
                 );
             }
             // Forced-extreme rows: every dim hits level 0, then level 1023.
             rows.push((0..dim).map(|d| d as f32 * 10000.0).collect());
-            rows.push(
-                (0..dim)
-                    .map(|d| d as f32 * 10000.0 + 999999.0)
-                    .collect(),
-            );
+            rows.push((0..dim).map(|d| d as f32 * 10000.0 + 999999.0).collect());
             let row_bytes = rerank_row_bytes(RerankPrecision::P10K, dim);
-            let expect_bytes = if dim == 96 { 120usize } else { dim.div_ceil(4) * 5 };
+            let expect_bytes = if dim == 96 {
+                120usize
+            } else {
+                dim.div_ceil(4) * 5
+            };
             assert_eq!(row_bytes, expect_bytes);
             let mut packed = vec![0u8; row_bytes];
             for row in &rows {
@@ -8149,11 +8206,17 @@ mod tests {
         let dim = 96;
         let n = 4000;
         let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(0xC0DE);
-        let vectors: Vec<f32> = (0..n * dim).map(|_| rng.gen::<f32>() * 40.0 - 20.0).collect();
+        let vectors: Vec<f32> = (0..n * dim)
+            .map(|_| rng.gen::<f32>() * 40.0 - 20.0)
+            .collect();
         let store = RerankStore::from_vectors_pq_kmeans(&vectors, dim, 1024, 0x5EED);
         assert_eq!(store.precision, RerankPrecision::P10K);
         // THE byte-width assertion: 96 dims x 10 bits = 960 bits = 120 B.
-        assert_eq!(store.row_bytes(), 120, "P10K is exactly 120 B/vec at dim 96");
+        assert_eq!(
+            store.row_bytes(),
+            120,
+            "P10K is exactly 120 B/vec at dim 96"
+        );
         assert_eq!(store.bytes(), n * 120);
         let cb = store.pq_codebooks.as_ref().unwrap();
         assert_eq!(cb.len(), dim * 1024);
@@ -8217,8 +8280,12 @@ mod tests {
         let cb = store.pq_codebooks.as_ref().unwrap().clone();
         let added: Vec<f32> = (0..2 * dim).map(|_| rng.gen::<f32>() * 10.0).collect();
         store.extend(&added, 2);
-        store.verify_layout().expect("layout must hold after append");
-        store.verify_pq_grid().expect("codebooks must survive append");
+        store
+            .verify_layout()
+            .expect("layout must hold after append");
+        store
+            .verify_pq_grid()
+            .expect("codebooks must survive append");
         assert_eq!(store.n, n + 2);
         let row_bytes = store.row_bytes();
         for k in 0..2 {
@@ -8236,7 +8303,10 @@ mod tests {
                         best = c;
                     }
                 }
-                assert_eq!(code, best, "appended row {k} dim {d} must hit the nearest level");
+                assert_eq!(
+                    code, best,
+                    "appended row {k} dim {d} must hit the nearest level"
+                );
             }
             let q = vec![5.0f32; dim];
             let _ = store.dist((n + k) as u32, &q);
@@ -8275,7 +8345,10 @@ mod tests {
             .unwrap()
             .to_vec();
         assert_eq!(tag, 9);
-        assert_eq!(cb.as_slice(), store.pq_codebooks.as_ref().unwrap().as_slice());
+        assert_eq!(
+            cb.as_slice(),
+            store.pq_codebooks.as_ref().unwrap().as_slice()
+        );
         assert_eq!(data, store.u8_data.as_ref().unwrap().as_slice());
     }
 
@@ -8329,15 +8402,9 @@ mod tests {
         let fetch = |i: usize, out: &mut [f32]| {
             out.copy_from_slice(&vectors[i * dim..(i + 1) * dim]);
         };
-        let s1 = IvfIndex::build_streaming_chunked(
-            n,
-            dim,
-            &cfg,
-            RerankPrecision::Auto,
-            997,
-            &fetch,
-        )
-        .unwrap();
+        let s1 =
+            IvfIndex::build_streaming_chunked(n, dim, &cfg, RerankPrecision::Auto, 997, &fetch)
+                .unwrap();
         let s2 = IvfIndex::build_streaming_chunked(
             n,
             dim,
@@ -8836,24 +8903,14 @@ mod tests {
         let dim = idx.dim;
         let centroids = idx.centroids();
         for (row, lists) in row_lists.iter().enumerate() {
-            assert_eq!(
-                lists.len(),
-                2,
-                "row {row} must appear in exactly two lists"
-            );
+            assert_eq!(lists.len(), 2, "row {row} must appear in exactly two lists");
             assert_ne!(
                 lists[0], lists[1],
                 "row {row} must not be duplicated inside one list"
             );
             let mut v = vec![0.0f32; dim];
             v.copy_from_slice(idx.rerank().row_f32(row as u32).as_slice());
-            let want = crate::utils::math::assign_topk_rows(
-                &v,
-                dim,
-                centroids,
-                idx.nlist,
-                2,
-            );
+            let want = crate::utils::math::assign_topk_rows(&v, dim, centroids, idx.nlist, 2);
             // The counting sort orders memberships by ROW index within each
             // list (not by per-row slot order), so compare as sets.
             let mut got: Vec<usize> = lists.clone();
@@ -8914,7 +8971,10 @@ mod tests {
         assert_eq!(loaded.spill(), 2);
         assert_eq!(loaded.list_ids.len(), 2 * loaded.n);
         assert_eq!(loaded.rerank().n, spilled.rerank().n);
-        assert_eq!(loaded.list_ids, spilled.list_ids, "memberships must survive the roundtrip");
+        assert_eq!(
+            loaded.list_ids, spilled.list_ids,
+            "memberships must survive the roundtrip"
+        );
         // Spilled builds are deterministic (two builds, same bytes minus the
         // wall-clock build time).
         let again = tiny_spilled_index();
@@ -9234,7 +9294,10 @@ mod mmap_f16_scaffold_tests {
             u64::from_le_bytes(raw[16..24].try_into().unwrap()),
             DIM as u64
         );
-        assert_eq!(u64::from_le_bytes(raw[24..32].try_into().unwrap()), N as u64);
+        assert_eq!(
+            u64::from_le_bytes(raw[24..32].try_into().unwrap()),
+            N as u64
+        );
         assert_eq!(
             u64::from_le_bytes(raw[32..40].try_into().unwrap()),
             fnv1a64(&raw[RERANK_FILE_HEADER..]),
@@ -9325,8 +9388,9 @@ mod mmap_f16_scaffold_tests {
             .map(|_| (0..DIM).map(|_| rng.gen_range(-8.0..8.0)).collect())
             .collect();
         // Sorted ascending, as exact rerank hands them over.
-        let mut ids: Vec<u32> =
-            (0..512).map(|_| rng.gen_range(SPECIAL_ROWS as u32..N as u32)).collect();
+        let mut ids: Vec<u32> = (0..512)
+            .map(|_| rng.gen_range(SPECIAL_ROWS as u32..N as u32))
+            .collect();
         ids.sort_unstable();
 
         for q in &queries {

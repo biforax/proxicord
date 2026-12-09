@@ -32,7 +32,10 @@ fn item_161_thread_churn_500() {
             let r = e.search(&qq, 10).expect("churned thread search");
             (
                 round,
-                r.hits.iter().map(|h| (h.id, h.distance.to_bits())).collect::<Vec<_>>(),
+                r.hits
+                    .iter()
+                    .map(|h| (h.id, h.distance.to_bits()))
+                    .collect::<Vec<_>>(),
             )
         });
         let (r, ans) = h.join().expect("short-lived thread join");

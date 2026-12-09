@@ -404,8 +404,7 @@ impl FeatureNegotiator {
 
     /// Register a feature
     pub fn register_feature(&mut self, feature: FeatureInfo) {
-        self.feature_registry
-            .insert(feature.name.clone(), feature);
+        self.feature_registry.insert(feature.name.clone(), feature);
     }
 
     /// Negotiate features between current and target versions
@@ -606,7 +605,11 @@ pub struct CanaryDeployment {
 }
 
 impl CanaryDeployer {
-    pub fn new(canary_percentage: u8, monitoring_interval: Duration, health_threshold: f64) -> Self {
+    pub fn new(
+        canary_percentage: u8,
+        monitoring_interval: Duration,
+        health_threshold: f64,
+    ) -> Self {
         Self {
             canary_percentage,
             monitoring_interval,
@@ -721,11 +724,7 @@ impl AutomaticRollback {
     }
 
     /// Perform rollback
-    pub fn rollback_canary(
-        &self,
-        deployment: &CanaryDeployment,
-        reason: &str,
-    ) -> RollbackResult {
+    pub fn rollback_canary(&self, deployment: &CanaryDeployment, reason: &str) -> RollbackResult {
         let id = self.rollback_count.fetch_add(1, Ordering::SeqCst);
 
         let record = DeployRollbackRecord {
@@ -814,11 +813,9 @@ impl SchemaGate {
 
         // Default blocked changes
         gate.blocked_schema_changes.insert("drop_table".to_string());
-        gate
-            .blocked_schema_changes
+        gate.blocked_schema_changes
             .insert("drop_column".to_string());
-        gate
-            .blocked_schema_changes
+        gate.blocked_schema_changes
             .insert("rename_column".to_string());
         gate
     }
@@ -935,30 +932,20 @@ impl VersionGate {
     }
 
     /// Check if a version passes the gate
-    pub fn check(
-        &self,
-        target: &Version,
-        current: Option<&Version>,
-    ) -> VersionGateResult {
+    pub fn check(&self, target: &Version, current: Option<&Version>) -> VersionGateResult {
         self.gate_count.fetch_add(1, Ordering::SeqCst);
 
         let mut violations = Vec::new();
 
         if let Some(min) = &self.minimum_version {
             if target < min {
-                violations.push(format!(
-                    "Version {} is below minimum {}",
-                    target, min
-                ));
+                violations.push(format!("Version {} is below minimum {}", target, min));
             }
         }
 
         if let Some(max) = &self.maximum_version {
             if target > max {
-                violations.push(format!(
-                    "Version {} is above maximum {}",
-                    target, max
-                ));
+                violations.push(format!("Version {} is above maximum {}", target, max));
             }
         }
 
@@ -975,10 +962,7 @@ impl VersionGate {
 
         let passed = violations.is_empty();
 
-        VersionGateResult {
-            passed,
-            violations,
-        }
+        VersionGateResult { passed, violations }
     }
 
     pub fn gate_count_val(&self) -> u64 {
@@ -1212,11 +1196,7 @@ impl DeploymentSafety {
     }
 
     /// Check compatibility between versions
-    pub fn check_compatibility(
-        &self,
-        current: &Version,
-        target: &Version,
-    ) -> CompatibilityResult {
+    pub fn check_compatibility(&self, current: &Version, target: &Version) -> CompatibilityResult {
         self.stats.lock().unwrap().compatibility_checks += 1;
         self.compatibility_checker.check(current, target)
     }
@@ -1240,11 +1220,7 @@ impl DeploymentSafety {
     }
 
     /// Check version gate
-    pub fn check_version(
-        &self,
-        target: &Version,
-        current: Option<&Version>,
-    ) -> VersionGateResult {
+    pub fn check_version(&self, target: &Version, current: Option<&Version>) -> VersionGateResult {
         self.stats.lock().unwrap().version_gate_checks += 1;
         self.version_gate.check(target, current)
     }
@@ -1632,8 +1608,7 @@ mod tests {
 
     #[test]
     fn test_version_gate_pass() {
-        let gate = VersionGate::default_recommended()
-            .with_minimum_version(Version::new(1, 0, 0));
+        let gate = VersionGate::default_recommended().with_minimum_version(Version::new(1, 0, 0));
 
         let result = gate.check(&Version::new(1, 5, 0), None);
         assert!(result.passed);
@@ -1641,8 +1616,7 @@ mod tests {
 
     #[test]
     fn test_version_gate_below_minimum() {
-        let gate = VersionGate::default_recommended()
-            .with_minimum_version(Version::new(2, 0, 0));
+        let gate = VersionGate::default_recommended().with_minimum_version(Version::new(2, 0, 0));
 
         let result = gate.check(&Version::new(1, 5, 0), None);
         assert!(!result.passed);
@@ -1651,8 +1625,7 @@ mod tests {
 
     #[test]
     fn test_version_gate_above_maximum() {
-        let gate = VersionGate::default_recommended()
-            .with_maximum_version(Version::new(1, 5, 0));
+        let gate = VersionGate::default_recommended().with_maximum_version(Version::new(1, 5, 0));
 
         let result = gate.check(&Version::new(2, 0, 0), None);
         assert!(!result.passed);
@@ -1660,8 +1633,7 @@ mod tests {
 
     #[test]
     fn test_version_gate_required_previous() {
-        let gate = VersionGate::default_recommended()
-            .with_required_previous(Version::new(1, 0, 0));
+        let gate = VersionGate::default_recommended().with_required_previous(Version::new(1, 0, 0));
 
         let result = gate.check(&Version::new(1, 1, 0), Some(&Version::new(1, 0, 0)));
         assert!(result.passed);

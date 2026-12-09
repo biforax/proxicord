@@ -1,16 +1,11 @@
-use biforax_failsafe_engine::failsafe::{
-    NotificationEngine, NotificationSeverity,
-};
+use biforax_failsafe_engine::failsafe::{NotificationEngine, NotificationSeverity};
 
 fn main() {
     let api_key = std::env::var("RESEND_API_KEY").expect("Set RESEND_API_KEY env var");
 
     // Create engine with email sending enabled
-    let engine = NotificationEngine::with_email(
-        &api_key,
-        "failsafe@biforax.com",
-        "Biforax FailSafe",
-    );
+    let engine =
+        NotificationEngine::with_email(&api_key, "failsafe@biforax.com", "Biforax FailSafe");
 
     println!("🛡️  Biforax FailSafe Engine — Auto Email Test");
     println!("================================================\n");

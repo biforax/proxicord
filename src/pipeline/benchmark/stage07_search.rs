@@ -34,9 +34,10 @@ pub fn run(
     }
 
     // The query workload (RC's reader; the cap is explicit and disclosed).
-    let query_path = prep.query_path.clone().ok_or_else(|| {
-        PipelineError::new(stage, ErrorKind::DatasetMissing, "no query workload")
-    })?;
+    let query_path = prep
+        .query_path
+        .clone()
+        .ok_or_else(|| PipelineError::new(stage, ErrorKind::DatasetMissing, "no query workload"))?;
     let queries = Fvecs::load(&query_path, ctx.cfg.query_cap).map_err(|e| {
         let kind = match e {
             crate::engines::benchmark::DatasetError::Cancelled => ErrorKind::Cancelled,
@@ -56,10 +57,7 @@ pub fn run(
         return Err(PipelineError::new(
             stage,
             ErrorKind::DimensionMismatch,
-            format!(
-                "query dim {} != index dim {}",
-                queries.dim, built.index.dim
-            ),
+            format!("query dim {} != index dim {}", queries.dim, built.index.dim),
         ));
     }
     if let Some(cap) = ctx.cfg.query_cap {
@@ -121,9 +119,7 @@ pub fn run(
                             "cancelled during settle",
                         ));
                     }
-                    std::thread::sleep(std::time::Duration::from_millis(
-                        ctx.cfg.settle_ms,
-                    ));
+                    std::thread::sleep(std::time::Duration::from_millis(ctx.cfg.settle_ms));
                 }
                 ctx.emit(super::event::BenchmarkEvent::MetricUpdated {
                     name: "search_pass".into(),
@@ -132,7 +128,13 @@ pub fn run(
                     kind: crate::events::MetricKind::Measured,
                 });
                 let pass = runner
-                    .search_pass_full(&built.index, &queries, n_queries, k, if pass_no == 1 { warmup } else { 0 })
+                    .search_pass_full(
+                        &built.index,
+                        &queries,
+                        n_queries,
+                        k,
+                        if pass_no == 1 { warmup } else { 0 },
+                    )
                     .map_err(|e| {
                         let kind = if e.to_lowercase().contains("cancel") {
                             ErrorKind::Cancelled
@@ -213,7 +215,12 @@ pub fn run(
         .iter()
         .enumerate()
         .filter(|(_, hits)| hits.is_empty())
-        .map(|(i, _)| (i, "query returned no hits (engine-side failure or exhausted budget)".into()))
+        .map(|(i, _)| {
+            (
+                i,
+                "query returned no hits (engine-side failure or exhausted budget)".into(),
+            )
+        })
         .collect();
     if !errors.is_empty() {
         ctx.warn(format!(
@@ -227,13 +234,43 @@ pub fn run(
     // PASSES (burst) or the pass's own percentiles (sustained) — carried
     // explicitly on SearchEval, never recomputed from one pass's samples
     // (that mixed cells and contradicted the board's median disclosure).
-    let metrics: [( &str, f64, crate::events::Unit, crate::events::MetricKind); 6] = [
-        ("qps", median.qps, crate::events::Unit::Qps, crate::events::MetricKind::Measured),
-        ("p50_us", median.p50_us as f64, crate::events::Unit::Microseconds, crate::events::MetricKind::Measured),
-        ("p95_us", median.p95_us as f64, crate::events::Unit::Microseconds, crate::events::MetricKind::Measured),
-        ("p99_us", median.p99_us as f64, crate::events::Unit::Microseconds, crate::events::MetricKind::Measured),
-        ("fallback_rate", all_passes[recall_idx].fallbacks as f64 / n_queries.max(1) as f64, crate::events::Unit::Ratio, crate::events::MetricKind::Derived),
-        ("rss_mb", median.rss_mb, crate::events::Unit::Megabytes, crate::events::MetricKind::Measured),
+    let metrics: [(&str, f64, crate::events::Unit, crate::events::MetricKind); 6] = [
+        (
+            "qps",
+            median.qps,
+            crate::events::Unit::Qps,
+            crate::events::MetricKind::Measured,
+        ),
+        (
+            "p50_us",
+            median.p50_us as f64,
+            crate::events::Unit::Microseconds,
+            crate::events::MetricKind::Measured,
+        ),
+        (
+            "p95_us",
+            median.p95_us as f64,
+            crate::events::Unit::Microseconds,
+            crate::events::MetricKind::Measured,
+        ),
+        (
+            "p99_us",
+            median.p99_us as f64,
+            crate::events::Unit::Microseconds,
+            crate::events::MetricKind::Measured,
+        ),
+        (
+            "fallback_rate",
+            all_passes[recall_idx].fallbacks as f64 / n_queries.max(1) as f64,
+            crate::events::Unit::Ratio,
+            crate::events::MetricKind::Derived,
+        ),
+        (
+            "rss_mb",
+            median.rss_mb,
+            crate::events::Unit::Megabytes,
+            crate::events::MetricKind::Measured,
+        ),
     ];
     for (name, value, unit, kind) in metrics {
         ctx.emit(super::event::BenchmarkEvent::MetricUpdated {
@@ -267,10 +304,17 @@ pub fn run(
             mn = mn.min(l);
             mx = mx.max(l);
         }
-        if lats_us.is_empty() { (0, 0) } else { (mn, mx) }
+        if lats_us.is_empty() {
+            (0, 0)
+        } else {
+            (mn, mx)
+        }
     };
-    let measured_queries: u64 =
-        all_passes.iter().map(|p| p.lats_us.len() as u64).sum::<u64>().max(1);
+    let measured_queries: u64 = all_passes
+        .iter()
+        .map(|p| p.lats_us.len() as u64)
+        .sum::<u64>()
+        .max(1);
     let mut dist_sum = 0u64;
     let mut route_sum = 0u64;
     let mut rerank_sum_us = 0u64;
@@ -384,23 +428,81 @@ mod tests {
     #[test]
     fn median_row_takes_per_cell_medians_and_the_closest_qps_pass() {
         let rows = vec![
-            PassRow { pass: 1, queries: 1000, qps: 10000.0, p50_us: 800, p95_us: 1500, p99_us: 2000, min_us: 500, max_us: 2200, rss_mb: 200.0, wall_sec: 0.1 },
-            PassRow { pass: 2, queries: 1000, qps: 12000.0, p50_us: 700, p95_us: 1400, p99_us: 1800, min_us: 450, max_us: 1950, rss_mb: 210.0, wall_sec: 0.1 },
-            PassRow { pass: 3, queries: 1000, qps: 14000.0, p50_us: 600, p95_us: 1300, p99_us: 1600, min_us: 400, max_us: 1750, rss_mb: 220.0, wall_sec: 0.1 },
+            PassRow {
+                pass: 1,
+                queries: 1000,
+                qps: 10000.0,
+                p50_us: 800,
+                p95_us: 1500,
+                p99_us: 2000,
+                min_us: 500,
+                max_us: 2200,
+                rss_mb: 200.0,
+                wall_sec: 0.1,
+            },
+            PassRow {
+                pass: 2,
+                queries: 1000,
+                qps: 12000.0,
+                p50_us: 700,
+                p95_us: 1400,
+                p99_us: 1800,
+                min_us: 450,
+                max_us: 1950,
+                rss_mb: 210.0,
+                wall_sec: 0.1,
+            },
+            PassRow {
+                pass: 3,
+                queries: 1000,
+                qps: 14000.0,
+                p50_us: 600,
+                p95_us: 1300,
+                p99_us: 1600,
+                min_us: 400,
+                max_us: 1750,
+                rss_mb: 220.0,
+                wall_sec: 0.1,
+            },
         ];
         let m = median_row(&rows);
         assert_eq!(m.qps, 12000.0);
         assert_eq!(m.p50_us, 700);
         assert_eq!(m.p99_us, 1800);
         assert_eq!(m.rss_mb, 210.0);
-        assert_eq!(m.pass, 2, "the median pass is the one closest to the median QPS");
+        assert_eq!(
+            m.pass, 2,
+            "the median pass is the one closest to the median QPS"
+        );
     }
 
     #[test]
     fn median_row_handles_two_passes_and_the_lower_middle_rule() {
         let rows = vec![
-            PassRow { pass: 1, queries: 1000, qps: 9000.0, p50_us: 900, p95_us: 1600, p99_us: 2100, min_us: 550, max_us: 2300, rss_mb: 205.0, wall_sec: 0.1 },
-            PassRow { pass: 2, queries: 1000, qps: 11000.0, p50_us: 800, p95_us: 1500, p99_us: 1900, min_us: 500, max_us: 2050, rss_mb: 215.0, wall_sec: 0.1 },
+            PassRow {
+                pass: 1,
+                queries: 1000,
+                qps: 9000.0,
+                p50_us: 900,
+                p95_us: 1600,
+                p99_us: 2100,
+                min_us: 550,
+                max_us: 2300,
+                rss_mb: 205.0,
+                wall_sec: 0.1,
+            },
+            PassRow {
+                pass: 2,
+                queries: 1000,
+                qps: 11000.0,
+                p50_us: 800,
+                p95_us: 1500,
+                p99_us: 1900,
+                min_us: 500,
+                max_us: 2050,
+                rss_mb: 215.0,
+                wall_sec: 0.1,
+            },
         ];
         let m = median_row(&rows);
         // nearest-rank median of two = the lower-middle cell
@@ -418,7 +520,6 @@ mod tests {
         assert!(sustained_rows < 2 && burst_rows == 3);
         assert_ne!(Protocol::Burst, Protocol::Sustained);
     }
-
 
     use super::super::test_support::{make_ctx, TempDir};
     use super::*;
@@ -526,9 +627,18 @@ mod tests {
         // consume (RA-001).
         let m = median_row(&search.passes);
         assert_eq!(search.qps, m.qps, "qps is the across-pass median");
-        assert_eq!(search.p50_us, m.p50_us, "p50 is the across-pass median cell");
-        assert_eq!(search.p95_us, m.p95_us, "p95 is the across-pass median cell");
-        assert_eq!(search.p99_us, m.p99_us, "p99 is the across-pass median cell");
+        assert_eq!(
+            search.p50_us, m.p50_us,
+            "p50 is the across-pass median cell"
+        );
+        assert_eq!(
+            search.p95_us, m.p95_us,
+            "p95 is the across-pass median cell"
+        );
+        assert_eq!(
+            search.p99_us, m.p99_us,
+            "p99 is the across-pass median cell"
+        );
         assert_eq!(search.rss_mb, m.rss_mb, "rss is the across-pass median");
     }
 

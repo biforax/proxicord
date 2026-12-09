@@ -25,7 +25,15 @@ fn item_174_panic_safety_bad_query_amid_readers() {
     );
     let baseline: Vec<Vec<u32>> = queries
         .iter()
-        .map(|q| engine.search(q, 10).expect("baseline").hits.iter().map(|h| h.id).collect())
+        .map(|q| {
+            engine
+                .search(q, 10)
+                .expect("baseline")
+                .hits
+                .iter()
+                .map(|h| h.id)
+                .collect()
+        })
         .collect();
 
     std::thread::scope(|s| {
@@ -75,7 +83,9 @@ fn item_174_panic_safety_bad_query_amid_readers() {
 
     // The engine surface is intact afterwards.
     let q0 = queries[0].clone();
-    let post = engine.search(&q0, 10).expect("post-injection engine intact");
+    let post = engine
+        .search(&q0, 10)
+        .expect("post-injection engine intact");
     assert_eq!(
         post.hits.iter().map(|h| h.id).collect::<Vec<u32>>(),
         baseline[0]

@@ -21,7 +21,9 @@ fn item_192_bitflip_midfile_checksum() {
         let mut corrupted = bytes.clone();
         let mid = (bytes.len() as f64 * frac) as usize;
         corrupted[mid] ^= 0b0000_0001;
-        let p = dir.path().join(format!("idx192_flip{}.bin", (frac * 100.0) as u32));
+        let p = dir
+            .path()
+            .join(format!("idx192_flip{}.bin", (frac * 100.0) as u32));
         std::fs::write(&p, &corrupted).expect("write corrupted");
         let err = e
             .load_index(Some(p.to_str().unwrap()))

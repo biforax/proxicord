@@ -14,16 +14,17 @@ pub fn app_home() -> Result<PathBuf, String> {
             }
         }
     }
-    Err("neither USERPROFILE nor HOME is set — cannot resolve the proxicord \
+    Err(
+        "neither USERPROFILE nor HOME is set — cannot resolve the proxicord \
          app home"
-        .to_string())
+            .to_string(),
+    )
 }
 
 /// Resolve + create the app home (idempotent).
 pub fn ensure_app_home() -> Result<PathBuf, String> {
     let home = app_home()?;
-    std::fs::create_dir_all(&home)
-        .map_err(|e| format!("create {}: {e}", home.display()))?;
+    std::fs::create_dir_all(&home).map_err(|e| format!("create {}: {e}", home.display()))?;
     Ok(home)
 }
 
@@ -37,7 +38,9 @@ mod tests {
         let home = app_home().unwrap();
         let s = home.to_string_lossy().to_string();
         assert!(s.contains(".proxicord"), "{s}");
-        assert!(s.contains("tetal") || s.contains("Users") || s.contains("home") || cfg!(windows),
-            "the home resolves under the user profile: {s}");
+        assert!(
+            s.contains("tetal") || s.contains("Users") || s.contains("home") || cfg!(windows),
+            "the home resolves under the user profile: {s}"
+        );
     }
 }

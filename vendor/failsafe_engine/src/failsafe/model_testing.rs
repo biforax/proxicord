@@ -15,7 +15,6 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-
 // ============================================================================
 // Core Types
 // ============================================================================
@@ -58,7 +57,10 @@ impl SafetyState {
 
     /// Check if this state allows writes
     pub fn allows_writes(&self) -> bool {
-        matches!(self, SafetyState::Normal | SafetyState::Probation | SafetyState::Verified)
+        matches!(
+            self,
+            SafetyState::Normal | SafetyState::Probation | SafetyState::Verified
+        )
     }
 
     /// Check if this state allows reads
@@ -75,7 +77,10 @@ impl SafetyState {
     pub fn is_safe(&self) -> bool {
         !matches!(
             self,
-            SafetyState::Normal | SafetyState::Degraded | SafetyState::Probation | SafetyState::Verified
+            SafetyState::Normal
+                | SafetyState::Degraded
+                | SafetyState::Probation
+                | SafetyState::Verified
         )
     }
 }
@@ -307,10 +312,7 @@ impl SafetyStateMachine {
                     allowed: false,
                     write_allowed: state.allows_writes(),
                     read_allowed: state.allows_reads(),
-                    message: format!(
-                        "Forbidden transition: {:?} -> {:?}",
-                        state, new_state,
-                    ),
+                    message: format!("Forbidden transition: {:?} -> {:?}", state, new_state,),
                 };
             }
 
@@ -328,10 +330,7 @@ impl SafetyStateMachine {
                 allowed: false,
                 write_allowed: state.allows_writes(),
                 read_allowed: state.allows_reads(),
-                message: format!(
-                    "No transition defined for {:?} + {:?}",
-                    state, action,
-                ),
+                message: format!("No transition defined for {:?} + {:?}", state, action,),
             }
         }
     }
@@ -442,7 +441,10 @@ impl ImplState {
 
         // Track errors: any no-op that isn't SimulateNormal/ResetState is an error
         if old_state == self.current_state
-            && !matches!(action, SafetyAction::SimulateNormal | SafetyAction::ResetState)
+            && !matches!(
+                action,
+                SafetyAction::SimulateNormal | SafetyAction::ResetState
+            )
         {
             self.error_count += 1;
         }
@@ -494,10 +496,7 @@ impl SequenceGenerator {
 
     /// Generate all single-action sequences
     pub fn single_action_sequences(&self) -> Vec<Vec<SafetyAction>> {
-        SafetyAction::all()
-            .iter()
-            .map(|&a| vec![a])
-            .collect()
+        SafetyAction::all().iter().map(|&a| vec![a]).collect()
     }
 
     /// Generate all two-action sequences
@@ -545,10 +544,7 @@ impl SequenceGenerator {
     pub fn failure_sequences(&self) -> Vec<Vec<SafetyAction>> {
         vec![
             vec![SafetyAction::DetectFailure, SafetyAction::SystemHalt],
-            vec![
-                SafetyAction::SimulateAnomaly,
-                SafetyAction::DetectFailure,
-            ],
+            vec![SafetyAction::SimulateAnomaly, SafetyAction::DetectFailure],
             vec![
                 SafetyAction::DetectFailure,
                 SafetyAction::ContainFailure,
@@ -1092,7 +1088,11 @@ mod tests {
 
         for action in &actions {
             let result = model.apply_action(action, &state);
-            assert!(result.allowed, "Action {:?} not allowed in {:?}", action, state);
+            assert!(
+                result.allowed,
+                "Action {:?} not allowed in {:?}",
+                action, state
+            );
             state = result.new_state;
         }
 
@@ -1136,8 +1136,14 @@ mod tests {
 
     #[test]
     fn test_comparator_equal() {
-        assert!(StateComparator::states_equal(&SafetyState::Normal, &SafetyState::Normal));
-        assert!(!StateComparator::states_equal(&SafetyState::Normal, &SafetyState::Failed));
+        assert!(StateComparator::states_equal(
+            &SafetyState::Normal,
+            &SafetyState::Normal
+        ));
+        assert!(!StateComparator::states_equal(
+            &SafetyState::Normal,
+            &SafetyState::Failed
+        ));
     }
 
     #[test]
@@ -1179,7 +1185,10 @@ mod tests {
     fn test_generator_two_actions() {
         let gen = SequenceGenerator::default_recommended();
         let seqs = gen.two_action_sequences();
-        assert_eq!(seqs.len(), SafetyAction::all().len() * SafetyAction::all().len());
+        assert_eq!(
+            seqs.len(),
+            SafetyAction::all().len() * SafetyAction::all().len()
+        );
     }
 
     #[test]
@@ -1195,7 +1204,11 @@ mod tests {
     fn test_tester_single_actions() {
         let tester = ModelBasedTester::default_recommended();
         let result = tester.test_single_actions();
-        assert!(result.passed, "Single actions failed: {:?}", result.divergences);
+        assert!(
+            result.passed,
+            "Single actions failed: {:?}",
+            result.divergences
+        );
     }
 
     #[test]

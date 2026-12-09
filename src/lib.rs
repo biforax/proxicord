@@ -27,12 +27,14 @@
 
 pub mod api;
 pub mod calibration;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod cli;
 pub mod core;
 pub mod distributed;
 pub mod engine_interface;
 pub mod engines;
 pub mod events;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod ffi;
 pub mod geometry;
 pub mod header;
@@ -43,6 +45,8 @@ pub mod render;
 pub mod report;
 pub mod runtime;
 pub mod utils;
+#[cfg(target_arch = "wasm32")]
+pub mod wasm;
 
 pub mod prelude {
     pub use crate::api::ProxicordEngine;
@@ -70,6 +74,7 @@ pub mod prelude {
 }
 
 /// Fail-Safe integration: error detection, containment, and notification
+#[cfg(not(target_arch = "wasm32"))]
 pub mod failsafe_hooks {
     use biforax_failsafe_engine::failsafe::{NotificationEngine, NotificationSeverity};
 

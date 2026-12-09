@@ -6,7 +6,6 @@
 /// fused lane — every item answers, input order is preserved, and each
 /// item matches its single-query `execute` counterpart 1-for-1 (ids exact,
 /// distances within f32 tolerance). Status: IMPLEMENTED.
-
 use crate::cx34::*;
 use proxicord::engines::execution::ExecutionEngine;
 use proxicord::engines::routing::RoutingEngine;

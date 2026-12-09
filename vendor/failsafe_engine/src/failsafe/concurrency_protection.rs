@@ -67,7 +67,11 @@ impl VersionChecker {
     }
 
     /// Attempts to update the version. Returns true if successful.
-    pub fn try_update(&self, resource_id: &str, expected_version: u64) -> Result<u64, VersionError> {
+    pub fn try_update(
+        &self,
+        resource_id: &str,
+        expected_version: u64,
+    ) -> Result<u64, VersionError> {
         self.checks.fetch_add(1, Ordering::Relaxed);
 
         let mut versions = self.versions.lock().unwrap();
@@ -175,11 +179,27 @@ pub enum VersionError {
 impl fmt::Display for VersionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            VersionError::Mismatch { resource, expected, actual } => {
-                write!(f, "Version mismatch on '{}': expected={}, actual={}", resource, expected, actual)
+            VersionError::Mismatch {
+                resource,
+                expected,
+                actual,
+            } => {
+                write!(
+                    f,
+                    "Version mismatch on '{}': expected={}, actual={}",
+                    resource, expected, actual
+                )
             }
-            VersionError::ABA { resource, read_version, current_version } => {
-                write!(f, "ABA detected on '{}': read_version={}, current={}", resource, read_version, current_version)
+            VersionError::ABA {
+                resource,
+                read_version,
+                current_version,
+            } => {
+                write!(
+                    f,
+                    "ABA detected on '{}': read_version={}, current={}",
+                    resource, read_version, current_version
+                )
             }
             VersionError::ConsistencyViolation { resource } => {
                 write!(f, "Consistency violation on '{}'", resource)
@@ -382,7 +402,10 @@ impl fmt::Display for LockError {
             LockError::AlreadyCommitted => write!(f, "Lock already committed"),
             LockError::AlreadyAborted => write!(f, "Lock already aborted"),
             LockError::Poisoned => write!(f, "Lock poisoned"),
-            LockError::Timeout { resource, elapsed_ms } => {
+            LockError::Timeout {
+                resource,
+                elapsed_ms,
+            } => {
                 write!(f, "Lock timeout on '{}' ({}ms)", resource, elapsed_ms)
             }
             LockError::NotFound(id) => write!(f, "Lock not found: {}", id),
@@ -425,7 +448,11 @@ impl OptimisticLockManager {
     }
 
     /// Acquires an optimistic lock on a resource.
-    pub fn acquire(&self, resource_id: &str, version: u64) -> Result<Arc<OptimisticLock>, LockError> {
+    pub fn acquire(
+        &self,
+        resource_id: &str,
+        version: u64,
+    ) -> Result<Arc<OptimisticLock>, LockError> {
         let mut locks = self.locks.lock().map_err(|_| LockError::Poisoned)?;
 
         // Check if resource is already locked
@@ -465,7 +492,11 @@ impl OptimisticLockManager {
     pub fn active_locks(&self) -> usize {
         self.locks
             .lock()
-            .map(|l| l.values().filter(|l| !l.is_committed() && !l.is_aborted()).count())
+            .map(|l| {
+                l.values()
+                    .filter(|l| !l.is_committed() && !l.is_aborted())
+                    .count()
+            })
             .unwrap_or(0)
     }
 
@@ -1003,8 +1034,16 @@ pub enum LeaseError {
 impl fmt::Display for LeaseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            LeaseError::Conflict { resource, current_owner, remaining_ms } => {
-                write!(f, "Lease conflict on '{}': owned by '{}' ({}ms remaining)", resource, current_owner, remaining_ms)
+            LeaseError::Conflict {
+                resource,
+                current_owner,
+                remaining_ms,
+            } => {
+                write!(
+                    f,
+                    "Lease conflict on '{}': owned by '{}' ({}ms remaining)",
+                    resource, current_owner, remaining_ms
+                )
             }
             LeaseError::NotOwner { resource, owner } => {
                 write!(f, "Not owner of '{}': claimed by '{}'", resource, owner)
@@ -1210,7 +1249,12 @@ impl ConcurrencyProtection {
 
         // Check for ABA
         self.version_checker
-            .verify_consistency(resource_id, expected_version, expected_value_hash, expected_value_hash)
+            .verify_consistency(
+                resource_id,
+                expected_version,
+                expected_value_hash,
+                expected_value_hash,
+            )
             .map_err(ConcurrencyError::Version)?;
 
         // Try to update version
@@ -1226,7 +1270,8 @@ impl ConcurrencyProtection {
 
     /// Records a deadlock wait edge.
     pub fn record_lock_wait(&self, waiting_thread: &str, holding_thread: &str, lock_id: &str) {
-        self.deadlock_detector.record_wait(waiting_thread, holding_thread, lock_id);
+        self.deadlock_detector
+            .record_wait(waiting_thread, holding_thread, lock_id);
     }
 
     /// Records a lock release.
@@ -1602,7 +1647,10 @@ mod tests {
 
     #[test]
     fn test_deadlock_resolution_display() {
-        assert_eq!(format!("{:?}", DeadlockResolution::AbortYoungest), "AbortYoungest");
+        assert_eq!(
+            format!("{:?}", DeadlockResolution::AbortYoungest),
+            "AbortYoungest"
+        );
     }
 
     // --- LeaseManager Tests ---
@@ -1704,9 +1752,8 @@ mod tests {
 
     #[test]
     fn test_transaction_failure() {
-        let tx: ConcurrencyTransaction<String> = ConcurrencyTransaction::new("T1", "res1", |_| {
-            Err("execution failed".to_string())
-        });
+        let tx: ConcurrencyTransaction<String> =
+            ConcurrencyTransaction::new("T1", "res1", |_| Err("execution failed".to_string()));
         assert!(tx.execute(FencingToken(1)).is_err());
     }
 
@@ -1863,7 +1910,11 @@ mod tests {
         // Version should have incremented for each successful operation
         // With contention, not all may succeed, but version should be > 0
         assert!(final_ver > 0, "Version should be > 0, got {}", final_ver);
-        assert!(final_ver <= 20, "Version should be <= 20, got {}", final_ver);
+        assert!(
+            final_ver <= 20,
+            "Version should be <= 20, got {}",
+            final_ver
+        );
     }
 
     #[test]

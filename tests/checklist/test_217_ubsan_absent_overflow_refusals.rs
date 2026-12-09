@@ -47,12 +47,18 @@ fn item_217_ubsan_absent_overflow_refusals() {
         );
         let other = store.row_f32((i + 1) % n as u32);
         let d2 = store.dist(i, &other);
-        assert!(d2.is_finite() && d2 >= 0.0, "cross distance {d2} broke algebra");
+        assert!(
+            d2.is_finite() && d2 >= 0.0,
+            "cross distance {d2} broke algebra"
+        );
     }
 
     // (c) The index's own byte accounting stays additive (no wraparound):
     let total = index.total_bytes();
     let ann = index.ann_index_bytes();
     let rerank = index.rerank_store_bytes();
-    assert!(ann > 0 && rerank > 0 && total >= ann, "byte accounting wrapped");
+    assert!(
+        ann > 0 && rerank > 0 && total >= ann,
+        "byte accounting wrapped"
+    );
 }

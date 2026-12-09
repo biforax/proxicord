@@ -20,9 +20,7 @@ fn item_261_sorted_vs_shuffled_order() {
 
     // Order A: pre-sorted by first coordinate.
     let mut order_a: Vec<usize> = (0..n).collect();
-    order_a.sort_by(|a, b| {
-        vectors[a * dim].partial_cmp(&vectors[b * dim]).unwrap()
-    });
+    order_a.sort_by(|a, b| vectors[a * dim].partial_cmp(&vectors[b * dim]).unwrap());
     // Order B: LCG-shuffled.
     let mut s = 2611u64 | 1;
     let mut order_b = (0..n).collect::<Vec<usize>>();
@@ -81,7 +79,10 @@ fn item_261_sorted_vs_shuffled_order() {
                 .search(&index, &q, 10, &bal, ExecutionPath::Balanced)
                 .expect("balanced");
             let truth = brute_f64(&vectors, dim, &q, 10);
-            recalls.push(recall_at(&hits, &truth.iter().map(|t| t.0).collect::<Vec<_>>()));
+            recalls.push(recall_at(
+                &hits,
+                &truth.iter().map(|t| t.0).collect::<Vec<_>>(),
+            ));
         }
         let avg = recalls.iter().sum::<f64>() / recalls.len() as f64;
         println!("item 261: {name} partial-budget recall avg={avg:.3} ({recalls:?})");

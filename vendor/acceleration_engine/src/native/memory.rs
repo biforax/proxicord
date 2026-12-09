@@ -26,11 +26,7 @@ pub unsafe fn copy_f32(src: *const f32, dst: *mut f32, n: usize) {
 /// # Safety
 /// - `matrix` must point to at least `rows * cols` f32 values.
 /// - Caller must ensure the buffer is large enough for the transposed result.
-pub unsafe fn transpose_f32(
-    matrix: *mut f32,
-    rows: usize,
-    cols: usize,
-) {
+pub unsafe fn transpose_f32(matrix: *mut f32, rows: usize, cols: usize) {
     // Simple block transpose for cache friendliness
     const BLOCK: usize = 32;
     let mut i = 0;

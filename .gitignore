@@ -1,8 +1,8 @@
 node_modules/
 *.tgz
-lib/*.dll
-lib/*.so
-lib/*.dylib
+lib/
+native-prebuilds/
+wasm/node/
 
 /target/
 /datasets/

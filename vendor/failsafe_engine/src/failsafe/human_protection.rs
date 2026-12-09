@@ -379,10 +379,9 @@ impl ConfigurationValidator {
         validator
             .type_constraints
             .insert("timeout_secs".to_string(), "int".to_string());
-        validator.type_constraints.insert(
-            "error_rate_threshold".to_string(),
-            "float".to_string(),
-        );
+        validator
+            .type_constraints
+            .insert("error_rate_threshold".to_string(), "float".to_string());
         validator
     }
 
@@ -501,7 +500,9 @@ impl ConfigurationValidator {
 
         // Add warnings for large changes
         if config.changes.len() > 10 {
-            warnings.push("Large number of changes ({}). Consider breaking into smaller batches.".to_string());
+            warnings.push(
+                "Large number of changes ({}). Consider breaking into smaller batches.".to_string(),
+            );
         }
 
         let successful = errors.is_empty();
@@ -601,14 +602,20 @@ pub struct VersionFormatCheck;
 
 impl DeploymentCheck for VersionFormatCheck {
     fn check(&self, deployment: &DeploymentInfo) -> CheckResult {
-        let valid = deployment.version.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
+        let valid = deployment
+            .version
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
         CheckResult {
             check_name: "version_format".to_string(),
             passed: valid,
             message: if valid {
                 format!("Version '{}' is valid", deployment.version)
             } else {
-                format!("Version '{}' contains invalid characters", deployment.version)
+                format!(
+                    "Version '{}' contains invalid characters",
+                    deployment.version
+                )
             },
             severity: ActionSeverity::Low,
         }
@@ -773,9 +780,7 @@ impl MigrationVerifier {
     pub fn default_recommended() -> Self {
         let mut verifier = Self::new();
         // Block dangerous migrations
-        verifier
-            .blocked_migrations
-            .insert("drop_table".to_string());
+        verifier.blocked_migrations.insert("drop_table".to_string());
         verifier
             .blocked_migrations
             .insert("drop_column".to_string());
@@ -815,10 +820,7 @@ impl MigrationVerifier {
             migration_id: migration.id.clone(),
             safe,
             reason: if is_blocked {
-                format!(
-                    "Migration type '{}' is blocked",
-                    migration.migration_type
-                )
+                format!("Migration type '{}' is blocked", migration.migration_type)
             } else if migration.is_destructive && !is_allowed {
                 "Destructive migration not in allowed list".to_string()
             } else {
@@ -922,13 +924,13 @@ impl ApprovalGates {
                 action_name: action_name.to_string(),
                 approver: "system:auto".to_string(),
                 approved: true,
-                reason: format!("Auto-approved (severity {:?} <= {:?})", severity, self.auto_approve_threshold),
+                reason: format!(
+                    "Auto-approved (severity {:?} <= {:?})",
+                    severity, self.auto_approve_threshold
+                ),
                 timestamp: 0,
             };
-            self.completed_approvals
-                .lock()
-                .unwrap()
-                .push(record);
+            self.completed_approvals.lock().unwrap().push(record);
             return ApprovalRequestResult::AutoApproved;
         }
 
@@ -948,11 +950,7 @@ impl ApprovalGates {
     }
 
     /// Grant approval
-    pub fn grant_approval(
-        &self,
-        approval_id: u64,
-        approver: &str,
-    ) -> Result<(), HumanError> {
+    pub fn grant_approval(&self, approval_id: u64, approver: &str) -> Result<(), HumanError> {
         let mut pending = self.pending_approvals.lock().unwrap();
         if let Some(pos) = pending.iter().position(|p| p.id == approval_id) {
             let approval = pending.remove(pos).unwrap();
@@ -1216,7 +1214,10 @@ impl HumanFailureProtection {
     }
 
     /// Validate a configuration change
-    pub fn validate_config_change(&self, config: &ConfigChange) -> Result<DryRunResult, HumanError> {
+    pub fn validate_config_change(
+        &self,
+        config: &ConfigChange,
+    ) -> Result<DryRunResult, HumanError> {
         self.stats.lock().unwrap().config_validations += 1;
 
         // Type validation
@@ -1242,10 +1243,7 @@ impl HumanFailureProtection {
     }
 
     /// Check a deployment
-    pub fn check_deployment(
-        &self,
-        deployment: &DeploymentInfo,
-    ) -> DeploymentCheckResult {
+    pub fn check_deployment(&self, deployment: &DeploymentInfo) -> DeploymentCheckResult {
         self.stats.lock().unwrap().deployments_checked += 1;
         self.deployment_checker.check_deployment(deployment)
     }
@@ -1294,19 +1292,13 @@ impl HumanFailureProtection {
     }
 
     /// Execute a destructive operation
-    pub fn execute_destructive_op(
-        &self,
-        op: &mut DestructiveOperation,
-    ) -> Result<(), HumanError> {
+    pub fn execute_destructive_op(&self, op: &mut DestructiveOperation) -> Result<(), HumanError> {
         self.stats.lock().unwrap().destructive_ops_executed += 1;
         self.destructive_ops.execute(op)
     }
 
     /// Rollback a destructive operation
-    pub fn rollback_destructive_op(
-        &self,
-        op: &mut DestructiveOperation,
-    ) -> Result<(), HumanError> {
+    pub fn rollback_destructive_op(&self, op: &mut DestructiveOperation) -> Result<(), HumanError> {
         self.destructive_ops.rollback(op)?;
         self.stats.lock().unwrap().destructive_ops_rolled_back += 1;
         Ok(())
@@ -1435,7 +1427,10 @@ mod tests {
         assert_eq!(format!("{}", ConfigValue::Bool(true)), "true");
         assert_eq!(format!("{}", ConfigValue::Int(42)), "42");
         assert_eq!(format!("{}", ConfigValue::Float(3.14)), "3.14");
-        assert_eq!(format!("{}", ConfigValue::String("hi".to_string())), "\"hi\"");
+        assert_eq!(
+            format!("{}", ConfigValue::String("hi".to_string())),
+            "\"hi\""
+        );
         assert!(format!("{}", ConfigValue::List(vec!["a".to_string()])).contains("a"));
     }
 
@@ -1443,7 +1438,8 @@ mod tests {
 
     #[test]
     fn test_destructive_op_new() {
-        let op = DestructiveOperation::new("drop_index", "Remove unused index", ActionSeverity::High);
+        let op =
+            DestructiveOperation::new("drop_index", "Remove unused index", ActionSeverity::High);
         assert_eq!(op.name, "drop_index");
         assert_eq!(op.severity, ActionSeverity::High);
         assert!(!op.prepared);
@@ -1533,8 +1529,13 @@ mod tests {
 
     #[test]
     fn test_validator_value_constraint_min_max() {
-        let validator = ConfigurationValidator::default_recommended()
-            .with_value_constraint("port", ValueConstraint::MinMax { min: 1.0, max: 65535.0 });
+        let validator = ConfigurationValidator::default_recommended().with_value_constraint(
+            "port",
+            ValueConstraint::MinMax {
+                min: 1.0,
+                max: 65535.0,
+            },
+        );
 
         let good_config = ConfigChange::new("test", ActionSeverity::Low)
             .with_change("name", ConfigValue::String("ok".to_string()))
@@ -1551,11 +1552,14 @@ mod tests {
 
     #[test]
     fn test_validator_value_constraint_one_of() {
-        let validator = ConfigurationValidator::default_recommended()
-            .with_value_constraint(
-                "level",
-                ValueConstraint::OneOf(vec!["debug".to_string(), "info".to_string(), "warn".to_string()]),
-            );
+        let validator = ConfigurationValidator::default_recommended().with_value_constraint(
+            "level",
+            ValueConstraint::OneOf(vec![
+                "debug".to_string(),
+                "info".to_string(),
+                "warn".to_string(),
+            ]),
+        );
 
         let good_config = ConfigChange::new("test", ActionSeverity::Low)
             .with_change("name", ConfigValue::String("ok".to_string()))
@@ -1601,7 +1605,10 @@ mod tests {
 
         let bad_config = ConfigChange::new("test", ActionSeverity::Low)
             .with_change("name", ConfigValue::String("ok".to_string()))
-            .with_change("desc", ConfigValue::String("this is a very long description".to_string()));
+            .with_change(
+                "desc",
+                ConfigValue::String("this is a very long description".to_string()),
+            );
 
         assert!(validator.validate_semantics(&bad_config).is_err());
     }
@@ -1757,8 +1764,7 @@ mod tests {
 
     #[test]
     fn test_migration_custom_allowed() {
-        let verifier = MigrationVerifier::new()
-            .with_allowed("add_index");
+        let verifier = MigrationVerifier::new().with_allowed("add_index");
 
         let migration = Migration {
             id: "m4".to_string(),
@@ -1775,8 +1781,7 @@ mod tests {
 
     #[test]
     fn test_migration_custom_blocked() {
-        let verifier = MigrationVerifier::new()
-            .with_blocked("add_column");
+        let verifier = MigrationVerifier::new().with_blocked("add_column");
 
         let migration = Migration {
             id: "m5".to_string(),

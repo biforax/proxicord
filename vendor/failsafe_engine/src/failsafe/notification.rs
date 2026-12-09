@@ -142,8 +142,11 @@ impl fmt::Display for ErrorLocation {
         write!(
             f,
             "{}:{} in {}() [{}] (confidence: {:.0}%)",
-            self.file_path, self.line_number, self.function_name,
-            self.module_name, self.confidence * 100.0,
+            self.file_path,
+            self.line_number,
+            self.function_name,
+            self.module_name,
+            self.confidence * 100.0,
         )
     }
 }
@@ -191,7 +194,11 @@ impl RemediationStep {
 
 impl fmt::Display for RemediationStep {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Step {}: {} - {}", self.step_number, self.action, self.description)
+        write!(
+            f,
+            "Step {}: {} - {}",
+            self.step_number, self.action, self.description
+        )
     }
 }
 
@@ -238,7 +245,12 @@ pub struct EmailNotification {
 }
 
 impl EmailNotification {
-    pub fn new(id: u64, severity: NotificationSeverity, category: NotificationCategory, title: &str) -> Self {
+    pub fn new(
+        id: u64,
+        severity: NotificationSeverity,
+        category: NotificationCategory,
+        title: &str,
+    ) -> Self {
         Self {
             id,
             severity,
@@ -277,7 +289,11 @@ impl EmailNotification {
     /// Render as plain text email
     pub fn render_text(&self) -> String {
         let mut output = String::new();
-        output.push_str(&format!("=== {} {} ===\n", self.severity.icon(), self.title));
+        output.push_str(&format!(
+            "=== {} {} ===\n",
+            self.severity.icon(),
+            self.title
+        ));
         output.push_str(&format!("Severity: {}\n", self.severity));
         output.push_str(&format!("Category: {}\n", self.category));
         output.push_str(&format!("Status: {}\n\n", self.status));
@@ -291,15 +307,25 @@ impl EmailNotification {
         }
 
         if !self.error_locations.is_empty() {
-            output.push_str(&format!("ERROR LOCATIONS ({})\n", self.error_locations.len()));
+            output.push_str(&format!(
+                "ERROR LOCATIONS ({})\n",
+                self.error_locations.len()
+            ));
             output.push_str(&"-".repeat(40));
             output.push('\n');
             for loc in &self.error_locations {
-                output.push_str(&format!("  {}:{} in {}() [{}]\n",
-                    loc.file_path, loc.line_number, loc.function_name, loc.module_name));
-                output.push_str(&format!("    Type: {} | Message: {}\n",
-                    loc.error_type, loc.error_message));
-                output.push_str(&format!("    Confidence: {:.0}%\n\n", loc.confidence * 100.0));
+                output.push_str(&format!(
+                    "  {}:{} in {}() [{}]\n",
+                    loc.file_path, loc.line_number, loc.function_name, loc.module_name
+                ));
+                output.push_str(&format!(
+                    "    Type: {} | Message: {}\n",
+                    loc.error_type, loc.error_message
+                ));
+                output.push_str(&format!(
+                    "    Confidence: {:.0}%\n\n",
+                    loc.confidence * 100.0
+                ));
             }
         }
 
@@ -308,7 +334,10 @@ impl EmailNotification {
             output.push_str(&"-".repeat(40));
             output.push('\n');
             for step in &self.remediation_steps {
-                output.push_str(&format!("  {}. {} — {}\n", step.step_number, step.action, step.description));
+                output.push_str(&format!(
+                    "  {}. {} — {}\n",
+                    step.step_number, step.action, step.description
+                ));
                 if let Some(cmd) = &step.command {
                     output.push_str(&format!("     Command: {}\n", cmd));
                 }
@@ -439,10 +468,10 @@ impl fmt::Display for EmailNotification {
 /// Escape HTML special characters
 fn html_escape(s: &str) -> String {
     s.replace('&', "&amp;")
-     .replace('<', "&lt;")
-     .replace('>', "&gt;")
-     .replace('"', "&quot;")
-     .replace('\'', "&#x27;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#x27;")
 }
 
 /// Escape a string for JSON embedding
@@ -461,41 +490,98 @@ impl ErrorLocationDetector {
         let mut patterns = HashMap::new();
 
         // Register known failure patterns
-        patterns.insert("DataCorruption".to_string(), vec![
-            ErrorLocation::new("src/failsafe/integrity_defense.rs", 42, "validate_critical_mutation", "integrity_defense")
+        patterns.insert(
+            "DataCorruption".to_string(),
+            vec![
+                ErrorLocation::new(
+                    "src/failsafe/integrity_defense.rs",
+                    42,
+                    "validate_critical_mutation",
+                    "integrity_defense",
+                )
                 .with_confidence(0.9),
-            ErrorLocation::new("src/failsafe/snapshot.rs", 85, "verify_snapshot", "snapshot")
+                ErrorLocation::new(
+                    "src/failsafe/snapshot.rs",
+                    85,
+                    "verify_snapshot",
+                    "snapshot",
+                )
                 .with_confidence(0.7),
-        ]);
+            ],
+        );
 
-        patterns.insert("Timeout".to_string(), vec![
-            ErrorLocation::new("src/failsafe/retry_storm_protection.rs", 35, "handle_retry", "retry_storm_protection")
+        patterns.insert(
+            "Timeout".to_string(),
+            vec![
+                ErrorLocation::new(
+                    "src/failsafe/retry_storm_protection.rs",
+                    35,
+                    "handle_retry",
+                    "retry_storm_protection",
+                )
                 .with_confidence(0.8),
-            ErrorLocation::new("src/failsafe/resource_governor.rs", 60, "admit", "resource_governor")
+                ErrorLocation::new(
+                    "src/failsafe/resource_governor.rs",
+                    60,
+                    "admit",
+                    "resource_governor",
+                )
                 .with_confidence(0.6),
-        ]);
+            ],
+        );
 
-        patterns.insert("Deadlock".to_string(), vec![
-            ErrorLocation::new("src/failsafe/concurrency_protection.rs", 28, "detect_deadlocks", "concurrency_protection")
+        patterns.insert(
+            "Deadlock".to_string(),
+            vec![ErrorLocation::new(
+                "src/failsafe/concurrency_protection.rs",
+                28,
+                "detect_deadlocks",
+                "concurrency_protection",
+            )
+            .with_confidence(0.85)],
+        );
+
+        patterns.insert(
+            "InvariantViolation".to_string(),
+            vec![ErrorLocation::new(
+                "src/failsafe/invariant_engine.rs",
+                15,
+                "validate_operation",
+                "invariant_engine",
+            )
+            .with_confidence(0.95)],
+        );
+
+        patterns.insert(
+            "NetworkPartition".to_string(),
+            vec![ErrorLocation::new(
+                "src/failsafe/distributed_engine.rs",
+                20,
+                "handle_partition",
+                "distributed_engine",
+            )
+            .with_confidence(0.8)],
+        );
+
+        patterns.insert(
+            "MemoryExhaustion".to_string(),
+            vec![
+                ErrorLocation::new(
+                    "src/failsafe/resource_governor.rs",
+                    90,
+                    "handle_memory_pressure",
+                    "resource_governor",
+                )
                 .with_confidence(0.85),
-        ]);
-
-        patterns.insert("InvariantViolation".to_string(), vec![
-            ErrorLocation::new("src/failsafe/invariant_engine.rs", 15, "validate_operation", "invariant_engine")
-                .with_confidence(0.95),
-        ]);
-
-        patterns.insert("NetworkPartition".to_string(), vec![
-            ErrorLocation::new("src/failsafe/distributed_engine.rs", 20, "handle_partition", "distributed_engine")
-                .with_confidence(0.8),
-        ]);
-
-        patterns.insert("MemoryExhaustion".to_string(), vec![
-            ErrorLocation::new("src/failsafe/resource_governor.rs", 90, "handle_memory_pressure", "resource_governor")
-                .with_confidence(0.85),
-            ErrorLocation::new("src/failsafe/capability_engine.rs", 50, "degrade", "capability_engine")
+                ErrorLocation::new(
+                    "src/failsafe/capability_engine.rs",
+                    50,
+                    "degrade",
+                    "capability_engine",
+                )
                 .with_confidence(0.7),
-        ]);
+            ],
+        );
 
         Self { patterns }
     }
@@ -503,17 +589,22 @@ impl ErrorLocationDetector {
     /// Detect error locations from error type
     pub fn detect(&self, error_type: &str, message: &str) -> Vec<ErrorLocation> {
         if let Some(locations) = self.patterns.get(error_type) {
-            locations.iter().map(|loc| {
-                let mut loc = loc.clone();
-                loc.error_type = error_type.to_string();
-                loc.error_message = message.to_string();
-                loc
-            }).collect()
+            locations
+                .iter()
+                .map(|loc| {
+                    let mut loc = loc.clone();
+                    loc.error_type = error_type.to_string();
+                    loc.error_message = message.to_string();
+                    loc
+                })
+                .collect()
         } else {
             // Generic location
-            vec![ErrorLocation::new("src/failsafe/kernel.rs", 0, "handle_error", "kernel")
-                .with_error(error_type, message)
-                .with_confidence(0.3)]
+            vec![
+                ErrorLocation::new("src/failsafe/kernel.rs", 0, "handle_error", "kernel")
+                    .with_error(error_type, message)
+                    .with_confidence(0.3),
+            ]
         }
     }
 
@@ -547,60 +638,124 @@ impl RemediationSuggester {
     pub fn new() -> Self {
         let mut patterns = HashMap::new();
 
-        patterns.insert("DataCorruption".to_string(), vec![
-            RemediationStep::new(1, "Stop Writes", "Immediately stop all write operations to affected storage")
+        patterns.insert(
+            "DataCorruption".to_string(),
+            vec![
+                RemediationStep::new(
+                    1,
+                    "Stop Writes",
+                    "Immediately stop all write operations to affected storage",
+                )
                 .with_command("echo 'Emergency read-only mode' > /tmp/failsafe_lock")
                 .with_time("Immediate"),
-            RemediationStep::new(2, "Verify Integrity", "Run integrity check on affected data")
+                RemediationStep::new(
+                    2,
+                    "Verify Integrity",
+                    "Run integrity check on affected data",
+                )
                 .with_command("cargo test integrity_defense")
-                .with_files(vec!["src/failsafe/integrity_defense.rs", "src/failsafe/snapshot.rs"])
+                .with_files(vec![
+                    "src/failsafe/integrity_defense.rs",
+                    "src/failsafe/snapshot.rs",
+                ])
                 .with_time("10 minutes"),
-            RemediationStep::new(3, "Restore from Snapshot", "Restore from last known good snapshot")
+                RemediationStep::new(
+                    3,
+                    "Restore from Snapshot",
+                    "Restore from last known good snapshot",
+                )
                 .with_time("15 minutes"),
-        ]);
+            ],
+        );
 
-        patterns.insert("Timeout".to_string(), vec![
-            RemediationStep::new(1, "Check Dependencies", "Verify all dependent services are healthy")
+        patterns.insert(
+            "Timeout".to_string(),
+            vec![
+                RemediationStep::new(
+                    1,
+                    "Check Dependencies",
+                    "Verify all dependent services are healthy",
+                )
                 .with_command("curl -s http://localhost:8080/health")
                 .with_time("5 minutes"),
-            RemediationStep::new(2, "Review Logs", "Check for resource exhaustion or network issues")
+                RemediationStep::new(
+                    2,
+                    "Review Logs",
+                    "Check for resource exhaustion or network issues",
+                )
                 .with_command("grep -i 'timeout\\|error' logs/system.log | tail -50")
                 .with_time("5 minutes"),
-        ]);
+            ],
+        );
 
-        patterns.insert("Deadlock".to_string(), vec![
-            RemediationStep::new(1, "Identify Threads", "Identify deadlocked threads")
-                .with_command("jstack $(pgrep -f biforax) | grep -A 5 BLOCKED")
-                .with_time("5 minutes"),
-            RemediationStep::new(2, "Kill Stuck Thread", "Kill the oldest stuck thread")
-                .with_time("2 minutes"),
-        ]);
+        patterns.insert(
+            "Deadlock".to_string(),
+            vec![
+                RemediationStep::new(1, "Identify Threads", "Identify deadlocked threads")
+                    .with_command("jstack $(pgrep -f biforax) | grep -A 5 BLOCKED")
+                    .with_time("5 minutes"),
+                RemediationStep::new(2, "Kill Stuck Thread", "Kill the oldest stuck thread")
+                    .with_time("2 minutes"),
+            ],
+        );
 
-        patterns.insert("InvariantViolation".to_string(), vec![
-            RemediationStep::new(1, "Capture State", "Capture current system state for analysis")
+        patterns.insert(
+            "InvariantViolation".to_string(),
+            vec![
+                RemediationStep::new(
+                    1,
+                    "Capture State",
+                    "Capture current system state for analysis",
+                )
                 .with_command("cargo test invariant_engine -- --nocapture")
                 .with_time("5 minutes"),
-            RemediationStep::new(2, "Identify Invariant", "Determine which invariant was violated")
-                .with_files(vec!["src/failsafe/invariants.rs", "src/failsafe/invariant_engine.rs"])
+                RemediationStep::new(
+                    2,
+                    "Identify Invariant",
+                    "Determine which invariant was violated",
+                )
+                .with_files(vec![
+                    "src/failsafe/invariants.rs",
+                    "src/failsafe/invariant_engine.rs",
+                ])
                 .with_time("10 minutes"),
-        ]);
+            ],
+        );
 
-        patterns.insert("MemoryExhaustion".to_string(), vec![
-            RemediationStep::new(1, "Clear Caches", "Clear all in-memory caches")
-                .with_time("Immediate"),
-            RemediationStep::new(2, "Trigger Consolidation", "Force memory consolidation")
-                .with_time("5 minutes"),
-            RemediationStep::new(3, "Archive Cold Data", "Archive cold data to persistent storage")
+        patterns.insert(
+            "MemoryExhaustion".to_string(),
+            vec![
+                RemediationStep::new(1, "Clear Caches", "Clear all in-memory caches")
+                    .with_time("Immediate"),
+                RemediationStep::new(2, "Trigger Consolidation", "Force memory consolidation")
+                    .with_time("5 minutes"),
+                RemediationStep::new(
+                    3,
+                    "Archive Cold Data",
+                    "Archive cold data to persistent storage",
+                )
                 .with_time("15 minutes"),
-        ]);
+            ],
+        );
 
-        patterns.insert("NetworkPartition".to_string(), vec![
-            RemediationStep::new(1, "Check Network", "Verify network connectivity to all peers")
+        patterns.insert(
+            "NetworkPartition".to_string(),
+            vec![
+                RemediationStep::new(
+                    1,
+                    "Check Network",
+                    "Verify network connectivity to all peers",
+                )
                 .with_command("ping -c 3 peer-node")
                 .with_time("2 minutes"),
-            RemediationStep::new(2, "Activate Fallback", "Activate fallback communication path")
+                RemediationStep::new(
+                    2,
+                    "Activate Fallback",
+                    "Activate fallback communication path",
+                )
                 .with_time("1 minute"),
-        ]);
+            ],
+        );
 
         Self { patterns }
     }
@@ -650,32 +805,41 @@ impl SeverityRouter {
     pub fn new() -> Self {
         let mut routing_table = HashMap::new();
         // All severity levels route to founder@biforax.com
-        routing_table.insert(NotificationSeverity::Info, vec![
-            "founder@biforax.com".to_string(),
-        ]);
-        routing_table.insert(NotificationSeverity::Warning, vec![
-            "founder@biforax.com".to_string(),
-        ]);
-        routing_table.insert(NotificationSeverity::Error, vec![
-            "founder@biforax.com".to_string(),
-        ]);
-        routing_table.insert(NotificationSeverity::Critical, vec![
-            "founder@biforax.com".to_string(),
-        ]);
-        routing_table.insert(NotificationSeverity::Emergency, vec![
-            "founder@biforax.com".to_string(),
-        ]);
+        routing_table.insert(
+            NotificationSeverity::Info,
+            vec!["founder@biforax.com".to_string()],
+        );
+        routing_table.insert(
+            NotificationSeverity::Warning,
+            vec!["founder@biforax.com".to_string()],
+        );
+        routing_table.insert(
+            NotificationSeverity::Error,
+            vec!["founder@biforax.com".to_string()],
+        );
+        routing_table.insert(
+            NotificationSeverity::Critical,
+            vec!["founder@biforax.com".to_string()],
+        );
+        routing_table.insert(
+            NotificationSeverity::Emergency,
+            vec!["founder@biforax.com".to_string()],
+        );
         Self { routing_table }
     }
 
     /// Set recipients for a severity level
     pub fn set_recipients(&mut self, severity: NotificationSeverity, recipients: Vec<&str>) {
-        self.routing_table.insert(severity, recipients.into_iter().map(String::from).collect());
+        self.routing_table
+            .insert(severity, recipients.into_iter().map(String::from).collect());
     }
 
     /// Route a notification to appropriate recipients
     pub fn route(&self, severity: NotificationSeverity) -> Vec<String> {
-        self.routing_table.get(&severity).cloned().unwrap_or_default()
+        self.routing_table
+            .get(&severity)
+            .cloned()
+            .unwrap_or_default()
     }
 
     /// Get total number of recipients for a severity level
@@ -779,7 +943,11 @@ pub struct EscalationRecord {
 
 impl fmt::Display for EscalationRecord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Notification #{} escalated to level {}: {}", self.notification_id, self.level, self.reason)
+        write!(
+            f,
+            "Notification #{} escalated to level {}: {}",
+            self.notification_id, self.level, self.reason
+        )
     }
 }
 
@@ -798,7 +966,11 @@ pub struct NotificationStats {
 impl NotificationStats {
     pub fn delivery_rate(&self) -> f64 {
         let total = self.total_sent + self.total_failed;
-        if total == 0 { 1.0 } else { self.total_sent as f64 / total as f64 }
+        if total == 0 {
+            1.0
+        } else {
+            self.total_sent as f64 / total as f64
+        }
     }
 }
 
@@ -807,7 +979,9 @@ impl fmt::Display for NotificationStats {
         write!(
             f,
             "NotificationStats: {} sent, {} failed, {} escalated, {:.1}% delivery",
-            self.total_sent, self.total_failed, self.total_escalated,
+            self.total_sent,
+            self.total_failed,
+            self.total_escalated,
             self.delivery_rate() * 100.0,
         )
     }
@@ -874,7 +1048,13 @@ impl NotificationEngine {
     }
 
     fn next_id(&self) -> u64 {
-        self.counter.lock().map(|mut c| { *c += 1; *c }).unwrap_or(0)
+        self.counter
+            .lock()
+            .map(|mut c| {
+                *c += 1;
+                *c
+            })
+            .unwrap_or(0)
     }
 
     /// Send a failsafe activated notification
@@ -892,9 +1072,14 @@ impl NotificationEngine {
             component, reason
         );
 
-        let notification = EmailNotification::new(id, severity, NotificationCategory::FailsafeActivated, &title)
-            .with_body(&body)
-            .with_recipients(recipients.iter().map(|s| s.as_str()).collect());
+        let notification = EmailNotification::new(
+            id,
+            severity,
+            NotificationCategory::FailsafeActivated,
+            &title,
+        )
+        .with_body(&body)
+        .with_recipients(recipients.iter().map(|s| s.as_str()).collect());
 
         self.record(notification);
         id
@@ -912,15 +1097,21 @@ impl NotificationEngine {
         let steps = self.remediation_suggester.suggest(error_type);
         let recipients = self.severity_router.route(severity);
         let title = format!("System Error: {}", error_type);
-        let escalation_level = self.escalation_manager.calculate_level(
-            &EmailNotification::new(id, severity, NotificationCategory::SystemError, &title)
-        );
+        let escalation_level = self
+            .escalation_manager
+            .calculate_level(&EmailNotification::new(
+                id,
+                severity,
+                NotificationCategory::SystemError,
+                &title,
+            ));
 
-        let notification = EmailNotification::new(id, severity, NotificationCategory::SystemError, &title)
-            .with_body(message)
-            .with_locations(locations)
-            .with_remediation(steps)
-            .with_recipients(recipients.iter().map(|s| s.as_str()).collect());
+        let notification =
+            EmailNotification::new(id, severity, NotificationCategory::SystemError, &title)
+                .with_body(message)
+                .with_locations(locations)
+                .with_remediation(steps)
+                .with_recipients(recipients.iter().map(|s| s.as_str()).collect());
 
         let mut n = notification.clone();
         n.escalation_level = escalation_level;
@@ -930,11 +1121,7 @@ impl NotificationEngine {
     }
 
     /// Send a recovery status notification
-    pub fn send_recovery_status(
-        &self,
-        component: &str,
-        status: &str,
-    ) -> u64 {
+    pub fn send_recovery_status(&self, component: &str, status: &str) -> u64 {
         let id = self.next_id();
         let recipients = self.severity_router.route(NotificationSeverity::Info);
         let title = format!("Recovery Status: {} — {}", component, status);
@@ -943,21 +1130,21 @@ impl NotificationEngine {
             component, status
         );
 
-        let notification = EmailNotification::new(id, NotificationSeverity::Info, NotificationCategory::RecoveryEvent, &title)
-            .with_body(&body)
-            .with_recipients(recipients.iter().map(|s| s.as_str()).collect());
+        let notification = EmailNotification::new(
+            id,
+            NotificationSeverity::Info,
+            NotificationCategory::RecoveryEvent,
+            &title,
+        )
+        .with_body(&body)
+        .with_recipients(recipients.iter().map(|s| s.as_str()).collect());
 
         self.record(notification);
         id
     }
 
     /// Send a budget violation notification
-    pub fn send_budget_violation(
-        &self,
-        budget_name: &str,
-        current: f64,
-        limit: f64,
-    ) -> u64 {
+    pub fn send_budget_violation(&self, budget_name: &str, current: f64, limit: f64) -> u64 {
         let id = self.next_id();
         let severity = if current > limit * 1.5 {
             NotificationSeverity::Critical
@@ -973,28 +1160,30 @@ impl NotificationEngine {
             budget_name, current, limit, (current - limit) / limit * 100.0,
         );
 
-        let notification = EmailNotification::new(id, severity, NotificationCategory::BudgetViolation, &title)
-            .with_body(&body)
-            .with_recipients(recipients.iter().map(|s| s.as_str()).collect());
+        let notification =
+            EmailNotification::new(id, severity, NotificationCategory::BudgetViolation, &title)
+                .with_body(&body)
+                .with_recipients(recipients.iter().map(|s| s.as_str()).collect());
 
         self.record(notification);
         id
     }
 
     /// Send a security event notification
-    pub fn send_security_event(
-        &self,
-        event_type: &str,
-        details: &str,
-    ) -> u64 {
+    pub fn send_security_event(&self, event_type: &str, details: &str) -> u64 {
         let id = self.next_id();
         let recipients = self.severity_router.route(NotificationSeverity::Critical);
         let title = format!("Security Event: {}", event_type);
         let body = format!("Security event detected: {}\n\n{}", event_type, details);
 
-        let notification = EmailNotification::new(id, NotificationSeverity::Critical, NotificationCategory::SecurityEvent, &title)
-            .with_body(&body)
-            .with_recipients(recipients.iter().map(|s| s.as_str()).collect());
+        let notification = EmailNotification::new(
+            id,
+            NotificationSeverity::Critical,
+            NotificationCategory::SecurityEvent,
+            &title,
+        )
+        .with_body(&body)
+        .with_recipients(recipients.iter().map(|s| s.as_str()).collect());
 
         self.record(notification);
         id
@@ -1021,7 +1210,8 @@ impl NotificationEngine {
         // Check for escalation
         if self.escalation_manager.should_escalate(&notification) {
             let level = self.escalation_manager.calculate_level(&notification);
-            self.escalation_manager.record_escalation(notification.id, level, "Delivery failed");
+            self.escalation_manager
+                .record_escalation(notification.id, level, "Delivery failed");
             notification.status = NotificationStatus::Escalated;
             notification.escalation_level = level;
         }
@@ -1047,8 +1237,11 @@ impl NotificationEngine {
     }
 
     /// Send email via Resend REST API (blocking)
-    fn send_via_resend(&self, config: &ResendConfig, notification: &EmailNotification) -> Result<(), String> {
-
+    fn send_via_resend(
+        &self,
+        config: &ResendConfig,
+        notification: &EmailNotification,
+    ) -> Result<(), String> {
         let html = notification.render_html();
         let text = notification.render_text();
 
@@ -1081,12 +1274,16 @@ impl NotificationEngine {
 
     /// Get all notifications
     pub fn get_notifications(&self) -> Vec<EmailNotification> {
-        self.notifications.lock().map(|n| n.clone()).unwrap_or_default()
+        self.notifications
+            .lock()
+            .map(|n| n.clone())
+            .unwrap_or_default()
     }
 
     /// Get notifications by severity
     pub fn get_by_severity(&self, severity: NotificationSeverity) -> Vec<EmailNotification> {
-        self.get_notifications().into_iter()
+        self.get_notifications()
+            .into_iter()
             .filter(|n| n.severity == severity)
             .collect()
     }
@@ -1162,8 +1359,14 @@ mod tests {
 
     #[test]
     fn test_category_display() {
-        assert_eq!(format!("{}", NotificationCategory::FailsafeActivated), "FailSafe Activated");
-        assert_eq!(format!("{}", NotificationCategory::SecurityEvent), "Security Event");
+        assert_eq!(
+            format!("{}", NotificationCategory::FailsafeActivated),
+            "FailSafe Activated"
+        );
+        assert_eq!(
+            format!("{}", NotificationCategory::SecurityEvent),
+            "Security Event"
+        );
     }
 
     // ---- ErrorLocation ----
@@ -1204,8 +1407,7 @@ mod tests {
 
     #[test]
     fn test_step_with_command() {
-        let step = RemediationStep::new(1, "Test", "Run tests")
-            .with_command("cargo test");
+        let step = RemediationStep::new(1, "Test", "Run tests").with_command("cargo test");
         assert_eq!(step.command, Some("cargo test".to_string()));
     }
 
@@ -1229,7 +1431,12 @@ mod tests {
 
     #[test]
     fn test_notification_new() {
-        let n = EmailNotification::new(1, NotificationSeverity::Critical, NotificationCategory::SystemError, "Test");
+        let n = EmailNotification::new(
+            1,
+            NotificationSeverity::Critical,
+            NotificationCategory::SystemError,
+            "Test",
+        );
         assert_eq!(n.id, 1);
         assert_eq!(n.severity, NotificationSeverity::Critical);
         assert_eq!(n.status, NotificationStatus::Pending);
@@ -1237,18 +1444,28 @@ mod tests {
 
     #[test]
     fn test_notification_with_body() {
-        let n = EmailNotification::new(1, NotificationSeverity::Info, NotificationCategory::RecoveryEvent, "Test")
-            .with_body("Recovery complete");
+        let n = EmailNotification::new(
+            1,
+            NotificationSeverity::Info,
+            NotificationCategory::RecoveryEvent,
+            "Test",
+        )
+        .with_body("Recovery complete");
         assert_eq!(n.body, "Recovery complete");
     }
 
     #[test]
     fn test_notification_render_text() {
-        let n = EmailNotification::new(1, NotificationSeverity::Critical, NotificationCategory::SystemError, "Error Occurred")
-            .with_body("Something went wrong")
-            .with_locations(vec![ErrorLocation::new("src/main.rs", 10, "main", "main")])
-            .with_remediation(vec![RemediationStep::new(1, "Fix", "Fix the bug")])
-            .with_recipients(vec!["ops@test.com"]);
+        let n = EmailNotification::new(
+            1,
+            NotificationSeverity::Critical,
+            NotificationCategory::SystemError,
+            "Error Occurred",
+        )
+        .with_body("Something went wrong")
+        .with_locations(vec![ErrorLocation::new("src/main.rs", 10, "main", "main")])
+        .with_remediation(vec![RemediationStep::new(1, "Fix", "Fix the bug")])
+        .with_recipients(vec!["ops@test.com"]);
 
         let text = n.render_text();
         assert!(text.contains("Error Occurred"));
@@ -1260,9 +1477,14 @@ mod tests {
 
     #[test]
     fn test_notification_render_html() {
-        let n = EmailNotification::new(1, NotificationSeverity::Error, NotificationCategory::SystemError, "Error")
-            .with_body("Bad thing")
-            .with_locations(vec![ErrorLocation::new("src/lib.rs", 5, "func", "mod")]);
+        let n = EmailNotification::new(
+            1,
+            NotificationSeverity::Error,
+            NotificationCategory::SystemError,
+            "Error",
+        )
+        .with_body("Bad thing")
+        .with_locations(vec![ErrorLocation::new("src/lib.rs", 5, "func", "mod")]);
 
         let html = n.render_html();
         assert!(html.contains("Error"));
@@ -1273,7 +1495,12 @@ mod tests {
 
     #[test]
     fn test_notification_display() {
-        let n = EmailNotification::new(1, NotificationSeverity::Info, NotificationCategory::RecoveryEvent, "Recovery");
+        let n = EmailNotification::new(
+            1,
+            NotificationSeverity::Info,
+            NotificationCategory::RecoveryEvent,
+            "Recovery",
+        );
         let display = format!("{}", n);
         assert!(display.contains("INFO"));
         assert!(display.contains("Recovery"));
@@ -1306,9 +1533,10 @@ mod tests {
     #[test]
     fn test_detector_add_pattern() {
         let mut det = ErrorLocationDetector::new();
-        det.add_pattern("CustomError", vec![
-            ErrorLocation::new("custom.rs", 1, "custom", "custom").with_confidence(0.9),
-        ]);
+        det.add_pattern(
+            "CustomError",
+            vec![ErrorLocation::new("custom.rs", 1, "custom", "custom").with_confidence(0.9)],
+        );
         let locations = det.detect("CustomError", "msg");
         assert_eq!(locations.len(), 1);
         assert_eq!(locations[0].file_path, "custom.rs");
@@ -1349,9 +1577,10 @@ mod tests {
     #[test]
     fn test_suggester_add_pattern() {
         let mut sug = RemediationSuggester::new();
-        sug.add_pattern("CustomError", vec![
-            RemediationStep::new(1, "Custom Fix", "Fix custom error"),
-        ]);
+        sug.add_pattern(
+            "CustomError",
+            vec![RemediationStep::new(1, "Custom Fix", "Fix custom error")],
+        );
         let steps = sug.suggest("CustomError");
         assert_eq!(steps[0].action, "Custom Fix");
     }
@@ -1393,7 +1622,12 @@ mod tests {
     #[test]
     fn test_escalation_should_escalate() {
         let mgr = EscalationManager::new();
-        let mut n = EmailNotification::new(1, NotificationSeverity::Error, NotificationCategory::SystemError, "Test");
+        let mut n = EmailNotification::new(
+            1,
+            NotificationSeverity::Error,
+            NotificationCategory::SystemError,
+            "Test",
+        );
         n.delivery_attempts = 2;
         assert!(!mgr.should_escalate(&n));
         n.delivery_attempts = 3;
@@ -1404,13 +1638,28 @@ mod tests {
     fn test_escalation_calculate_level() {
         let mgr = EscalationManager::new();
 
-        let n_info = EmailNotification::new(1, NotificationSeverity::Info, NotificationCategory::SystemError, "Test");
+        let n_info = EmailNotification::new(
+            1,
+            NotificationSeverity::Info,
+            NotificationCategory::SystemError,
+            "Test",
+        );
         assert_eq!(mgr.calculate_level(&n_info), 0);
 
-        let n_critical = EmailNotification::new(1, NotificationSeverity::Critical, NotificationCategory::SystemError, "Test");
+        let n_critical = EmailNotification::new(
+            1,
+            NotificationSeverity::Critical,
+            NotificationCategory::SystemError,
+            "Test",
+        );
         assert_eq!(mgr.calculate_level(&n_critical), 2);
 
-        let n_emergency = EmailNotification::new(1, NotificationSeverity::Emergency, NotificationCategory::SystemError, "Test");
+        let n_emergency = EmailNotification::new(
+            1,
+            NotificationSeverity::Emergency,
+            NotificationCategory::SystemError,
+            "Test",
+        );
         assert_eq!(mgr.calculate_level(&n_emergency), 4);
     }
 
@@ -1425,7 +1674,11 @@ mod tests {
 
     #[test]
     fn test_escalation_display() {
-        let r = EscalationRecord { notification_id: 1, level: 2, reason: "timeout".to_string() };
+        let r = EscalationRecord {
+            notification_id: 1,
+            level: 2,
+            reason: "timeout".to_string(),
+        };
         let display = format!("{}", r);
         assert!(display.contains("#1"));
         assert!(display.contains("level 2"));
@@ -1483,13 +1736,20 @@ mod tests {
         let notifications = engine.get_notifications();
         assert_eq!(notifications.len(), 1);
         assert_eq!(notifications[0].severity, NotificationSeverity::Critical);
-        assert_eq!(notifications[0].category, NotificationCategory::FailsafeActivated);
+        assert_eq!(
+            notifications[0].category,
+            NotificationCategory::FailsafeActivated
+        );
     }
 
     #[test]
     fn test_engine_send_error() {
         let engine = NotificationEngine::new();
-        let id = engine.send_error("DataCorruption", "checksum mismatch", NotificationSeverity::Critical);
+        let id = engine.send_error(
+            "DataCorruption",
+            "checksum mismatch",
+            NotificationSeverity::Critical,
+        );
         assert!(id > 0);
 
         let notifications = engine.get_notifications();
@@ -1506,7 +1766,10 @@ mod tests {
 
         let notifications = engine.get_notifications();
         assert_eq!(notifications.len(), 1);
-        assert_eq!(notifications[0].category, NotificationCategory::RecoveryEvent);
+        assert_eq!(
+            notifications[0].category,
+            NotificationCategory::RecoveryEvent
+        );
     }
 
     #[test]
@@ -1517,7 +1780,10 @@ mod tests {
 
         let notifications = engine.get_notifications();
         assert_eq!(notifications.len(), 1);
-        assert_eq!(notifications[0].category, NotificationCategory::BudgetViolation);
+        assert_eq!(
+            notifications[0].category,
+            NotificationCategory::BudgetViolation
+        );
     }
 
     #[test]
@@ -1562,7 +1828,12 @@ mod tests {
         let engine = NotificationEngine::new();
         assert!(!engine.location_detector().registered_types().is_empty());
         assert!(!engine.remediation_suggester().registered_types().is_empty());
-        assert!(engine.severity_router().recipient_count(NotificationSeverity::Info) > 0);
+        assert!(
+            engine
+                .severity_router()
+                .recipient_count(NotificationSeverity::Info)
+                > 0
+        );
     }
 
     // ---- Integration ----
@@ -1602,7 +1873,11 @@ mod tests {
     #[test]
     fn test_integration_html_render() {
         let engine = NotificationEngine::new();
-        engine.send_error("InvariantViolation", "state changed", NotificationSeverity::Critical);
+        engine.send_error(
+            "InvariantViolation",
+            "state changed",
+            NotificationSeverity::Critical,
+        );
 
         let notifications = engine.get_notifications();
         let html = notifications[0].render_html();
@@ -1644,8 +1919,10 @@ mod tests {
 
         let mut notifications = engine.get_notifications();
         notifications[0].delivery_attempts = 5; // simulate failures
-        // The escalation manager should indicate escalation needed
-        assert!(engine.escalation_manager().should_escalate(&notifications[0]));
+                                                // The escalation manager should indicate escalation needed
+        assert!(engine
+            .escalation_manager()
+            .should_escalate(&notifications[0]));
     }
 
     #[test]

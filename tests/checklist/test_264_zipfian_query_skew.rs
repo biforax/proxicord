@@ -58,7 +58,10 @@ fn item_264_zipfian_query_skew() {
     lat.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let p50 = lat[150];
     let p99 = lat[(lat.len() as f64 * 0.99) as usize];
-    println!("item 264: skewed traffic p50={p50:.2}ms p99={p99:.2}ms ratio={:.0}x", p99 / p50.max(1e-9));
+    println!(
+        "item 264: skewed traffic p50={p50:.2}ms p99={p99:.2}ms ratio={:.0}x",
+        p99 / p50.max(1e-9)
+    );
     assert!(
         p99 <= p50.max(1e-9) * 100.0,
         "hot-path latency pathology: p50={p50} p99={p99}"

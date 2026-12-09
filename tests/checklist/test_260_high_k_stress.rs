@@ -25,7 +25,10 @@ fn item_260_high_k_stress() {
     let truth = brute_f64(&corpus(n1, dim, 2601), dim, &q1, 500);
     let got: Vec<u32> = r.hits.iter().map(|h| h.id).collect();
     let want: Vec<u32> = truth.iter().map(|t| t.0).collect();
-    assert_eq!(got, want, "k=500 on the exact lane diverged from brute force");
+    assert_eq!(
+        got, want,
+        "k=500 on the exact lane diverged from brute force"
+    );
 
     // (b) The pipeline engine at n=2000 with the exact budget.
     let n2 = 2000;
@@ -44,7 +47,10 @@ fn item_260_high_k_stress() {
     let truth2 = brute_f64(&vectors, dim, &q2, 500);
     let got2: Vec<u32> = hits.iter().map(|h| h.0).collect();
     let want2: Vec<u32> = truth2.iter().map(|t| t.0).collect();
-    assert_eq!(got2, want2, "k=500 on the pipeline diverged from brute force");
+    assert_eq!(
+        got2, want2,
+        "k=500 on the pipeline diverged from brute force"
+    );
 
     // (c) Prefix property: the k=500 answer is inside the k=800 answer.
     let hits800 = search_exact(&index, &re, &budget, &q2, 800);

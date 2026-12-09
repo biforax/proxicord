@@ -53,7 +53,10 @@ fn item_219_fragmentation_churn_rss_bounded() {
         &[],
         180,
     );
-    assert!(ok, "item 219: the RSS-samples child leg failed to run cleanly");
+    assert!(
+        ok,
+        "item 219: the RSS-samples child leg failed to run cleanly"
+    );
 
     let samples: Vec<f64> = std::fs::read_to_string(&out)
         .expect("samples file")

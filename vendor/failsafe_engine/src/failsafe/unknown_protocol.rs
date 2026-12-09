@@ -374,7 +374,9 @@ impl UnknownDetector {
             }
             if symptom.contains("split_brain") || symptom.contains("partition") {
                 scope.components.insert("distributed".to_string());
-                scope.blocked_operations.insert("leader_election".to_string());
+                scope
+                    .blocked_operations
+                    .insert("leader_election".to_string());
                 scope.blast_radius = scope.blast_radius.max(0.8);
             }
         }
@@ -753,10 +755,7 @@ impl UnknownFailureProtocol {
         // 4. QUARANTINE AFFECTED SCOPE
         let scope = self.detector.determine_scope(symptoms);
         if let Err(e) = self.quarantine.quarantine_scope(&scope) {
-            return UnknownHandlingResult::HandlingFailed(format!(
-                "Failed to quarantine: {}",
-                e
-            ));
+            return UnknownHandlingResult::HandlingFailed(format!("Failed to quarantine: {}", e));
         }
 
         // 5. ENTER SAFE FALLBACK
@@ -1086,7 +1085,10 @@ mod tests {
     #[test]
     fn test_detector_detect_unknown() {
         let detector = UnknownDetector::default_recommended();
-        let failure = detector.detect(&["memory_oom".to_string(), "storage_corrupt".to_string()], 0.9);
+        let failure = detector.detect(
+            &["memory_oom".to_string(), "storage_corrupt".to_string()],
+            0.9,
+        );
         assert!(failure.is_unknown());
         assert_eq!(failure.symptoms.len(), 2);
         assert!((failure.anomaly_score - 0.9).abs() < f64::EPSILON);
@@ -1400,7 +1402,10 @@ mod tests {
         let state_data = vec![0u8; 100];
 
         let result = protocol.handle_unknown(
-            &["memory_oom_exceeded".to_string(), "storage_corrupt".to_string()],
+            &[
+                "memory_oom_exceeded".to_string(),
+                "storage_corrupt".to_string(),
+            ],
             0.95,
             Some(&state_data),
         );
@@ -1411,11 +1416,9 @@ mod tests {
         assert!(protocol.preserver.has_preserved_state());
 
         // Verify scope was quarantined
-        assert!(
-            protocol
-                .quarantine
-                .is_component_quarantined("memory_manager")
-        );
+        assert!(protocol
+            .quarantine
+            .is_component_quarantined("memory_manager"));
         assert!(protocol.quarantine.is_component_quarantined("storage"));
 
         // Verify high-risk ops stopped
@@ -1441,11 +1444,7 @@ mod tests {
         let protocol = UnknownFailureProtocol::default_recommended();
         assert!(protocol.is_operation_allowed("write"));
 
-        protocol.handle_unknown(
-            &["memory_oom".to_string()],
-            0.95,
-            None,
-        );
+        protocol.handle_unknown(&["memory_oom".to_string()], 0.95, None);
 
         assert!(!protocol.is_operation_allowed("write"));
         assert!(!protocol.is_operation_allowed("mutate"));

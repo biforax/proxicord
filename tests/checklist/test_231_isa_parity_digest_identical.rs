@@ -53,7 +53,11 @@ fn item_231_isa_parity_digest_identical() {
     // Leg B: scalar consume lane (`L2_CONSUME_SIMD=0`).
     let b_ok = run_child_leg(
         "item_231_digest_leg",
-        &[("PX_231_LEG", "b"), ("PX_231_OUT", out_str), ("L2_CONSUME_SIMD", "0")],
+        &[
+            ("PX_231_LEG", "b"),
+            ("PX_231_OUT", out_str),
+            ("L2_CONSUME_SIMD", "0"),
+        ],
         &[],
         120,
     );
@@ -61,7 +65,11 @@ fn item_231_isa_parity_digest_identical() {
 
     let da = std::fs::read_to_string(format!("{out}.a")).expect("digest a");
     let db = std::fs::read_to_string(format!("{out}.b")).expect("digest b");
-    assert_eq!(da.len(), db.len(), "digest sizes differ across the ISA lanes");
+    assert_eq!(
+        da.len(),
+        db.len(),
+        "digest sizes differ across the ISA lanes"
+    );
     assert!(
         da == db,
         "FINDING CHECK (item 231): L2_CONSUME_SIMD=0 vs default produced \

@@ -65,7 +65,8 @@ fn item_292_float_roundtrip_bit_exact() {
     let sub: Vec<f32> = (0..dim)
         .map(|i| if i == 0 { 1e-40f32 } else { 0.0 })
         .collect();
-    e.add_vectors(&sub, dim).expect("add subnormal row (auto id 400)");
+    e.add_vectors(&sub, dim)
+        .expect("add subnormal row (auto id 400)");
     e.merge_shadow().expect("merge the subnormal row");
     let row = e.row_f32(400).expect("subnormal row under the auto id");
     assert_eq!(

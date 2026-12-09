@@ -31,7 +31,10 @@ fn item_150_brute_force_fallback_trigger() {
     let gt = exact_topk(&corpus_small, dim, q_small, 10);
     let got: std::collections::HashSet<u32> = r_small.hits.iter().map(|h| h.id).collect();
     let want: std::collections::HashSet<u32> = gt.iter().map(|h| h.0).collect();
-    assert_eq!(got, want, "brute-force lane must be exact (recall@10 = 1.0)");
+    assert_eq!(
+        got, want,
+        "brute-force lane must be exact (recall@10 = 1.0)"
+    );
 
     // Side 2: n = 1200 (> 1000) — the IVF-PQ pipeline lane, NOT brute force.
     let n_big = 1200;

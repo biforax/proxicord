@@ -322,7 +322,13 @@ pub fn assign_all_parallel(data: &[f32], dim: usize, centroids: &[f32], nlist: u
 /// (ties keep the lower centroid index), applied independently per slot, so
 /// for `k == 1` the first slot of every row equals `assign_all`'s output
 /// bit-for-bit. Uses the same SIMD-dispatched `l2_sqr` kernel.
-pub fn assign_topk_rows(data: &[f32], dim: usize, centroids: &[f32], nlist: usize, k: usize) -> Vec<u32> {
+pub fn assign_topk_rows(
+    data: &[f32],
+    dim: usize,
+    centroids: &[f32],
+    nlist: usize,
+    k: usize,
+) -> Vec<u32> {
     let n = data.len() / dim;
     let k = k.max(1).min(nlist);
     let mut out = vec![0u32; n * k];
@@ -344,12 +350,10 @@ pub fn assign_topk_all_parallel(
     let n = data.len() / dim;
     let k = k.max(1).min(nlist);
     let mut out = vec![0u32; n * k];
-    out.par_chunks_mut(k)
-        .enumerate()
-        .for_each(|(i, slots)| {
-            let row = &data[i * dim..(i + 1) * dim];
-            topk_centroid_slots(row, dim, centroids, nlist, k, slots);
-        });
+    out.par_chunks_mut(k).enumerate().for_each(|(i, slots)| {
+        let row = &data[i * dim..(i + 1) * dim];
+        topk_centroid_slots(row, dim, centroids, nlist, k, slots);
+    });
     out
 }
 

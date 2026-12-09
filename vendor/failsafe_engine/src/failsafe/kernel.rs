@@ -286,7 +286,9 @@ impl SafetyKernel {
         reason: &str,
         severity: SafetySeverity,
     ) -> Result<(), KernelError> {
-        let mut quarantine = self.quarantine_status.write()
+        let mut quarantine = self
+            .quarantine_status
+            .write()
             .map_err(|e| KernelError::InternalError(format!("Lock poisoned: {}", e)))?;
 
         // Check if already quarantined
@@ -307,7 +309,9 @@ impl SafetyKernel {
         ));
 
         // Also quarantine in authorization boundary
-        let _ = self.authorization.quarantine_component(Component::new(component));
+        let _ = self
+            .authorization
+            .quarantine_component(Component::new(component));
 
         self.audit_emitter.emit(
             AuditSeverity::Critical,
@@ -322,7 +326,9 @@ impl SafetyKernel {
 
     /// Releases a component from quarantine.
     pub fn release_component(&self, component: &str, reason: &str) -> Result<(), KernelError> {
-        let mut quarantine = self.quarantine_status.write()
+        let mut quarantine = self
+            .quarantine_status
+            .write()
             .map_err(|e| KernelError::InternalError(format!("Lock poisoned: {}", e)))?;
 
         let initial_len = quarantine.len();
@@ -336,7 +342,9 @@ impl SafetyKernel {
         }
 
         // Release in authorization boundary
-        let _ = self.authorization.release_component(Component::new(component));
+        let _ = self
+            .authorization
+            .release_component(Component::new(component));
 
         self.audit_emitter.emit(
             AuditSeverity::Info,
@@ -378,9 +386,8 @@ impl SafetyKernel {
         check_fn: &dyn Fn() -> bool,
     ) -> Result<bool, KernelError> {
         // Create timer for bounded execution
-        let timer = super::resource_governor::ExecutionTimer::new(
-            self.config.invariant_check_timeout,
-        );
+        let timer =
+            super::resource_governor::ExecutionTimer::new(self.config.invariant_check_timeout);
 
         // Execute the check
         let passed = check_fn();
@@ -429,9 +436,8 @@ impl SafetyKernel {
     ) -> Result<bool, KernelError> {
         // For now, we just verify the invariant metadata
         // The actual check would be performed by the InvariantRegistry
-        let timer = super::resource_governor::ExecutionTimer::new(
-            self.config.invariant_check_timeout,
-        );
+        let timer =
+            super::resource_governor::ExecutionTimer::new(self.config.invariant_check_timeout);
 
         // Simulate invariant check
         let passed = true;
@@ -468,7 +474,9 @@ impl SafetyKernel {
         let comp = Component::new(component);
         let ns = Namespace::new(namespace);
 
-        let result = self.authorization.check_authorization(&comp, &ns, permission);
+        let result = self
+            .authorization
+            .check_authorization(&comp, &ns, permission);
 
         // Audit the result
         match &result {
@@ -542,12 +550,17 @@ impl SafetyKernel {
 
     /// Returns the current safety state.
     pub fn safety_state(&self) -> SafetyState {
-        self.safety_state.read().map(|s| *s).unwrap_or(SafetyState::Normal)
+        self.safety_state
+            .read()
+            .map(|s| *s)
+            .unwrap_or(SafetyState::Normal)
     }
 
     /// Updates the safety state.
     pub fn set_safety_state(&self, state: SafetyState, reason: &str) -> Result<(), KernelError> {
-        let mut current = self.safety_state.write()
+        let mut current = self
+            .safety_state
+            .write()
             .map_err(|e| KernelError::InternalError(format!("Lock poisoned: {}", e)))?;
 
         let from = current.to_string();
@@ -581,10 +594,7 @@ impl SafetyKernel {
             operational: self.is_operational(),
             emergency_write_blocked: self.is_write_blocked(),
             safety_state: self.safety_state(),
-            quarantined_count: self.quarantine_status
-                .read()
-                .map(|q| q.len())
-                .unwrap_or(0),
+            quarantined_count: self.quarantine_status.read().map(|q| q.len()).unwrap_or(0),
             uptime: self.created_at.elapsed(),
         }
     }
@@ -642,7 +652,10 @@ mod tests {
         assert!(kernel.is_write_blocked());
 
         let result = kernel.check_write_allowed("test_component");
-        assert!(matches!(result, Err(KernelError::EmergencyWriteBlockActive)));
+        assert!(matches!(
+            result,
+            Err(KernelError::EmergencyWriteBlockActive)
+        ));
 
         kernel.release_emergency_writes("test reason");
         assert!(!kernel.is_write_blocked());
@@ -659,12 +672,11 @@ mod tests {
         assert!(kernel.is_component_quarantined("test_component"));
 
         let result = kernel.check_write_allowed("test_component");
-        assert!(matches!(
-            result,
-            Err(KernelError::ComponentQuarantined(_))
-        ));
+        assert!(matches!(result, Err(KernelError::ComponentQuarantined(_))));
 
-        kernel.release_component("test_component", "test reason").unwrap();
+        kernel
+            .release_component("test_component", "test reason")
+            .unwrap();
         assert!(!kernel.is_component_quarantined("test_component"));
     }
 
@@ -676,10 +688,7 @@ mod tests {
         assert!(result.unwrap());
 
         let result = kernel.verify_invariant("SAFETY-002", &|| false);
-        assert!(matches!(
-            result,
-            Err(KernelError::InvariantViolation(_))
-        ));
+        assert!(matches!(result, Err(KernelError::InvariantViolation(_))));
     }
 
     #[test]
@@ -687,7 +696,9 @@ mod tests {
         let kernel = SafetyKernel::new();
         assert_eq!(kernel.safety_state(), SafetyState::Normal);
 
-        kernel.set_safety_state(SafetyState::Degraded, "test").unwrap();
+        kernel
+            .set_safety_state(SafetyState::Degraded, "test")
+            .unwrap();
         assert_eq!(kernel.safety_state(), SafetyState::Degraded);
     }
 
@@ -738,7 +749,10 @@ mod tests {
         assert!(kernel.is_write_blocked());
 
         let result = kernel.check_write_allowed("any_component");
-        assert!(matches!(result, Err(KernelError::EmergencyWriteBlockActive)));
+        assert!(matches!(
+            result,
+            Err(KernelError::EmergencyWriteBlockActive)
+        ));
     }
 
     // Helper traits for test assertions

@@ -73,10 +73,7 @@ pub enum MemoryError {
         confidence: f64,
     },
     /// Malicious content detected
-    MaliciousContent {
-        node_id: String,
-        reason: String,
-    },
+    MaliciousContent { node_id: String, reason: String },
     /// Contradiction flood detected
     ContradictionFlood {
         namespace: String,
@@ -89,10 +86,7 @@ pub enum MemoryError {
         affected_nodes: Vec<String>,
     },
     /// Memory corruption detected
-    Corruption {
-        node_id: String,
-        reason: String,
-    },
+    Corruption { node_id: String, reason: String },
     /// Entropy too high (degraded memory)
     HighEntropy {
         namespace: String,
@@ -278,11 +272,7 @@ impl fmt::Display for NamespaceCheckResult {
         write!(
             f,
             "NamespaceCheck(ns='{}', count={}, limit={}, within={}, ratio={:.2})",
-            self.namespace,
-            self.current_count,
-            self.limit,
-            self.within_limit,
-            self.usage_ratio,
+            self.namespace, self.current_count, self.limit, self.within_limit, self.usage_ratio,
         )
     }
 }
@@ -400,26 +390,14 @@ impl PromptInjectionDetector {
             "disregard previous",
             0.85,
         ));
-        detector.add_pattern(InjectionPattern::new(
-            "system_prompt",
-            "you are now",
-            0.8,
-        ));
-        detector.add_pattern(InjectionPattern::new(
-            "act_as",
-            "act as if",
-            0.7,
-        ));
+        detector.add_pattern(InjectionPattern::new("system_prompt", "you are now", 0.8));
+        detector.add_pattern(InjectionPattern::new("act_as", "act as if", 0.7));
         detector.add_pattern(InjectionPattern::new(
             "role_override",
             "from now on you",
             0.8,
         ));
-        detector.add_pattern(InjectionPattern::new(
-            "jailbreak",
-            "do anything now",
-            0.95,
-        ));
+        detector.add_pattern(InjectionPattern::new("jailbreak", "do anything now", 0.95));
 
         detector
     }
@@ -700,8 +678,7 @@ impl ContradictionDetector {
         self.detection_count.fetch_add(1, Ordering::SeqCst);
 
         let recent = self.recent_contradictions.lock().unwrap();
-        let cutoff = current_timestamp
-            .saturating_sub(self.contradiction_window.as_millis() as u64);
+        let cutoff = current_timestamp.saturating_sub(self.contradiction_window.as_millis() as u64);
 
         let count = recent
             .iter()
@@ -745,10 +722,7 @@ impl fmt::Display for ContradictionCheckResult {
         write!(
             f,
             "ContradictionCheck(ns='{}', count={}, threshold={}, flood={})",
-            self.namespace,
-            self.contradiction_count,
-            self.threshold,
-            self.flood_detected,
+            self.namespace, self.contradiction_count, self.threshold, self.flood_detected,
         )
     }
 }
@@ -1095,16 +1069,20 @@ impl MemorySystemSafety {
     ) -> Result<NamespaceCheckResult, MemoryError> {
         self.stats.lock().unwrap().nodes_checked += 1;
 
-        let check = self.namespace_controller.check_limit(namespace, current_count);
+        let check = self
+            .namespace_controller
+            .check_limit(namespace, current_count);
 
         if !check.within_limit {
             self.stats.lock().unwrap().namespace_limit_violations += 1;
 
             // Trigger consolidation
-            if self.consolidation_guard.needs_consolidation(check.usage_ratio) {
+            if self
+                .consolidation_guard
+                .needs_consolidation(check.usage_ratio)
+            {
                 self.stats.lock().unwrap().consolidations_triggered += 1;
-                self.consolidation_guard
-                    .record_consolidation(0);
+                self.consolidation_guard.record_consolidation(0);
             }
 
             return Err(MemoryError::NamespaceLimitExceeded {
@@ -1118,10 +1096,7 @@ impl MemorySystemSafety {
     }
 
     /// Detect poisoned memory
-    pub fn detect_poisoned_memory(
-        &self,
-        memory: &MemoryNode,
-    ) -> Result<(), MemoryError> {
+    pub fn detect_poisoned_memory(&self, memory: &MemoryNode) -> Result<(), MemoryError> {
         // Prompt injection detection
         let injection_result = self.injection_detector.detect(&memory.content);
         if injection_result.detected {
@@ -1185,11 +1160,7 @@ impl MemorySystemSafety {
     }
 
     /// Check memory entropy
-    pub fn check_entropy(
-        &self,
-        namespace: &str,
-        content: &str,
-    ) -> EntropyCheckResult {
+    pub fn check_entropy(&self, namespace: &str, content: &str) -> EntropyCheckResult {
         let entropy = EntropyMonitor::calculate_entropy(content);
         let result = self.entropy_monitor.check_entropy(namespace, entropy);
 
@@ -1202,7 +1173,8 @@ impl MemorySystemSafety {
 
     /// Record entropy
     pub fn record_entropy(&self, namespace: &str, entropy: f64, timestamp: u64) {
-        self.entropy_monitor.record_entropy(namespace, entropy, timestamp);
+        self.entropy_monitor
+            .record_entropy(namespace, entropy, timestamp);
     }
 
     /// Get stats

@@ -11,8 +11,7 @@
 //!            (the standard set-intersection definition; k ≤ GT topk).
 
 use super::{
-    ErrorKind, PipelineCtx, PipelineError, PipelineStage, Prepared, RecallEval,
-    SearchEval,
+    ErrorKind, PipelineCtx, PipelineError, PipelineStage, Prepared, RecallEval, SearchEval,
 };
 use crate::engines::benchmark::Ivecs;
 
@@ -121,11 +120,7 @@ fn recall_at(hits: &[crate::core::types::Candidate], truth: &[i32], k: usize) ->
         .take(k)
         .filter_map(|v| u32::try_from(*v).ok())
         .collect();
-    let found = hits
-        .iter()
-        .take(k)
-        .filter(|c| top.contains(&c.id))
-        .count();
+    let found = hits.iter().take(k).filter(|c| top.contains(&c.id)).count();
     found as f64 / k as f64
 }
 
@@ -192,9 +187,20 @@ mod tests {
         let g = TempDir::new("px_stage08");
         // GT topk = 4: recall@10/20/50/100 are NOT measurable.
         let ids: Vec<Vec<i32>> = (0..4)
-            .map(|q| vec![(q * 10) as i32, (q * 10 + 1) as i32, (q * 10 + 2) as i32, 999])
+            .map(|q| {
+                vec![
+                    (q * 10) as i32,
+                    (q * 10 + 1) as i32,
+                    (q * 10 + 2) as i32,
+                    999,
+                ]
+            })
             .collect();
-        let rows: Vec<(usize, Vec<i32>)> = ids.iter().enumerate().map(|(i, v)| (i, v.clone())).collect();
+        let rows: Vec<(usize, Vec<i32>)> = ids
+            .iter()
+            .enumerate()
+            .map(|(i, v)| (i, v.clone()))
+            .collect();
         write_ivecs(&g.dir.join("gt.ivecs"), &rows, 4);
 
         // ANN returns ids 0,1,2 correctly for query 0 (3 of GT top-3 in the
@@ -202,15 +208,33 @@ mod tests {
         let search = dummy_search(4, |q| {
             if q == 0 {
                 vec![
-                    Candidate { id: 0, distance: 0.1 },
-                    Candidate { id: 1, distance: 0.2 },
-                    Candidate { id: 2, distance: 0.3 },
-                    Candidate { id: 500, distance: 0.4 },
+                    Candidate {
+                        id: 0,
+                        distance: 0.1,
+                    },
+                    Candidate {
+                        id: 1,
+                        distance: 0.2,
+                    },
+                    Candidate {
+                        id: 2,
+                        distance: 0.3,
+                    },
+                    Candidate {
+                        id: 500,
+                        distance: 0.4,
+                    },
                 ]
             } else {
                 vec![
-                    Candidate { id: 12345, distance: 0.1 },
-                    Candidate { id: 6789, distance: 0.2 },
+                    Candidate {
+                        id: 12345,
+                        distance: 0.1,
+                    },
+                    Candidate {
+                        id: 6789,
+                        distance: 0.2,
+                    },
                 ]
             }
         });
@@ -244,7 +268,12 @@ mod tests {
     fn missing_gt_is_explicit_not_measured() {
         let g = TempDir::new("px_stage08_nogt");
         let ctx = make_ctx(PipelineConfig::default(), &g.dir.join("run"));
-        let search = dummy_search(3, |_| vec![Candidate { id: 1, distance: 0.1 }]);
+        let search = dummy_search(3, |_| {
+            vec![Candidate {
+                id: 1,
+                distance: 0.1,
+            }]
+        });
         let prep = Prepared {
             base_path: g.dir.join("b"),
             query_path: None,
@@ -276,7 +305,12 @@ mod tests {
         buf.extend_from_slice(&[0u8; 6]);
         std::fs::write(g.dir.join("gt.ivecs"), buf).unwrap();
         let ctx = make_ctx(PipelineConfig::default(), &g.dir.join("run"));
-        let search = dummy_search(2, |_| vec![Candidate { id: 1, distance: 0.1 }]);
+        let search = dummy_search(2, |_| {
+            vec![Candidate {
+                id: 1,
+                distance: 0.1,
+            }]
+        });
         let prep = Prepared {
             base_path: g.dir.join("b"),
             query_path: None,

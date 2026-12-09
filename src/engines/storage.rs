@@ -127,24 +127,18 @@ impl StorageEngine {
     /// declares one; legacy inline-rerank payloads remain supported.
     pub fn load_index(&self, path: &str) -> Result<IvfIndex, StorageError> {
         let bytes = std::fs::read(path)?;
-        if bytes.len() < 20 || &bytes[0..8] != MAGIC {
-            return Err(StorageError::Corrupt("bad magic".into()));
-        }
-        let version = u32::from_le_bytes(bytes[8..12].try_into().unwrap());
-        if version != FORMAT_VERSION && version != 3 && version != 4 {
-            return Err(StorageError::BadVersion(version));
-        }
-        let stored_checksum = u64::from_le_bytes(bytes[12..20].try_into().unwrap());
-        let payload = &bytes[20..];
-        let actual = fnv1a64(payload);
-        if actual != stored_checksum {
-            return Err(StorageError::Corrupt(format!(
-                "checksum mismatch (stored {stored_checksum:#x}, actual {actual:#x})"
-            )));
-        }
+        let payload = Self::index_payload(&bytes)?;
         let rerank_path = format!("{path}.rerank");
         IvfIndex::from_bytes_file_backed(payload, std::path::Path::new(&rerank_path))
             .map_err(StorageError::Index)
+    }
+
+    /// Load a complete, self-contained index file from memory.
+    ///
+    /// File-backed indexes with a separate `.rerank` sidecar must use
+    /// [`Self::load_index`] because the sidecar is not present in `bytes`.
+    pub fn load_index_from_bytes(&self, bytes: &[u8]) -> Result<IvfIndex, StorageError> {
+        IvfIndex::from_bytes(Self::index_payload(bytes)?).map_err(StorageError::Index)
     }
 
     /// Persist hard-purge tombstones as a checksummed sidecar (`<index>.tomb`).
@@ -174,6 +168,25 @@ impl StorageEngine {
         }
         write_atomic(std::path::Path::new(path), &w.into_vec())?;
         Ok(())
+    }
+
+    fn index_payload(bytes: &[u8]) -> Result<&[u8], StorageError> {
+        if bytes.len() < 20 || &bytes[0..8] != MAGIC {
+            return Err(StorageError::Corrupt("bad magic".into()));
+        }
+        let version = u32::from_le_bytes(bytes[8..12].try_into().unwrap());
+        if version != FORMAT_VERSION && version != 3 && version != 4 {
+            return Err(StorageError::BadVersion(version));
+        }
+        let stored_checksum = u64::from_le_bytes(bytes[12..20].try_into().unwrap());
+        let payload = &bytes[20..];
+        let actual = fnv1a64(payload);
+        if actual != stored_checksum {
+            return Err(StorageError::Corrupt(format!(
+                "checksum mismatch (stored {stored_checksum:#x}, actual {actual:#x})"
+            )));
+        }
+        Ok(payload)
     }
 
     /// Load tombstones; a missing sidecar means "no deletions" (backward
@@ -384,7 +397,10 @@ mod tests {
         assert_eq!(version, 5, "two-tier files must carry FORMAT_VERSION 5");
         // Old-gate rejection: a pre-v5 binary (accepting only 3/4) refuses.
         let old_gate_accepts = version == 4 || version == 3;
-        assert!(!old_gate_accepts, "pre-v5 binaries must reject v5 files (BadVersion)");
+        assert!(
+            !old_gate_accepts,
+            "pre-v5 binaries must reject v5 files (BadVersion)"
+        );
         // Roundtrip: identical payload bytes and identical queries.
         let loaded = engine.load_index(path_str).unwrap();
         assert!(loaded.filter_quant().is_some());
@@ -418,9 +434,7 @@ mod tests {
         assert!(index.filter_quant().is_none());
         let payload = index.to_bytes();
         assert!(
-            payload
-                .windows(4)
-                .all(|w| w != b"TT01"),
+            payload.windows(4).all(|w| w != b"TT01"),
             "no-two-tier payload must carry no TT01 marker"
         );
         // The payload parses fully (all bytes consumed = the v4-shaped tail).
@@ -428,7 +442,12 @@ mod tests {
         assert!(parsed.filter_quant().is_none());
         // And the v5 envelope still loads through the storage engine.
         let dir = tempfile::tempdir().unwrap();
-        let path_str = dir.path().join("plain_v5.idx").to_str().unwrap().to_string();
+        let path_str = dir
+            .path()
+            .join("plain_v5.idx")
+            .to_str()
+            .unwrap()
+            .to_string();
         let engine = StorageEngine::new(StorageConfig::default());
         engine.save_index(&index, &path_str).unwrap();
         let raw = std::fs::read(&path_str).unwrap();
@@ -448,8 +467,8 @@ mod tests {
         use rand::{Rng, SeedableRng};
         let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(7);
         let vectors: Vec<f32> = (0..n * dim).map(|_| rng.gen::<f32>() * 8.0).collect();
-        let index = IvfIndex::build(&vectors, dim, &two_tier_config(), RerankPrecision::Auto)
-            .unwrap();
+        let index =
+            IvfIndex::build(&vectors, dim, &two_tier_config(), RerankPrecision::Auto).unwrap();
         let dir = tempfile::tempdir().unwrap();
         let path_str = dir.path().join("tt_fb.idx").to_str().unwrap().to_string();
         let engine = StorageEngine::new(StorageConfig::default());
@@ -468,7 +487,9 @@ mod tests {
             assert!((e.1 - a.1).abs() <= 2e-5);
         }
         // The sidecar holds the packed payload (n * ceil(dim/2) bytes + 40).
-        let sidecar = std::fs::metadata(format!("{path_str}.rerank")).unwrap().len();
+        let sidecar = std::fs::metadata(format!("{path_str}.rerank"))
+            .unwrap()
+            .len();
         assert_eq!(sidecar as usize, 40 + n * dim.div_ceil(2));
     }
 

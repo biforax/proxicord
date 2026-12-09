@@ -149,7 +149,11 @@ fn malformed_base_header_is_refused() {
     // plausible? 28527 < 100_000, so it probes as a record file with an
     // absurd dim whose size does not divide — and the payload is text bytes
     // (int-evidence). Either way: no base role or a truncated claim.
-    std::fs::write(ds.join("base.fvecs"), b"this is definitely not a vector file\n").unwrap();
+    std::fs::write(
+        ds.join("base.fvecs"),
+        b"this is definitely not a vector file\n",
+    )
+    .unwrap();
     write_fvecs(&ds.join("query.fvecs"), 4, 8);
     let summary = run_pipeline(config(&root.0, "set", &root.0.join("res")));
     assert_eq!(summary.status, RunStatus::Failed);
@@ -157,7 +161,11 @@ fn malformed_base_header_is_refused() {
         .stages
         .iter()
         .any(|r| r.stage == "02-inspection" && r.status == proxicord::events::StageStatus::Failed);
-    assert!(inspection_failed, "inspection must refuse: {:?}", summary.stages);
+    assert!(
+        inspection_failed,
+        "inspection must refuse: {:?}",
+        summary.stages
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -339,7 +347,12 @@ fn reuse_hit_passes_index_artifact_integrity() {
     let mut cfg = config(&root.0, "px_reuse_pin", &root.0.join("res2"));
     cfg.reuse_index = true;
     let summary = run_pipeline(cfg);
-    assert_eq!(summary.status, RunStatus::Succeeded, "{:?}", summary.warnings);
+    assert_eq!(
+        summary.status,
+        RunStatus::Succeeded,
+        "{:?}",
+        summary.warnings
+    );
     let verif = summary.verification.as_ref().unwrap();
     let integrity = verif
         .checks
@@ -377,7 +390,10 @@ fn reuse_hit_passes_index_artifact_integrity() {
 fn memory_preflight_refuses_impossible_runs() {
     // 8 GB corpus + 4 GB resident on a 10 GB machine: refuse.
     let err = bp::stage05_planning::memory_preflight(8192.0, 4096.0, 10_000.0).unwrap_err();
-    assert!(err.contains("refusing rather than failing mid-build"), "{err}");
+    assert!(
+        err.contains("refusing rather than failing mid-build"),
+        "{err}"
+    );
     // A comfortable fit passes.
     bp::stage05_planning::memory_preflight(700.0, 400.0, 16_000.0).unwrap();
     // Exactly at the line passes (<=).
@@ -425,20 +441,17 @@ fn cancellation_stops_the_pipeline_safely() {
 
     // Quiet run (no subscribers) — the pipeline must terminate quickly.
     let hub = Arc::new(EventHub::new());
-    let summary = bp::run(config(&root.0, "set", &root.0.join("res")), hub)
-        .expect("run() must not error");
+    let summary =
+        bp::run(config(&root.0, "set", &root.0.join("res")), hub).expect("run() must not error");
     assert_eq!(summary.status, RunStatus::Cancelled);
     // The discovery stage was cancelled before start; later stages skipped.
+    assert!(summary.stages.iter().any(
+        |r| r.stage == "01-discovery" && r.status == proxicord::events::StageStatus::Cancelled
+    ));
     assert!(summary
         .stages
         .iter()
-        .any(|r| r.stage == "01-discovery"
-            && r.status == proxicord::events::StageStatus::Cancelled));
-    assert!(summary
-        .stages
-        .iter()
-        .any(|r| r.stage == "10-results"
-            && r.status == proxicord::events::StageStatus::Skipped));
+        .any(|r| r.stage == "10-results" && r.status == proxicord::events::StageStatus::Skipped));
     // No run dir was left behind claiming success.
     assert!(!root.0.join("res").join("summary.json").exists());
 }
@@ -460,7 +473,11 @@ fn corrupted_gt_ids_are_refused() {
     for i in 0..6 {
         f.write_all(&10i32.to_le_bytes()).unwrap();
         for j in 0..10i32 {
-            let id = if i == 3 && j == 5 { 99_999 } else { (i * 10 + j) % 100 };
+            let id = if i == 3 && j == 5 {
+                99_999
+            } else {
+                (i * 10 + j) % 100
+            };
             f.write_all(&id.to_le_bytes()).unwrap();
         }
     }
@@ -504,7 +521,11 @@ fn concurrent_run_dir_allocation_yields_distinct_dirs() {
     let total = all.len();
     all.sort();
     all.dedup();
-    assert_eq!(all.len(), total, "all {total} allocated run dirs must be distinct");
+    assert_eq!(
+        all.len(),
+        total,
+        "all {total} allocated run dirs must be distinct"
+    );
     // Exclusive creation means every allocated dir EXISTS on disk.
     for d in &all {
         assert!(d.is_dir(), "allocated dir must exist: {}", d.display());
@@ -514,7 +535,10 @@ fn concurrent_run_dir_allocation_yields_distinct_dirs() {
         .iter()
         .map(|d| d.file_name().unwrap().to_string_lossy().into_owned())
         .collect();
-    assert!(stems.iter().any(|n| n.contains('-')), "suffixes must be used when the base second-stamp is taken");
+    assert!(
+        stems.iter().any(|n| n.contains('-')),
+        "suffixes must be used when the base second-stamp is taken"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -541,10 +565,18 @@ fn misleading_file_names_resolve_roles_by_content() {
     let mut cfg = config(&root.0, "", &root.0.join("res"));
     cfg.dataset = ds.display().to_string(); // the --path flow: the folder IS the dataset
     let summary = run_pipeline(cfg);
-    assert_eq!(summary.status, RunStatus::Succeeded, "{:?}", summary.warnings);
+    assert_eq!(
+        summary.status,
+        RunStatus::Succeeded,
+        "{:?}",
+        summary.warnings
+    );
 
     let insp = summary.inspection.as_ref().expect("inspection recorded");
-    assert_eq!(insp.base.file, "queries.fvecs", "largest float corpus wins the base role");
+    assert_eq!(
+        insp.base.file, "queries.fvecs",
+        "largest float corpus wins the base role"
+    );
     assert_eq!(insp.base.role, "base");
     assert!(insp.base.ambiguous, "the name mismatch must be disclosed");
     assert_eq!(insp.base_n, Some(400));
@@ -576,7 +608,12 @@ fn arbitrary_folder_auto_scales_the_operating_point() {
     let mut cfg = config(&root.0, "", &root.0.join("res"));
     cfg.dataset = ds.display().to_string();
     let summary = run_pipeline(cfg);
-    assert_eq!(summary.status, RunStatus::Succeeded, "{:?}", summary.warnings);
+    assert_eq!(
+        summary.status,
+        RunStatus::Succeeded,
+        "{:?}",
+        summary.warnings
+    );
 
     let plan = summary.plan.as_ref().expect("the executed point recorded");
     assert_eq!(plan["source"], "auto_scaled", "{plan}");
@@ -588,7 +625,10 @@ fn arbitrary_folder_auto_scales_the_operating_point() {
     // No certified artifact exists for an arbitrary folder: provenance is
     // fresh, and the artifact file name is the folder's final component (a
     // raw rooted path would have escaped the run dir on join).
-    let artifact = summary.run_dir.join("artifacts").join("unknown-shape.index");
+    let artifact = summary
+        .run_dir
+        .join("artifacts")
+        .join("unknown-shape.index");
     assert!(artifact.is_file(), "{}", artifact.display());
 }
 
@@ -607,7 +647,12 @@ fn healthy_control_run_succeeds_with_full_artifacts() {
     let mut cfg = config(&root.0, "set", &root.0.join("res"));
     cfg.default_subscribers = true;
     let summary = run_pipeline(cfg);
-    assert_eq!(summary.status, RunStatus::Succeeded, "{:?}", summary.warnings);
+    assert_eq!(
+        summary.status,
+        RunStatus::Succeeded,
+        "{:?}",
+        summary.warnings
+    );
     let run_dir = &summary.run_dir;
     for f in [
         "summary.json",
@@ -620,11 +665,20 @@ fn healthy_control_run_succeeds_with_full_artifacts() {
     }
     // The events file is valid JSON Lines with the stable event tags.
     let events = std::fs::read_to_string(run_dir.join("events.jsonl")).unwrap();
-    assert!(events.contains(r#""t":"stage_started""#), "events.jsonl must carry stage_started tags");
-    assert!(events.contains(r#""t":"completed""#), "events.jsonl must carry the completed tag");
+    assert!(
+        events.contains(r#""t":"stage_started""#),
+        "events.jsonl must carry stage_started tags"
+    );
+    assert!(
+        events.contains(r#""t":"completed""#),
+        "events.jsonl must carry the completed tag"
+    );
     // The execution log records the run (non-empty).
     let log = std::fs::read_to_string(run_dir.join("execution.log")).unwrap();
-    assert!(log.contains("stage 01-discovery"), "execution.log must record stage lines");
+    assert!(
+        log.contains("stage 01-discovery"),
+        "execution.log must record stage lines"
+    );
     assert!(run_dir.join("dataset").join("fingerprint.json").is_file());
     assert!(run_dir.join("dataset").join("inspection.json").is_file());
     assert!(run_dir.join("dataset").join("validation.json").is_file());

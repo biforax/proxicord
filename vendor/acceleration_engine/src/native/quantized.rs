@@ -361,9 +361,7 @@ mod tests {
     fn dot_product_int8_known() {
         let a: Vec<i8> = vec![1, 2, 3, 4];
         let b: Vec<i8> = vec![1, 1, 1, 1];
-        let result = unsafe {
-            dot_product_int8(a.as_ptr(), b.as_ptr(), 4, 1.0, 1.0)
-        };
+        let result = unsafe { dot_product_int8(a.as_ptr(), b.as_ptr(), 4, 1.0, 1.0) };
         // 1*1 + 2*1 + 3*1 + 4*1 = 10
         assert!((result - 10.0).abs() < 0.01);
     }
@@ -372,9 +370,7 @@ mod tests {
     fn dot_product_int8_with_scales() {
         let a: Vec<i8> = vec![1, 2];
         let b: Vec<i8> = vec![3, 4];
-        let result = unsafe {
-            dot_product_int8(a.as_ptr(), b.as_ptr(), 2, 0.5, 0.5)
-        };
+        let result = unsafe { dot_product_int8(a.as_ptr(), b.as_ptr(), 2, 0.5, 0.5) };
         // (1*3 + 2*4) * 0.5 * 0.5 = 11 * 0.25 = 2.75
         assert!((result - 2.75).abs() < 0.01);
     }
@@ -411,9 +407,7 @@ mod tests {
         let query: Vec<f32> = vec![1.0, 2.0, 3.0, 4.0];
         // db_vec: dequantized with scale=1.0, zp=0.0 → same as query
         let db: Vec<i8> = vec![1, 2, 3, 4];
-        let result = unsafe {
-            l2_distance_int8_fused(query.as_ptr(), db.as_ptr(), 4, 1.0, 0.0)
-        };
+        let result = unsafe { l2_distance_int8_fused(query.as_ptr(), db.as_ptr(), 4, 1.0, 0.0) };
         assert!((result - 0.0).abs() < 1e-5, "identical: {result}");
     }
 
@@ -421,9 +415,7 @@ mod tests {
     fn l2_distance_int8_fused_different() {
         let query: Vec<f32> = vec![0.0, 0.0];
         let db: Vec<i8> = vec![3, 4]; // dequantized: [3, 4]
-        let result = unsafe {
-            l2_distance_int8_fused(query.as_ptr(), db.as_ptr(), 2, 1.0, 0.0)
-        };
+        let result = unsafe { l2_distance_int8_fused(query.as_ptr(), db.as_ptr(), 2, 1.0, 0.0) };
         assert!((result - 25.0).abs() < 0.01, "3-4-5: {result}");
     }
 

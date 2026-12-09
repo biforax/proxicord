@@ -31,7 +31,11 @@ fn item_184_allocator_absent_contention_report() {
         .flat_map(|r| r.lat_ms.iter().copied())
         .collect();
     for rep in &reports {
-        assert!(rep.errs.is_empty(), "32-thread churn errored: {:?}", rep.errs.first());
+        assert!(
+            rep.errs.is_empty(),
+            "32-thread churn errored: {:?}",
+            rep.errs.first()
+        );
     }
     all.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let p50 = all[all.len() / 2];

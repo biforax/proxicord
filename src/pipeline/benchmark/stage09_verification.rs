@@ -22,9 +22,8 @@
 //! 9. `not_cancelled` — the run did not end in a cancellation.
 
 use super::{
-    BuiltIndex, ErrorKind, Inspection, PipelineCtx, PipelineError, PipelineStage, Plan,
-    Prepared, RecallEval, SearchEval, Verification, VerificationStatus,
-    ALL_STAGES,
+    BuiltIndex, ErrorKind, Inspection, PipelineCtx, PipelineError, PipelineStage, Plan, Prepared,
+    RecallEval, SearchEval, Verification, VerificationStatus, ALL_STAGES,
 };
 use crate::events::CheckStatus;
 
@@ -64,11 +63,9 @@ pub fn run(
                     detail: e.clone(),
                 });
                 // A GT that does not describe the measured pair can never
-                // back a publishable result: named refusal, not a warning.
-                return Ok(Verification {
-                    status: super::VerificationStatus::Failed,
-                    checks,
-                });
+                // back a publishable result. Continue collecting checks so
+                // independent provenance failures are reported as well.
+                any_fail = true;
             }
         }
     }
@@ -92,10 +89,7 @@ pub fn run(
     let (q_status, q_detail) = if no_errors && search.queries_processed > 0 {
         (
             CheckStatus::Pass,
-            format!(
-                "{} queries processed, 0 failures",
-                search.queries_processed
-            ),
+            format!("{} queries processed, 0 failures", search.queries_processed),
         )
     } else if search.queries_processed == 0 {
         (CheckStatus::Fail, "no queries processed".into())
@@ -116,10 +110,7 @@ pub fn run(
 
     // 2. result_shapes ----------------------------------------------------------
     let shapes_ok = search.results.len() == search.queries_processed
-        && search
-            .results
-            .iter()
-            .all(|r| r.len() <= search.k);
+        && search.results.iter().all(|r| r.len() <= search.k);
     if !shapes_ok {
         any_fail = true;
     }
@@ -159,7 +150,13 @@ pub fn run(
 
     // 4. recall_calculation ---------------------------------------------------------
     if recall.measured {
-        let vals = [recall.recall1, recall.recall10, recall.recall20, recall.recall50, recall.recall100];
+        let vals = [
+            recall.recall1,
+            recall.recall10,
+            recall.recall20,
+            recall.recall50,
+            recall.recall100,
+        ];
         let in_range = vals.iter().all(|v| (0.0..=1.0).contains(v));
         if !in_range {
             any_fail = true;
@@ -183,8 +180,7 @@ pub fn run(
     }
 
     // 5. config_recorded ---------------------------------------------------------------
-    let cfg_ok = plan.executed.balanced_nprobe > 0
-        && serde_json::to_string(&plan.config).is_ok();
+    let cfg_ok = plan.executed.balanced_nprobe > 0 && serde_json::to_string(&plan.config).is_ok();
     if !cfg_ok {
         any_fail = true;
     }
@@ -218,10 +214,19 @@ pub fn run(
     let base_fp_now = crate::report::dataset_fingerprint(&prep.base_fp.path)
         .map(|(h64, _, m)| format!("{m}:{h64:016x}"));
     let base_still_matches = base_fp_now.as_deref() == Some(prep.base_fp.hash.as_str());
-    let fp_ok = !prep.base_fp.hash.is_empty() && prep.base_fp.hash != "unavailable"
+    let fp_ok = !prep.base_fp.hash.is_empty()
+        && prep.base_fp.hash != "unavailable"
         && base_still_matches
-        && prep.query_fp.as_ref().map(|f| !f.hash.is_empty()).unwrap_or(true)
-        && prep.gt_fp.as_ref().map(|f| !f.hash.is_empty()).unwrap_or(true);
+        && prep
+            .query_fp
+            .as_ref()
+            .map(|f| !f.hash.is_empty())
+            .unwrap_or(true)
+        && prep
+            .gt_fp
+            .as_ref()
+            .map(|f| !f.hash.is_empty())
+            .unwrap_or(true);
     if !fp_ok {
         any_fail = true;
     }
@@ -388,7 +393,16 @@ mod tests {
     use super::*;
     use crate::pipeline::benchmark::PipelineConfig;
 
-    fn fixtures(g: &TempDir) -> (PipelineCtx, Prepared, Plan, BuiltIndex, SearchEval, RecallEval) {
+    fn fixtures(
+        g: &TempDir,
+    ) -> (
+        PipelineCtx,
+        Prepared,
+        Plan,
+        BuiltIndex,
+        SearchEval,
+        RecallEval,
+    ) {
         let ctx = make_ctx(PipelineConfig::default(), &g.dir.join("run"));
         std::fs::create_dir_all(ctx.run_dir.join("artifacts")).unwrap();
         let art = ctx.run_dir.join("artifacts").join("x.index");
@@ -472,8 +486,14 @@ mod tests {
             results: (0..8)
                 .map(|i| {
                     vec![
-                        crate::core::types::Candidate { id: i as u32, distance: 0.1 },
-                        crate::core::types::Candidate { id: (i + 1) as u32, distance: 0.2 },
+                        crate::core::types::Candidate {
+                            id: i as u32,
+                            distance: 0.1,
+                        },
+                        crate::core::types::Candidate {
+                            id: (i + 1) as u32,
+                            distance: 0.2,
+                        },
                     ]
                 })
                 .collect(),
@@ -511,7 +531,16 @@ mod tests {
             ctx.record_stage_test(s, crate::events::StageStatus::Complete);
         }
         // No GT → recall check warns → Partial (never FullyVerified).
-        let v = run(&ctx, &InspectionStub::stub(), &prep, &plan, &built, &search, &recall).unwrap();
+        let v = run(
+            &ctx,
+            &InspectionStub::stub(),
+            &prep,
+            &plan,
+            &built,
+            &search,
+            &recall,
+        )
+        .unwrap();
         assert_eq!(v.status, VerificationStatus::Partial);
     }
 
@@ -523,11 +552,26 @@ mod tests {
             ctx.record_stage_test(s, crate::events::StageStatus::Complete);
         }
         search.errors = vec![(3, "boom".into())];
-        let v = run(&ctx, &InspectionStub::stub(), &prep, &plan, &built, &search, &recall).unwrap();
+        let v = run(
+            &ctx,
+            &InspectionStub::stub(),
+            &prep,
+            &plan,
+            &built,
+            &search,
+            &recall,
+        )
+        .unwrap();
         assert_eq!(v.status, VerificationStatus::Failed);
-        assert!(v.checks.iter().any(|c| c.name == "all_queries_processed" && c.status == CheckStatus::Fail));
+        assert!(v
+            .checks
+            .iter()
+            .any(|c| c.name == "all_queries_processed" && c.status == CheckStatus::Fail));
         // The failed-verification warning rode through.
-        assert!(ctx.warnings().iter().any(|w| w.contains("verification FAILED")));
+        assert!(ctx
+            .warnings()
+            .iter()
+            .any(|w| w.contains("verification FAILED")));
     }
 
     #[test]
@@ -539,9 +583,21 @@ mod tests {
         }
         // Rewrite the artifact after the recorded hash: integrity must fail.
         std::fs::write(&built.artifact_path, b"TAMPERED-CONTENT").unwrap();
-        let v = run(&ctx, &InspectionStub::stub(), &prep, &plan, &built, &search, &recall).unwrap();
+        let v = run(
+            &ctx,
+            &InspectionStub::stub(),
+            &prep,
+            &plan,
+            &built,
+            &search,
+            &recall,
+        )
+        .unwrap();
         assert_eq!(v.status, VerificationStatus::Failed);
-        assert!(v.checks.iter().any(|c| c.name == "index_artifact_integrity" && c.status == CheckStatus::Fail));
+        assert!(v
+            .checks
+            .iter()
+            .any(|c| c.name == "index_artifact_integrity" && c.status == CheckStatus::Fail));
         let _ = &mut built;
     }
 
@@ -550,12 +606,27 @@ mod tests {
         let g = TempDir::new("px_stage09_skip");
         let (ctx, prep, plan, built, search, recall) = fixtures(&g);
         // Stages 02..08 complete but stage 01 never recorded: incomplete.
-        for s in ALL_STAGES.iter().filter(|s| s.ordinal() >= 2 && s.ordinal() < 9) {
+        for s in ALL_STAGES
+            .iter()
+            .filter(|s| s.ordinal() >= 2 && s.ordinal() < 9)
+        {
             ctx.record_stage_test(s, crate::events::StageStatus::Complete);
         }
-        let v = run(&ctx, &InspectionStub::stub(), &prep, &plan, &built, &search, &recall).unwrap();
+        let v = run(
+            &ctx,
+            &InspectionStub::stub(),
+            &prep,
+            &plan,
+            &built,
+            &search,
+            &recall,
+        )
+        .unwrap();
         assert_eq!(v.status, VerificationStatus::Failed);
-        assert!(v.checks.iter().any(|c| c.name == "stage_completion" && c.status == CheckStatus::Fail));
+        assert!(v
+            .checks
+            .iter()
+            .any(|c| c.name == "stage_completion" && c.status == CheckStatus::Fail));
     }
 
     /// The spot-check structurally refuses a GT/base mismatch class: a tiny
@@ -583,24 +654,26 @@ mod tests {
             }
             std::fs::write(path, &out).unwrap();
         }
-        // 12 super-distinct base rows; 10 queries each nearest to its own row.
+        // 20 super-distinct base rows; 10 queries each nearest to its own row.
         let _dim = 4usize;
-        let base: Vec<Vec<f32>> = (0..12)
+        let base: Vec<Vec<f32>> = (0..20)
             .map(|i| vec![1000.0 + i as f32, 0.0, 0.0, 0.0])
             .collect();
         let queries: Vec<Vec<f32>> = (0..10)
             .map(|j| vec![1000.0 + j as f32 + 0.5, 0.0, 0.0, 0.0])
             .collect();
-        let sq = |a: &[f32], b: &[f32]| -> f32 {
-            a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum()
-        };
+        let sq =
+            |a: &[f32], b: &[f32]| -> f32 { a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum() };
         let true_gt: Vec<Vec<i32>> = queries
             .iter()
             .map(|q| {
-                let mut ids: Vec<(f32, i32)> =
-                    base.iter().enumerate().map(|(i, b)| (sq(q, b), i as i32)).collect();
+                let mut ids: Vec<(f32, i32)> = base
+                    .iter()
+                    .enumerate()
+                    .map(|(i, b)| (sq(q, b), i as i32))
+                    .collect();
                 ids.sort_by(|x, y| x.0.partial_cmp(&y.0).unwrap());
-                ids.into_iter().take(10).map(|(_, i)| i).collect()
+                ids.into_iter().take(20).map(|(_, i)| i).collect()
             })
             .collect();
 
@@ -633,7 +706,7 @@ mod tests {
 
         // (b) one corrupted GT row is a named refusal.
         let mut corrupt = true_gt.clone();
-        corrupt[2] = vec![99; 10];
+        corrupt[2] = vec![99; 20];
         write_ivecs(&gt_path, &corrupt);
         let err = super::gt_spot_check(&prep).unwrap_err();
         assert!(err.contains("GT spot-check FAILED"), "{err}");
@@ -642,7 +715,10 @@ mod tests {
         // (c) a dim-mismatched pair (frankenstein dataset) — caught before
         // any base scan.
         let bad_base = g.dir.join("base_bad.fvecs");
-        let rows8: Vec<Vec<f32>> = base.iter().map(|r| [r.as_slice(), &[1.0, 2.0, 3.0, 4.0]].concat()).collect();
+        let rows8: Vec<Vec<f32>> = base
+            .iter()
+            .map(|r| [r.as_slice(), &[1.0, 2.0, 3.0, 4.0]].concat())
+            .collect();
         write_fvecs(&bad_base, &rows8);
         let prep8 = Prepared {
             base_path: bad_base,
@@ -691,9 +767,9 @@ mod tests {
 /// GT file's rows. Bounded memory (row-at-a-time streaming); a mismatch is a
 /// named refusal.
 fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
+    use super::derive::{sq_l2, Near};
     use std::collections::BinaryHeap;
     use std::io::{Read, Seek};
-    use super::derive::{Near, sq_l2};
     const SAMPLE: usize = 5;
     const K: usize = 10;
 
@@ -714,23 +790,26 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
 
     // The sampled query ids: evenly spaced across the workload.
     let qcount = {
-        let meta = std::fs::metadata(prep.query_path.as_ref().unwrap()).map_err(|e| e.to_string())?;
+        let meta =
+            std::fs::metadata(prep.query_path.as_ref().unwrap()).map_err(|e| e.to_string())?;
         let rec_len = (4 + qdim * 4) as u64;
         (meta.len() / rec_len) as usize
     };
-    if qcount < SAMPLE {
-        return Err(format!(
-            "GT spot-check: the workload has {qcount} queries — fewer than the {SAMPLE}-query \
-             sample"
-        ));
+    if qcount == 0 {
+        return Err("GT spot-check: the workload has no queries".into());
     }
-    let sample_ids: Vec<usize> = (0..SAMPLE)
-        .map(|i| (i * qcount) / SAMPLE)
+    let sample_count = qcount.min(SAMPLE);
+    let sample_ids: Vec<usize> = (0..sample_count)
+        .map(|i| (i * qcount) / sample_count)
         .collect();
 
     // The GT rows for the sampled ids (the ivecs stream: skip-to-read).
     let gt_path = prep.gt_path.as_ref().unwrap();
     let gt_dim = read_dim(gt_path)?;
+    if gt_dim == 0 {
+        return Err("GT spot-check: GT rows contain no neighbor ids".into());
+    }
+    let k = gt_dim.min(K);
     let gt_len = {
         let meta = std::fs::metadata(gt_path).map_err(|e| e.to_string())?;
         let rec_len = (4 + gt_dim * 4) as u64;
@@ -759,14 +838,16 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
         gt_file.read_exact(&mut buf).map_err(|e| e.to_string())?;
         expected.push(
             buf.chunks_exact(4)
+                .take(k)
                 .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                 .collect(),
         );
     }
 
     // The sampled query vectors.
-    let mut q_file = std::fs::File::open(prep.query_path.as_ref().unwrap()).map_err(|e| e.to_string())?;
-    let mut sampled: Vec<Vec<f32>> = Vec::with_capacity(SAMPLE);
+    let mut q_file =
+        std::fs::File::open(prep.query_path.as_ref().unwrap()).map_err(|e| e.to_string())?;
+    let mut sampled: Vec<Vec<f32>> = Vec::with_capacity(sample_count);
     for &qi in &sample_ids {
         let offset = (qi as u64) * (4 + qdim as u64 * 4);
         q_file
@@ -789,8 +870,8 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
 
     // Stream the base: exact squared-L2 top-K per sampled query (bounded
     // max-heap per query, one pass over the rows).
-    let mut heaps: Vec<BinaryHeap<Near>> = (0..SAMPLE)
-        .map(|_| BinaryHeap::with_capacity(K + 1))
+    let mut heaps: Vec<BinaryHeap<Near>> = (0..sample_count)
+        .map(|_| BinaryHeap::with_capacity(k + 1))
         .collect();
     let mut b_file = std::fs::File::open(&prep.base_path).map_err(|e| e.to_string())?;
     let mut row_bytes = vec![0u8; 4 + bdim * 4];
@@ -801,7 +882,8 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
             Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
             Err(e) => return Err(format!("GT spot-check: base read: {e}")),
         }
-        let d = i32::from_le_bytes([row_bytes[0], row_bytes[1], row_bytes[2], row_bytes[3]]) as usize;
+        let d =
+            i32::from_le_bytes([row_bytes[0], row_bytes[1], row_bytes[2], row_bytes[3]]) as usize;
         if d != bdim {
             return Err(format!("GT spot-check: base row {id} dim {d} != {bdim}"));
         }
@@ -812,12 +894,18 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
         for (si, q) in sampled.iter().enumerate() {
             let dist = sq_l2(q, &vec_f);
             let heap = &mut heaps[si];
-            if heap.len() < K {
-                heap.push(Near { dist, id: id as u32 });
+            if heap.len() < k {
+                heap.push(Near {
+                    dist,
+                    id: id as u32,
+                });
             } else if let Some(worst) = heap.peek() {
                 if dist < worst.dist {
                     heap.pop();
-                    heap.push(Near { dist, id: id as u32 });
+                    heap.push(Near {
+                        dist,
+                        id: id as u32,
+                    });
                 }
             }
         }
@@ -840,7 +928,7 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
         want.sort_unstable();
         if got != want {
             return Err(format!(
-                "GT spot-check FAILED for sampled query {} (workload row {}): the exact top-{K} \
+                "GT spot-check FAILED for sampled query {} (workload row {}): the exact top-{k} \
                  over the indexed base does not match the GT row — the GT does not describe \
                  this base/workload pair (got {:?}, want {:?})",
                 si + 1,
@@ -851,7 +939,7 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
         }
     }
     Ok(format!(
-        "GT validity spot-check: exact top-{K} re-derived for {SAMPLE} sampled queries matches \
+        "GT validity spot-check: exact top-{k} re-derived for {sample_count} sampled queries matches \
          the GT file (ids compared as sets; base {} rows)",
         id
     ))

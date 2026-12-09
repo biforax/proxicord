@@ -33,7 +33,11 @@ fn item_087_flat_nlist1_vs_deep_nlist64() {
     let deep_ms = t.elapsed().as_millis();
 
     // The structure is what the knob says it is.
-    assert_eq!(nlist_built(&flat, d), 1, "nlist=1 must build a single flat list");
+    assert_eq!(
+        nlist_built(&flat, d),
+        1,
+        "nlist=1 must build a single flat list"
+    );
     assert!(
         nlist_built(&deep, d) >= 32,
         "nlist=64 must build a (near-)fully partitioned structure"
@@ -53,13 +57,17 @@ fn item_087_flat_nlist1_vs_deep_nlist64() {
         assert_wellformed(&hf, 10, n);
         assert_wellformed(&hd, 10, n);
         let tf = brute_f64(&vectors, d, &q, 10);
-        assert_eq!(recall_at(&hf, &tf.iter().map(|t| t.0).collect::<Vec<_>>()), 1.0,
-            "flat structure: recall@10 must be 1.0 under the exact budget (query {qi})");
-        assert_eq!(recall_at(&hd, &tf.iter().map(|t| t.0).collect::<Vec<_>>()), 1.0,
-            "deep structure: recall@10 must be 1.0 under the exact budget (query {qi})");
+        assert_eq!(
+            recall_at(&hf, &tf.iter().map(|t| t.0).collect::<Vec<_>>()),
+            1.0,
+            "flat structure: recall@10 must be 1.0 under the exact budget (query {qi})"
+        );
+        assert_eq!(
+            recall_at(&hd, &tf.iter().map(|t| t.0).collect::<Vec<_>>()),
+            1.0,
+            "deep structure: recall@10 must be 1.0 under the exact budget (query {qi})"
+        );
     }
 
-    println!(
-        "item 87 build latencies (informational): flat={flat_ms}ms deep={deep_ms}ms"
-    );
+    println!("item 87 build latencies (informational): flat={flat_ms}ms deep={deep_ms}ms");
 }

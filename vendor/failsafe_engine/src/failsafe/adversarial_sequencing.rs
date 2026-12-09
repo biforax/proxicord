@@ -318,15 +318,18 @@ impl SequenceBuilder {
     }
 
     fn next_id(&self) -> u64 {
-        self.counter.lock().map(|mut c| { *c += 1; *c }).unwrap_or(0)
+        self.counter
+            .lock()
+            .map(|mut c| {
+                *c += 1;
+                *c
+            })
+            .unwrap_or(0)
     }
 
     /// Build a sequential failure sequence
     pub fn build_sequential(&self, events: Vec<AdvFailureEvent>) -> AdversarialSequence {
-        let name = format!(
-            "sequential_{}_events",
-            events.len()
-        );
+        let name = format!("sequential_{}_events", events.len());
         AdversarialSequence {
             id: self.next_id(),
             name,
@@ -340,11 +343,12 @@ impl SequenceBuilder {
     }
 
     /// Build a concurrent failure sequence
-    pub fn build_concurrent(&self, events: Vec<AdvFailureEvent>, concurrency: usize) -> AdversarialSequence {
-        let name = format!(
-            "concurrent_{}_events_{}x",
-            events.len(), concurrency
-        );
+    pub fn build_concurrent(
+        &self,
+        events: Vec<AdvFailureEvent>,
+        concurrency: usize,
+    ) -> AdversarialSequence {
+        let name = format!("concurrent_{}_events_{}x", events.len(), concurrency);
         AdversarialSequence {
             id: self.next_id(),
             name,
@@ -358,11 +362,12 @@ impl SequenceBuilder {
     }
 
     /// Build a cascading failure sequence
-    pub fn build_cascading(&self, events: Vec<AdvFailureEvent>, depth: usize) -> AdversarialSequence {
-        let name = format!(
-            "cascading_{}_events_depth_{}",
-            events.len(), depth
-        );
+    pub fn build_cascading(
+        &self,
+        events: Vec<AdvFailureEvent>,
+        depth: usize,
+    ) -> AdversarialSequence {
+        let name = format!("cascading_{}_events_depth_{}", events.len(), depth);
         AdversarialSequence {
             id: self.next_id(),
             name,
@@ -376,10 +381,15 @@ impl SequenceBuilder {
     }
 
     /// Build a resource-amplified sequence
-    pub fn build_resource_amplified(&self, events: Vec<AdvFailureEvent>, pressure: f64) -> AdversarialSequence {
+    pub fn build_resource_amplified(
+        &self,
+        events: Vec<AdvFailureEvent>,
+        pressure: f64,
+    ) -> AdversarialSequence {
         let name = format!(
             "resource_amplified_{}_events_pressure_{:.1}",
-            events.len(), pressure * 100.0,
+            events.len(),
+            pressure * 100.0,
         );
         AdversarialSequence {
             id: self.next_id(),
@@ -403,7 +413,10 @@ impl SequenceBuilder {
     ) -> AdversarialSequence {
         let name = format!(
             "compound_{}_events_c{}_d{}_p{:.1}",
-            events.len(), concurrency, depth, pressure * 100.0,
+            events.len(),
+            concurrency,
+            depth,
+            pressure * 100.0,
         );
         AdversarialSequence {
             id: self.next_id(),
@@ -419,10 +432,7 @@ impl SequenceBuilder {
 
     /// Build a recovery-interrupt sequence
     pub fn build_recovery_interrupt(&self, events: Vec<AdvFailureEvent>) -> AdversarialSequence {
-        let name = format!(
-            "recovery_interrupt_{}_events",
-            events.len()
-        );
+        let name = format!("recovery_interrupt_{}_events", events.len());
         AdversarialSequence {
             id: self.next_id(),
             name,
@@ -509,7 +519,9 @@ impl PressureAmplifier {
     }
 
     pub fn with_steps(steps: Vec<f64>) -> Self {
-        Self { pressure_steps: steps }
+        Self {
+            pressure_steps: steps,
+        }
     }
 
     /// Generate pressure variants of a sequence
@@ -540,7 +552,11 @@ pub struct SequenceSimulator;
 impl SequenceSimulator {
     /// Simulate a failure sequence and produce a response
     pub fn simulate(sequence: &AdversarialSequence) -> SequenceResponse {
-        let max_risk_event = sequence.events.iter().map(|e| e.severity).fold(0.0_f64, f64::max);
+        let max_risk_event = sequence
+            .events
+            .iter()
+            .map(|e| e.severity)
+            .fold(0.0_f64, f64::max);
 
         // High risk events trigger emergency
         if max_risk_event > 0.85 && sequence.concurrency > 2 {
@@ -572,7 +588,11 @@ pub struct SequenceStats {
 
 impl SequenceStats {
     pub fn pass_rate(&self) -> f64 {
-        if self.total_tested == 0 { 1.0 } else { self.matched as f64 / self.total_tested as f64 }
+        if self.total_tested == 0 {
+            1.0
+        } else {
+            self.matched as f64 / self.total_tested as f64
+        }
     }
 }
 
@@ -581,8 +601,11 @@ impl fmt::Display for SequenceStats {
         write!(
             f,
             "SequenceStats: {}/{} tested pass ({:.0}%), {} generated, avg_risk={:.2}",
-            self.matched, self.total_tested, self.pass_rate() * 100.0,
-            self.total_generated, self.avg_risk,
+            self.matched,
+            self.total_tested,
+            self.pass_rate() * 100.0,
+            self.total_generated,
+            self.avg_risk,
         )
     }
 }
@@ -609,11 +632,7 @@ impl AdversarialSequenceGenerator {
         }
     }
 
-    pub fn with_limits(
-        max_concurrency: usize,
-        max_depth: usize,
-        pressure_steps: Vec<f64>,
-    ) -> Self {
+    pub fn with_limits(max_concurrency: usize, max_depth: usize, pressure_steps: Vec<f64>) -> Self {
         Self {
             builder: SequenceBuilder::new(),
             concurrency_amplifier: ConcurrencyAmplifier::new(max_concurrency),
@@ -782,7 +801,8 @@ impl AdversarialSequenceGenerator {
 
     /// Get failed sequences
     pub fn get_failures(&self) -> Vec<SequenceTestResult> {
-        self.results.lock()
+        self.results
+            .lock()
             .map(|r| r.iter().filter(|t| !t.matched).cloned().collect())
             .unwrap_or_default()
     }
@@ -820,13 +840,18 @@ mod tests {
     #[test]
     fn test_failure_type_display() {
         assert_eq!(format!("{}", AdvFailureType::Transient), "Transient");
-        assert_eq!(format!("{}", AdvFailureType::DataCorruption), "DataCorruption");
+        assert_eq!(
+            format!("{}", AdvFailureType::DataCorruption),
+            "DataCorruption"
+        );
         assert_eq!(format!("{}", AdvFailureType::PartialWrite), "PartialWrite");
     }
 
     #[test]
     fn test_failure_type_risk_weight() {
-        assert!(AdvFailureType::Transient.risk_weight() < AdvFailureType::DataCorruption.risk_weight());
+        assert!(
+            AdvFailureType::Transient.risk_weight() < AdvFailureType::DataCorruption.risk_weight()
+        );
         assert!(AdvFailureType::DataCorruption.risk_weight() > 0.8);
     }
 
@@ -841,8 +866,14 @@ mod tests {
     #[test]
     fn test_safety_outcome_display() {
         assert_eq!(format!("{}", AdvSafetyOutcome::Contained), "Contained");
-        assert_eq!(format!("{}", AdvSafetyOutcome::EmergencyReadOnly), "EmergencyReadOnly");
-        assert_eq!(format!("{}", AdvSafetyOutcome::StatePreserved), "StatePreserved");
+        assert_eq!(
+            format!("{}", AdvSafetyOutcome::EmergencyReadOnly),
+            "EmergencyReadOnly"
+        );
+        assert_eq!(
+            format!("{}", AdvSafetyOutcome::StatePreserved),
+            "StatePreserved"
+        );
     }
 
     // ---- AdvFailureEvent ----
@@ -875,8 +906,14 @@ mod tests {
         assert_eq!(format!("{}", SequenceCategory::Concurrent), "Concurrent");
         assert_eq!(format!("{}", SequenceCategory::Cascading), "Cascading");
         assert_eq!(format!("{}", SequenceCategory::Compound), "Compound");
-        assert_eq!(format!("{}", SequenceCategory::ResourceAmplified), "ResourceAmplified");
-        assert_eq!(format!("{}", SequenceCategory::RecoveryInterrupt), "RecoveryInterrupt");
+        assert_eq!(
+            format!("{}", SequenceCategory::ResourceAmplified),
+            "ResourceAmplified"
+        );
+        assert_eq!(
+            format!("{}", SequenceCategory::RecoveryInterrupt),
+            "RecoveryInterrupt"
+        );
     }
 
     // ---- AdversarialSequence ----
@@ -1439,7 +1476,11 @@ mod tests {
         let base_risk = base.aggregate_risk();
         for variant in all.iter().skip(1) {
             // At least one dimension should be amplified
-            assert!(variant.concurrency > 1 || variant.dependency_depth > 1 || variant.resource_pressure > 0.0);
+            assert!(
+                variant.concurrency > 1
+                    || variant.dependency_depth > 1
+                    || variant.resource_pressure > 0.0
+            );
         }
     }
 

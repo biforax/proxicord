@@ -74,7 +74,10 @@ fn item_090_collinear_chain_geometry_is_exact() {
         if qi == 0 || qi == n - 1 {
             assert_eq!(rec, 1.0, "chain-end recall@10 must be exact (query {qi})");
         } else {
-            assert!(rec >= 0.9, "mid-chain recall@10 degraded: {rec} (query {qi})");
+            assert!(
+                rec >= 0.9,
+                "mid-chain recall@10 degraded: {rec} (query {qi})"
+            );
         }
     }
 }

@@ -22,7 +22,11 @@ fn item_071_identity_ids_search_and_map_correctly() {
     // The identity mapping: every public id maps to its own row.
     for i in [0usize, 1, 99, n - 1] {
         assert_eq!(index.public_id(i as u32), Some(i as u32), "public_id({i})");
-        assert_eq!(index.row_for_id(i as u32), Some(i as u32), "row_for_id({i})");
+        assert_eq!(
+            index.row_for_id(i as u32),
+            Some(i as u32),
+            "row_for_id({i})"
+        );
     }
 
     // Search answers carry the sequential ids, matching the f64 truth.
@@ -36,12 +40,20 @@ fn item_071_identity_ids_search_and_map_correctly() {
         let truth = brute_f64(&vectors, d, &q, 10);
         let got: Vec<u32> = hits.iter().map(|h| h.0).collect();
         let want: Vec<u32> = truth.iter().map(|t| t.0).collect();
-        assert_eq!(got, want, "sequential-id answers must match the f64 truth (query {qi})");
+        assert_eq!(
+            got, want,
+            "sequential-id answers must match the f64 truth (query {qi})"
+        );
     }
 
     // The engine facade serves the same id space.
     let mut e = ProxicordEngine::new(engine_cfg(n, d));
     e.build(vectors.clone(), d).expect("facade build");
-    let r = e.search(&vectors[80 * d..81 * d], 5).expect("facade search");
-    assert_eq!(r.hits[0].id, 80, "facade self-retrieval with the sequential id");
+    let r = e
+        .search(&vectors[80 * d..81 * d], 5)
+        .expect("facade search");
+    assert_eq!(
+        r.hits[0].id, 80,
+        "facade self-retrieval with the sequential id"
+    );
 }

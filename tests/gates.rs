@@ -325,12 +325,11 @@ fn gate_pipeline_stages_are_monotonic() {
         .search(&index, &q, 10, &budget, ExecutionPath::Balanced)
         .unwrap();
     assert_eq!(hits.len(), 10);
-    // Stage ladder: binary filter -> exact rerank in the default lane. The
-    // blueprint's coarse PQ stage and the refined-PQ partial select are both
-    // dropped: the scan already orders every probed candidate with the full
-    // mixed-bit ADC LUT, so a weaker re-rank would be redundant work (the
-    // exact stage selects its bound directly). `residual_refine` is an
-    // optional f64 stage (off by default).
+    // The scan's PQ scoring time is reported as `pq_refined` telemetry, but
+    // there is no second PQ partial-select stage in the default lane. The
+    // scan already orders every probed candidate with the full mixed-bit ADC
+    // LUT, so a weaker re-rank would be redundant work. `residual_refine` is
+    // an optional f64 stage (off by default).
     let names: Vec<&str> = stats
         .stage_times_us
         .iter()
@@ -338,7 +337,7 @@ fn gate_pipeline_stages_are_monotonic() {
         .collect();
     assert!(names.contains(&"binary_filter"));
     assert!(names.contains(&"exact_rerank"));
-    assert!(!names.contains(&"pq_refined"));
+    assert!(names.contains(&"pq_refined"));
     assert!(!names.contains(&"residual_refine"));
     assert!(!names.contains(&"pq_coarse"));
     // Work accounting sanity.

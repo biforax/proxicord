@@ -22,7 +22,6 @@ use std::time::Instant;
 
 use super::charter::SafetySeverity;
 
-
 // =============================================================================
 // Failure Class
 // =============================================================================
@@ -141,9 +140,9 @@ impl FailureClass {
             | FailureClass::DependencyFailure
             | FailureClass::NetworkPartition => FailureCategory::Availability,
 
-            FailureClass::Timeout
-            | FailureClass::HighLatency
-            | FailureClass::TailLatencySpike => FailureCategory::Latency,
+            FailureClass::Timeout | FailureClass::HighLatency | FailureClass::TailLatencySpike => {
+                FailureCategory::Latency
+            }
 
             FailureClass::IncorrectResult
             | FailureClass::UnexpectedResult
@@ -157,9 +156,9 @@ impl FailureClass {
             | FailureClass::StaleData
             | FailureClass::SplitBrain => FailureCategory::Consistency,
 
-            FailureClass::Deadlock
-            | FailureClass::RaceCondition
-            | FailureClass::LostUpdate => FailureCategory::Concurrency,
+            FailureClass::Deadlock | FailureClass::RaceCondition | FailureClass::LostUpdate => {
+                FailureCategory::Concurrency
+            }
 
             FailureClass::AuthenticationFailure
             | FailureClass::AuthorizationViolation
@@ -317,9 +316,7 @@ impl FailureClass {
                 max_attempts: 2,
                 backoff_ms: 500,
             },
-            FailureClass::HighLatency => ContainmentStrategy::Throttle {
-                rate_limit: 0.5,
-            },
+            FailureClass::HighLatency => ContainmentStrategy::Throttle { rate_limit: 0.5 },
             FailureClass::TailLatencySpike => ContainmentStrategy::LoadShed {
                 shed_percentage: 10,
             },
@@ -598,7 +595,10 @@ impl PartialEq for ContainmentStrategy {
 impl fmt::Display for ContainmentStrategy {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ContainmentStrategy::Retry { max_attempts, backoff_ms } => {
+            ContainmentStrategy::Retry {
+                max_attempts,
+                backoff_ms,
+            } => {
                 write!(f, "RETRY(max={}, backoff={}ms)", max_attempts, backoff_ms)
             }
             ContainmentStrategy::Reject => write!(f, "REJECT"),
@@ -730,10 +730,10 @@ impl RiskLevel {
     pub fn max_response_time_ms(&self) -> u64 {
         match self {
             RiskLevel::VeryLow => 60_000, // 1 minute
-            RiskLevel::Low => 30_000, // 30 seconds
-            RiskLevel::Medium => 10_000, // 10 seconds
-            RiskLevel::High => 1_000, // 1 second
-            RiskLevel::Critical => 100, // 100 ms
+            RiskLevel::Low => 30_000,     // 30 seconds
+            RiskLevel::Medium => 10_000,  // 10 seconds
+            RiskLevel::High => 1_000,     // 1 second
+            RiskLevel::Critical => 100,   // 100 ms
         }
     }
 }
@@ -883,317 +883,152 @@ impl FailureClassRisk for FailureClass {
         match self {
             FailureClass::Transient => FailureRisk::new(
                 *self,
-                0.8,   // High probability
-                0.1,   // Low impact
+                0.8, // High probability
+                0.1, // Low impact
                 BlastRadius::Local,
-                0.0,   // Not irreversible
-                0.0,   // No propagation
+                0.0, // Not irreversible
+                0.0, // No propagation
             ),
 
-            FailureClass::ResourceExhaustion => FailureRisk::new(
-                *self,
-                0.3,
-                0.7,
-                BlastRadius::Subsystem,
-                0.2,
-                0.3,
-            ),
+            FailureClass::ResourceExhaustion => {
+                FailureRisk::new(*self, 0.3, 0.7, BlastRadius::Subsystem, 0.2, 0.3)
+            }
 
-            FailureClass::ResourceContention => FailureRisk::new(
-                *self,
-                0.4,
-                0.5,
-                BlastRadius::Local,
-                0.0,
-                0.2,
-            ),
+            FailureClass::ResourceContention => {
+                FailureRisk::new(*self, 0.4, 0.5, BlastRadius::Local, 0.0, 0.2)
+            }
 
-            FailureClass::ResourceLeak => FailureRisk::new(
-                *self,
-                0.2,
-                0.6,
-                BlastRadius::Subsystem,
-                0.1,
-                0.2,
-            ),
+            FailureClass::ResourceLeak => {
+                FailureRisk::new(*self, 0.2, 0.6, BlastRadius::Subsystem, 0.1, 0.2)
+            }
 
-            FailureClass::ServiceUnavailable => FailureRisk::new(
-                *self,
-                0.2,
-                0.8,
-                BlastRadius::Subsystem,
-                0.0,
-                0.5,
-            ),
+            FailureClass::ServiceUnavailable => {
+                FailureRisk::new(*self, 0.2, 0.8, BlastRadius::Subsystem, 0.0, 0.5)
+            }
 
-            FailureClass::DependencyFailure => FailureRisk::new(
-                *self,
-                0.15,
-                0.7,
-                BlastRadius::Subsystem,
-                0.0,
-                0.6,
-            ),
+            FailureClass::DependencyFailure => {
+                FailureRisk::new(*self, 0.15, 0.7, BlastRadius::Subsystem, 0.0, 0.6)
+            }
 
-            FailureClass::NetworkPartition => FailureRisk::new(
-                *self,
-                0.1,
-                0.9,
-                BlastRadius::System,
-                0.0,
-                0.8,
-            ),
+            FailureClass::NetworkPartition => {
+                FailureRisk::new(*self, 0.1, 0.9, BlastRadius::System, 0.0, 0.8)
+            }
 
-            FailureClass::Timeout => FailureRisk::new(
-                *self,
-                0.5,
-                0.3,
-                BlastRadius::Local,
-                0.0,
-                0.1,
-            ),
+            FailureClass::Timeout => {
+                FailureRisk::new(*self, 0.5, 0.3, BlastRadius::Local, 0.0, 0.1)
+            }
 
-            FailureClass::HighLatency => FailureRisk::new(
-                *self,
-                0.6,
-                0.2,
-                BlastRadius::Local,
-                0.0,
-                0.1,
-            ),
+            FailureClass::HighLatency => {
+                FailureRisk::new(*self, 0.6, 0.2, BlastRadius::Local, 0.0, 0.1)
+            }
 
-            FailureClass::TailLatencySpike => FailureRisk::new(
-                *self,
-                0.3,
-                0.3,
-                BlastRadius::Local,
-                0.0,
-                0.1,
-            ),
+            FailureClass::TailLatencySpike => {
+                FailureRisk::new(*self, 0.3, 0.3, BlastRadius::Local, 0.0, 0.1)
+            }
 
-            FailureClass::IncorrectResult => FailureRisk::new(
-                *self,
-                0.05,
-                0.95,
-                BlastRadius::Subsystem,
-                0.8,
-                0.7,
-            ),
+            FailureClass::IncorrectResult => {
+                FailureRisk::new(*self, 0.05, 0.95, BlastRadius::Subsystem, 0.8, 0.7)
+            }
 
-            FailureClass::UnexpectedResult => FailureRisk::new(
-                *self,
-                0.1,
-                0.7,
-                BlastRadius::Local,
-                0.5,
-                0.3,
-            ),
+            FailureClass::UnexpectedResult => {
+                FailureRisk::new(*self, 0.1, 0.7, BlastRadius::Local, 0.5, 0.3)
+            }
 
-            FailureClass::AlgorithmFailure => FailureRisk::new(
-                *self,
-                0.02,
-                0.9,
-                BlastRadius::Subsystem,
-                0.7,
-                0.5,
-            ),
+            FailureClass::AlgorithmFailure => {
+                FailureRisk::new(*self, 0.02, 0.9, BlastRadius::Subsystem, 0.7, 0.5)
+            }
 
-            FailureClass::DataCorruption => FailureRisk::new(
-                *self,
-                0.01,
-                0.95,
-                BlastRadius::Subsystem,
-                0.9,
-                0.8,
-            ),
+            FailureClass::DataCorruption => {
+                FailureRisk::new(*self, 0.01, 0.95, BlastRadius::Subsystem, 0.9, 0.8)
+            }
 
-            FailureClass::ChecksumMismatch => FailureRisk::new(
-                *self,
-                0.05,
-                0.8,
-                BlastRadius::Local,
-                0.7,
-                0.3,
-            ),
+            FailureClass::ChecksumMismatch => {
+                FailureRisk::new(*self, 0.05, 0.8, BlastRadius::Local, 0.7, 0.3)
+            }
 
-            FailureClass::SignatureInvalid => FailureRisk::new(
-                *self,
-                0.02,
-                0.9,
-                BlastRadius::Local,
-                0.8,
-                0.2,
-            ),
+            FailureClass::SignatureInvalid => {
+                FailureRisk::new(*self, 0.02, 0.9, BlastRadius::Local, 0.8, 0.2)
+            }
 
-            FailureClass::InconsistentState => FailureRisk::new(
-                *self,
-                0.1,
-                0.85,
-                BlastRadius::System,
-                0.7,
-                0.8,
-            ),
+            FailureClass::InconsistentState => {
+                FailureRisk::new(*self, 0.1, 0.85, BlastRadius::System, 0.7, 0.8)
+            }
 
-            FailureClass::StaleData => FailureRisk::new(
-                *self,
-                0.3,
-                0.4,
-                BlastRadius::Local,
-                0.0,
-                0.2,
-            ),
+            FailureClass::StaleData => {
+                FailureRisk::new(*self, 0.3, 0.4, BlastRadius::Local, 0.0, 0.2)
+            }
 
-            FailureClass::SplitBrain => FailureRisk::new(
-                *self,
-                0.02,
-                0.95,
-                BlastRadius::Global,
-                0.9,
-                0.9,
-            ),
+            FailureClass::SplitBrain => {
+                FailureRisk::new(*self, 0.02, 0.95, BlastRadius::Global, 0.9, 0.9)
+            }
 
-            FailureClass::Deadlock => FailureRisk::new(
-                *self,
-                0.1,
-                0.7,
-                BlastRadius::Subsystem,
-                0.0,
-                0.3,
-            ),
+            FailureClass::Deadlock => {
+                FailureRisk::new(*self, 0.1, 0.7, BlastRadius::Subsystem, 0.0, 0.3)
+            }
 
-            FailureClass::RaceCondition => FailureRisk::new(
-                *self,
-                0.15,
-                0.6,
-                BlastRadius::Local,
-                0.4,
-                0.2,
-            ),
+            FailureClass::RaceCondition => {
+                FailureRisk::new(*self, 0.15, 0.6, BlastRadius::Local, 0.4, 0.2)
+            }
 
-            FailureClass::LostUpdate => FailureRisk::new(
-                *self,
-                0.1,
-                0.8,
-                BlastRadius::Local,
-                0.7,
-                0.1,
-            ),
+            FailureClass::LostUpdate => {
+                FailureRisk::new(*self, 0.1, 0.8, BlastRadius::Local, 0.7, 0.1)
+            }
 
-            FailureClass::AuthenticationFailure => FailureRisk::new(
-                *self,
-                0.2,
-                0.5,
-                BlastRadius::Local,
-                0.0,
-                0.0,
-            ),
+            FailureClass::AuthenticationFailure => {
+                FailureRisk::new(*self, 0.2, 0.5, BlastRadius::Local, 0.0, 0.0)
+            }
 
-            FailureClass::AuthorizationViolation => FailureRisk::new(
-                *self,
-                0.05,
-                0.9,
-                BlastRadius::Subsystem,
-                0.3,
-                0.4,
-            ),
+            FailureClass::AuthorizationViolation => {
+                FailureRisk::new(*self, 0.05, 0.9, BlastRadius::Subsystem, 0.3, 0.4)
+            }
 
-            FailureClass::ReplayAttack => FailureRisk::new(
-                *self,
-                0.01,
-                0.8,
-                BlastRadius::Local,
-                0.5,
-                0.3,
-            ),
+            FailureClass::ReplayAttack => {
+                FailureRisk::new(*self, 0.01, 0.8, BlastRadius::Local, 0.5, 0.3)
+            }
 
-            FailureClass::ProtocolMismatch => FailureRisk::new(
-                *self,
-                0.1,
-                0.6,
-                BlastRadius::Subsystem,
-                0.0,
-                0.5,
-            ),
+            FailureClass::ProtocolMismatch => {
+                FailureRisk::new(*self, 0.1, 0.6, BlastRadius::Subsystem, 0.0, 0.5)
+            }
 
-            FailureClass::SchemaEvolutionFailure => FailureRisk::new(
-                *self,
-                0.05,
-                0.8,
-                BlastRadius::System,
-                0.6,
-                0.4,
-            ),
+            FailureClass::SchemaEvolutionFailure => {
+                FailureRisk::new(*self, 0.05, 0.8, BlastRadius::System, 0.6, 0.4)
+            }
 
-            FailureClass::VersionIncompatibility => FailureRisk::new(
-                *self,
-                0.15,
-                0.5,
-                BlastRadius::Subsystem,
-                0.0,
-                0.4,
-            ),
+            FailureClass::VersionIncompatibility => {
+                FailureRisk::new(*self, 0.15, 0.5, BlastRadius::Subsystem, 0.0, 0.4)
+            }
 
-            FailureClass::StorageReadFailure => FailureRisk::new(
-                *self,
-                0.1,
-                0.7,
-                BlastRadius::Subsystem,
-                0.0,
-                0.3,
-            ),
+            FailureClass::StorageReadFailure => {
+                FailureRisk::new(*self, 0.1, 0.7, BlastRadius::Subsystem, 0.0, 0.3)
+            }
 
-            FailureClass::StorageWriteFailure => FailureRisk::new(
-                *self,
-                0.1,
-                0.8,
-                BlastRadius::Subsystem,
-                0.3,
-                0.4,
-            ),
+            FailureClass::StorageWriteFailure => {
+                FailureRisk::new(*self, 0.1, 0.8, BlastRadius::Subsystem, 0.3, 0.4)
+            }
 
-            FailureClass::StorageCorruption => FailureRisk::new(
-                *self,
-                0.02,
-                0.95,
-                BlastRadius::System,
-                0.9,
-                0.7,
-            ),
+            FailureClass::StorageCorruption => {
+                FailureRisk::new(*self, 0.02, 0.95, BlastRadius::System, 0.9, 0.7)
+            }
 
-            FailureClass::BadConfiguration => FailureRisk::new(
-                *self,
-                0.2,
-                0.6,
-                BlastRadius::Subsystem,
-                0.0,
-                0.3,
-            ),
+            FailureClass::BadConfiguration => {
+                FailureRisk::new(*self, 0.2, 0.6, BlastRadius::Subsystem, 0.0, 0.3)
+            }
 
-            FailureClass::MigrationFailure => FailureRisk::new(
-                *self,
-                0.1,
-                0.8,
-                BlastRadius::System,
-                0.5,
-                0.5,
-            ),
+            FailureClass::MigrationFailure => {
+                FailureRisk::new(*self, 0.1, 0.8, BlastRadius::System, 0.5, 0.5)
+            }
 
-            FailureClass::DeploymentFailure => FailureRisk::new(
-                *self,
-                0.15,
-                0.7,
-                BlastRadius::System,
-                0.0,
-                0.4,
-            ),
+            FailureClass::DeploymentFailure => {
+                FailureRisk::new(*self, 0.15, 0.7, BlastRadius::System, 0.0, 0.4)
+            }
 
             FailureClass::Unknown => FailureRisk::new(
                 *self,
-                0.5,   // Unknown = assume medium probability
-                0.5,   // Unknown = assume medium impact
+                0.5, // Unknown = assume medium probability
+                0.5, // Unknown = assume medium impact
                 BlastRadius::Subsystem,
-                0.3,   // Unknown = assume some irreversibility
-                0.5,   // Unknown = assume some propagation risk
+                0.3, // Unknown = assume some irreversibility
+                0.5, // Unknown = assume some propagation risk
             ),
         }
     }
@@ -1369,10 +1204,7 @@ mod tests {
             FailureClass::ServiceUnavailable.category(),
             FailureCategory::Availability
         );
-        assert_eq!(
-            FailureClass::Timeout.category(),
-            FailureCategory::Latency
-        );
+        assert_eq!(FailureClass::Timeout.category(), FailureCategory::Latency);
         assert_eq!(
             FailureClass::IncorrectResult.category(),
             FailureCategory::Correctness
@@ -1447,11 +1279,11 @@ mod tests {
     fn test_risk_calculation() {
         let risk = FailureRisk::new(
             FailureClass::DataCorruption,
-            0.5,  // probability
-            0.5,  // impact
+            0.5, // probability
+            0.5, // impact
             BlastRadius::Local,
-            0.5,  // irreversibility
-            0.5,  // propagation_risk
+            0.5, // irreversibility
+            0.5, // propagation_risk
         );
 
         let score = risk.calculate();
@@ -1493,20 +1325,14 @@ mod tests {
 
         assert_eq!(classification.failure_class, FailureClass::Unknown);
         assert_eq!(classification.category, FailureCategory::Unknown);
-        assert_eq!(
-            classification.containment,
-            ContainmentStrategy::Quarantine
-        );
+        assert_eq!(classification.containment, ContainmentStrategy::Quarantine);
     }
 
     #[test]
     fn test_failure_classifier() {
         let classifier = FailureClassifier::new();
-        let classification = classifier.classify(
-            FailureClass::Timeout,
-            "test_component",
-            "Test timeout",
-        );
+        let classification =
+            classifier.classify(FailureClass::Timeout, "test_component", "Test timeout");
 
         assert_eq!(classification.failure_class, FailureClass::Timeout);
         assert_eq!(classifier.classification_count(), 1);
@@ -1517,19 +1343,16 @@ mod tests {
         let classifier = FailureClassifier::new();
         let custom_risk = FailureRisk::new(
             FailureClass::Timeout,
-            0.9,   // Override probability
-            0.9,   // Override impact
+            0.9, // Override probability
+            0.9, // Override impact
             BlastRadius::Global,
             0.9,
             0.9,
         );
 
         classifier.set_risk_override(FailureClass::Timeout, custom_risk);
-        let classification = classifier.classify(
-            FailureClass::Timeout,
-            "test_component",
-            "Test timeout",
-        );
+        let classification =
+            classifier.classify(FailureClass::Timeout, "test_component", "Test timeout");
 
         // Should use custom risk
         assert!(classification.risk.probability > 0.8);

@@ -36,11 +36,10 @@ fn main() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(3);
 
-    let index_path = std::env::var("L2_INDEX").unwrap_or_else(|_| {
-        "C:/proxicord/artifacts/pitch/deep1m.index".into()
-    });
-    let dataset = std::env::var("L2_DATASET")
-        .unwrap_or_else(|_| "C:/proxicord/datasets/deep1m".into());
+    let index_path = std::env::var("L2_INDEX")
+        .unwrap_or_else(|_| "C:/proxicord/artifacts/pitch/deep1m.index".into());
+    let dataset =
+        std::env::var("L2_DATASET").unwrap_or_else(|_| "C:/proxicord/datasets/deep1m".into());
     let storage = StorageEngine::new(Default::default());
     let index: IvfIndex = storage
         .load_index(&index_path)
@@ -53,9 +52,7 @@ fn main() {
     let n = queries.n.min(queries_n);
     println!(
         "[bench] mode={mode} queries={n} np={np} rr={rr} reps={reps} nlist={} dim={} m={}",
-        index.nlist,
-        index.dim,
-        index.quant.m
+        index.nlist, index.dim, index.quant.m
     );
 
     match mode.as_str() {
@@ -89,8 +86,7 @@ fn run_gate(index: &IvfIndex, queries: &Fvecs, n: usize, np: usize, rr: usize, r
         lats.sort_unstable();
         p50s.push(lats[lats.len() / 2] as f64);
         let (t_list, t_scan, t_consume, _) = proxicord::engines::retrieval::take_phase_trace();
-        let (accepts, blocks, fast_blocks) =
-            proxicord::engines::retrieval::take_consume_counters();
+        let (accepts, blocks, fast_blocks) = proxicord::engines::retrieval::take_consume_counters();
         println!(
             "[bench] gate pass: p50 {:.0} us | qps {:.0} | trace/query: list {:.1} scan {:.1} consume {:.1} other {:.1} | accepts/q {:.0} blocks/q {:.0} fast {:.0}",
             lats[lats.len() / 2],
@@ -110,14 +106,7 @@ fn run_gate(index: &IvfIndex, queries: &Fvecs, n: usize, np: usize, rr: usize, r
 /// vs `ExecutionEngine::execute` (the production adaptive/escalation lane),
 /// reporting the engine's own per-query total_us and exact_rerank stage
 /// clock, so the gap to the phase replica (mode `phases`) can be attributed.
-fn run_e2e(
-    index: &IvfIndex,
-    queries: &Fvecs,
-    n: usize,
-    np: usize,
-    rr: usize,
-    reps: usize,
-) {
+fn run_e2e(index: &IvfIndex, queries: &Fvecs, n: usize, np: usize, rr: usize, reps: usize) {
     use proxicord::core::types::{ExecutionPath, PathBudget, Query};
     let budget = PathBudget {
         nprobe: np,
@@ -129,7 +118,13 @@ fn run_e2e(
     let engine = proxicord::engines::retrieval::RetrievalEngine::default();
     // Warmup.
     for qi in 0..32.min(n) {
-        let _ = engine.search(index, queries.row(qi), 100, &budget, ExecutionPath::Balanced);
+        let _ = engine.search(
+            index,
+            queries.row(qi),
+            100,
+            &budget,
+            ExecutionPath::Balanced,
+        );
     }
     let mut plain_tot: Vec<f64> = Vec::new();
     let mut plain_rr: Vec<f64> = Vec::new();
@@ -137,7 +132,13 @@ fn run_e2e(
         for qi in 0..n {
             let t = Instant::now();
             let (_, stats) = engine
-                .search(index, queries.row(qi), 100, &budget, ExecutionPath::Balanced)
+                .search(
+                    index,
+                    queries.row(qi),
+                    100,
+                    &budget,
+                    ExecutionPath::Balanced,
+                )
                 .unwrap();
             plain_tot.push(t.elapsed().as_secs_f64() * 1e6);
             plain_rr.push(
@@ -230,14 +231,7 @@ fn run_e2e(
     );
 }
 
-fn run_phases(
-    index: &IvfIndex,
-    queries: &Fvecs,
-    n: usize,
-    np: usize,
-    rr: usize,
-    reps: usize,
-) {
+fn run_phases(index: &IvfIndex, queries: &Fvecs, n: usize, np: usize, rr: usize, reps: usize) {
     let _dim = index.dim;
     let m = index.quant.m;
     // Warmup: touch the first 32 queries end-to-end so allocator/LUT paths
@@ -263,8 +257,11 @@ fn run_phases(
             let dists = index.coarse_distances(q);
             t_coarse += t.elapsed().as_secs_f64();
             // Probe order: ascending (bits,id) — the routing engine's order.
-            let mut order: Vec<(u32, u32)> =
-                dists.iter().enumerate().map(|(i, &d)| (d.to_bits(), i as u32)).collect();
+            let mut order: Vec<(u32, u32)> = dists
+                .iter()
+                .enumerate()
+                .map(|(i, &d)| (d.to_bits(), i as u32))
+                .collect();
             order.select_nth_unstable_by(np - 1, |a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
             order.truncate(np);
             order.sort_unstable();
@@ -333,7 +330,6 @@ fn run_phases(
                         }
                         local_accepts += 1;
                     }
-
                 }
                 accepts += local_accepts;
                 t_consume += t.elapsed().as_secs_f64();
@@ -382,13 +378,7 @@ fn run_phases(
     );
 }
 
-fn run_rescore(
-    index: &IvfIndex,
-    queries: &Fvecs,
-    n: usize,
-    rr: usize,
-    reps: usize,
-) {
+fn run_rescore(index: &IvfIndex, queries: &Fvecs, n: usize, rr: usize, reps: usize) {
     // Sorted-random candidate batches: the production rerank address shape
     // (PQ-best candidates are uniformly scattered over the 1M-row store, then
     // sorted ascending by the exact stage).
@@ -398,9 +388,7 @@ fn run_rescore(
     let _dim = index.dim;
     let batches: Vec<Vec<u32>> = (0..n)
         .map(|_| {
-            let mut ids: Vec<u32> = (0..rr)
-                .map(|_| rng.gen_range(0..index.n as u32))
-                .collect();
+            let mut ids: Vec<u32> = (0..rr).map(|_| rng.gen_range(0..index.n as u32)).collect();
             ids.sort_unstable();
             ids
         })

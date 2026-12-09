@@ -56,20 +56,13 @@ pub const SSE_ALIGN: usize = 16;
 /// # Safety
 /// Caller must ensure `ptr` is valid for at least `min_bytes` of reads.
 #[inline(always)]
-pub unsafe fn validate_ptr<T>(
-    ptr: *const T,
-    name: &str,
-    align: usize,
-) -> Result<(), i32> {
+pub unsafe fn validate_ptr<T>(ptr: *const T, name: &str, align: usize) -> Result<(), i32> {
     if ptr.is_null() {
         eprintln!("ABI: null pointer for {name}");
         return Err(ABI_ERR_INVALID_INPUT);
     }
     if (ptr as usize) % align != 0 {
-        eprintln!(
-            "ABI: {name} ptr={:#x} not aligned to {align}",
-            ptr as usize
-        );
+        eprintln!("ABI: {name} ptr={:#x} not aligned to {align}", ptr as usize);
         return Err(ABI_ERR_ALIGNMENT);
     }
     Ok(())
@@ -80,20 +73,13 @@ pub unsafe fn validate_ptr<T>(
 /// # Safety
 /// Caller must ensure `ptr` is valid for at least `min_bytes` of writes.
 #[inline(always)]
-pub unsafe fn validate_ptr_mut<T>(
-    ptr: *mut T,
-    name: &str,
-    align: usize,
-) -> Result<(), i32> {
+pub unsafe fn validate_ptr_mut<T>(ptr: *mut T, name: &str, align: usize) -> Result<(), i32> {
     if ptr.is_null() {
         eprintln!("ABI: null mutable pointer for {name}");
         return Err(ABI_ERR_INVALID_INPUT);
     }
     if (ptr as usize) % align != 0 {
-        eprintln!(
-            "ABI: {name} ptr={:#x} not aligned to {align}",
-            ptr as usize
-        );
+        eprintln!("ABI: {name} ptr={:#x} not aligned to {align}", ptr as usize);
         return Err(ABI_ERR_ALIGNMENT);
     }
     Ok(())
@@ -111,15 +97,9 @@ pub fn validate_dimensions(dim: usize, expected: usize) -> Result<(), i32> {
 
 /// Validate that a buffer has sufficient capacity.
 #[inline(always)]
-pub fn validate_buffer_size(
-    actual: usize,
-    required: usize,
-    name: &str,
-) -> Result<(), i32> {
+pub fn validate_buffer_size(actual: usize, required: usize, name: &str) -> Result<(), i32> {
     if actual < required {
-        eprintln!(
-            "ABI: {name} buffer too small: {actual} < {required}"
-        );
+        eprintln!("ABI: {name} buffer too small: {actual} < {required}");
         return Err(ABI_ERR_BUFFER_SIZE);
     }
     Ok(())

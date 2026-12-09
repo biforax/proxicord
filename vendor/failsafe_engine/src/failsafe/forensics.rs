@@ -150,7 +150,9 @@ pub struct FingerprintGenerator {
 
 impl FingerprintGenerator {
     pub fn new() -> Self {
-        Self { salt: 0x9e3779b97f4a7c15 }
+        Self {
+            salt: 0x9e3779b97f4a7c15,
+        }
     }
 
     /// Generate a fingerprint from incident data
@@ -222,14 +224,24 @@ impl IncidentStore {
     pub fn by_severity(&self, severity: IncidentSeverity) -> Vec<IncidentTrace> {
         self.traces
             .lock()
-            .map(|t| t.iter().filter(|tr| tr.severity == severity).cloned().collect())
+            .map(|t| {
+                t.iter()
+                    .filter(|tr| tr.severity == severity)
+                    .cloned()
+                    .collect()
+            })
             .unwrap_or_default()
     }
 
     pub fn by_fingerprint(&self, fingerprint: u64) -> Vec<IncidentTrace> {
         self.traces
             .lock()
-            .map(|t| t.iter().filter(|tr| tr.fingerprint == fingerprint).cloned().collect())
+            .map(|t| {
+                t.iter()
+                    .filter(|tr| tr.fingerprint == fingerprint)
+                    .cloned()
+                    .collect()
+            })
             .unwrap_or_default()
     }
 
@@ -317,7 +329,9 @@ impl ForensicIncidentSystem {
         description: &str,
     ) -> IncidentTrace {
         let id = self.counter.fetch_add(1, Ordering::SeqCst);
-        let fingerprint = self.fingerprint_gen.generate(component, severity, event_type);
+        let fingerprint = self
+            .fingerprint_gen
+            .generate(component, severity, event_type);
 
         let trace = IncidentTrace {
             id,
@@ -348,7 +362,9 @@ impl ForensicIncidentSystem {
         propagation: Vec<PropagationEvent>,
     ) -> IncidentTrace {
         let id = self.counter.fetch_add(1, Ordering::SeqCst);
-        let fingerprint = self.fingerprint_gen.generate(component, severity, event_type);
+        let fingerprint = self
+            .fingerprint_gen
+            .generate(component, severity, event_type);
 
         let trace = IncidentTrace {
             id,
@@ -370,8 +386,15 @@ impl ForensicIncidentSystem {
     }
 
     /// Match an incident against known fingerprints
-    pub fn match_fingerprint(&self, component: &str, severity: IncidentSeverity, event_type: &str) -> Vec<IncidentTrace> {
-        let fp = self.fingerprint_gen.generate(component, severity, event_type);
+    pub fn match_fingerprint(
+        &self,
+        component: &str,
+        severity: IncidentSeverity,
+        event_type: &str,
+    ) -> Vec<IncidentTrace> {
+        let fp = self
+            .fingerprint_gen
+            .generate(component, severity, event_type);
         self.store.by_fingerprint(fp)
     }
 
@@ -403,8 +426,14 @@ impl ForensicIncidentSystem {
     fn update_stats(&self, trace: &IncidentTrace) {
         if let Ok(mut stats) = self.stats.lock() {
             stats.total_incidents += 1;
-            *stats.by_severity.entry(trace.severity.to_string()).or_insert(0) += 1;
-            *stats.by_outcome.entry(trace.outcome.to_string()).or_insert(0) += 1;
+            *stats
+                .by_severity
+                .entry(trace.severity.to_string())
+                .or_insert(0) += 1;
+            *stats
+                .by_outcome
+                .entry(trace.outcome.to_string())
+                .or_insert(0) += 1;
             let depth = trace.propagation_depth() as f64;
             let n = stats.total_incidents as f64;
             stats.avg_propagation_depth = (stats.avg_propagation_depth * (n - 1.0) + depth) / n;
@@ -462,11 +491,17 @@ mod tests {
     fn test_incident_store_capacity() {
         let store = IncidentStore::new(2);
         let trace = IncidentTrace {
-            id: 0, fingerprint: 1, severity: IncidentSeverity::Error,
-            source_component: "a".into(), description: "d".into(),
-            propagation_path: vec![], state_transitions: vec![],
-            actions: vec![], outcome: IncidentOutcome::Contained,
-            data_integrity: true, recovery_possible: true,
+            id: 0,
+            fingerprint: 1,
+            severity: IncidentSeverity::Error,
+            source_component: "a".into(),
+            description: "d".into(),
+            propagation_path: vec![],
+            state_transitions: vec![],
+            actions: vec![],
+            outcome: IncidentOutcome::Contained,
+            data_integrity: true,
+            recovery_possible: true,
         };
         store.store(trace.clone());
         store.store(trace.clone());
@@ -478,11 +513,17 @@ mod tests {
     fn test_incident_store_by_severity() {
         let store = IncidentStore::new(100);
         let make = |sev: IncidentSeverity| IncidentTrace {
-            id: 0, fingerprint: 1, severity: sev,
-            source_component: "a".into(), description: "d".into(),
-            propagation_path: vec![], state_transitions: vec![],
-            actions: vec![], outcome: IncidentOutcome::Contained,
-            data_integrity: true, recovery_possible: true,
+            id: 0,
+            fingerprint: 1,
+            severity: sev,
+            source_component: "a".into(),
+            description: "d".into(),
+            propagation_path: vec![],
+            state_transitions: vec![],
+            actions: vec![],
+            outcome: IncidentOutcome::Contained,
+            data_integrity: true,
+            recovery_possible: true,
         };
         store.store(make(IncidentSeverity::Error));
         store.store(make(IncidentSeverity::Critical));
@@ -493,11 +534,17 @@ mod tests {
     #[test]
     fn test_incident_trace_display() {
         let trace = IncidentTrace {
-            id: 1, fingerprint: 42, severity: IncidentSeverity::Error,
-            source_component: "test".into(), description: "desc".into(),
-            propagation_path: vec![], state_transitions: vec![],
-            actions: vec![], outcome: IncidentOutcome::Contained,
-            data_integrity: true, recovery_possible: true,
+            id: 1,
+            fingerprint: 42,
+            severity: IncidentSeverity::Error,
+            source_component: "test".into(),
+            description: "desc".into(),
+            propagation_path: vec![],
+            state_transitions: vec![],
+            actions: vec![],
+            outcome: IncidentOutcome::Contained,
+            data_integrity: true,
+            recovery_possible: true,
         };
         let display = format!("{}", trace);
         assert!(display.contains("1"));
@@ -574,15 +621,30 @@ mod tests {
     #[test]
     fn test_propagation_depth() {
         let trace = IncidentTrace {
-            id: 0, fingerprint: 0, severity: IncidentSeverity::Error,
-            source_component: "a".into(), description: "d".into(),
+            id: 0,
+            fingerprint: 0,
+            severity: IncidentSeverity::Error,
+            source_component: "a".into(),
+            description: "d".into(),
             propagation_path: vec![
-                PropagationEvent { component: "a".into(), timestamp: 0, event_type: "e".into(), details: "d".into() },
-                PropagationEvent { component: "b".into(), timestamp: 1, event_type: "e".into(), details: "d".into() },
+                PropagationEvent {
+                    component: "a".into(),
+                    timestamp: 0,
+                    event_type: "e".into(),
+                    details: "d".into(),
+                },
+                PropagationEvent {
+                    component: "b".into(),
+                    timestamp: 1,
+                    event_type: "e".into(),
+                    details: "d".into(),
+                },
             ],
-            state_transitions: vec![], actions: vec![],
+            state_transitions: vec![],
+            actions: vec![],
             outcome: IncidentOutcome::Contained,
-            data_integrity: true, recovery_possible: true,
+            data_integrity: true,
+            recovery_possible: true,
         };
         assert_eq!(trace.propagation_depth(), 2);
     }
@@ -590,9 +652,12 @@ mod tests {
     #[test]
     fn test_record_with_propagation() {
         let fs = ForensicIncidentSystem::default_recommended();
-        let prop = vec![
-            PropagationEvent { component: "a".into(), timestamp: 0, event_type: "e".into(), details: "d".into() },
-        ];
+        let prop = vec![PropagationEvent {
+            component: "a".into(),
+            timestamp: 0,
+            event_type: "e".into(),
+            details: "d".into(),
+        }];
         let trace = fs.record_with_propagation("a", IncidentSeverity::Error, "e", "d", prop);
         assert_eq!(trace.propagation_depth(), 1);
     }

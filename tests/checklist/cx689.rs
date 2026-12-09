@@ -25,8 +25,8 @@
 
 // House retrieval-level fixtures (corpora, budgets, references).
 pub use crate::px_common::{
-    assert_self_rank1, assert_wellformed, brute_f64, build, corpus, exact_budget, fast_cfg, lcg,
-    l2sq_f32_seq, l2sq_f64, nlist_built, normalized, recall_at, row, search_exact, uniform,
+    assert_self_rank1, assert_wellformed, brute_f64, build, corpus, exact_budget, fast_cfg,
+    l2sq_f32_seq, l2sq_f64, lcg, nlist_built, normalized, recall_at, row, search_exact, uniform,
     ExecutionPath, IvfIndex, L2Config, PathBudget, Query, RerankPrecision, RetrievalEngine,
 };
 
@@ -63,7 +63,8 @@ pub fn engine_cpu(n: usize, dim: usize, seed: u64) -> ProxicordEngine {
     let data = synthetic(n, dim, (n / 8).max(2), seed);
     let cfg = small_config(n, dim);
     for attempt in 0..10u32 {
-        let mut e = ProxicordEngine::with_backend(cfg.clone(), proxicord::runtime::BackendKind::Cpu);
+        let mut e =
+            ProxicordEngine::with_backend(cfg.clone(), proxicord::runtime::BackendKind::Cpu);
         match e.build(data.clone(), dim) {
             Ok(_) => return e,
             Err(err) if err.contains(CANCEL_ERR) => retry_sleep(attempt),
@@ -97,8 +98,14 @@ where
     F: Fn(usize, &mut [f32]) + Sync,
 {
     for attempt in 0..10u32 {
-        match IvfIndex::build_streaming_chunked(n, dim, cfg, RerankPrecision::F32, chunk_rows, fetch_row)
-        {
+        match IvfIndex::build_streaming_chunked(
+            n,
+            dim,
+            cfg,
+            RerankPrecision::F32,
+            chunk_rows,
+            fetch_row,
+        ) {
             Ok(ix) => return ix,
             Err(e) if e.to_string().contains(CANCEL_ERR) => retry_sleep(attempt),
             Err(e) => panic!("streaming build must succeed for a finite corpus: {e}"),
@@ -168,7 +175,8 @@ pub fn reader_body(
         match e.search(q, k) {
             Ok(r) => {
                 rep.lat_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
-                rep.answers.push(r.hits.iter().map(|h| (h.id, h.distance)).collect());
+                rep.answers
+                    .push(r.hits.iter().map(|h| (h.id, h.distance)).collect());
                 rep.ok += 1;
             }
             Err(err) => rep.errs.push(err),
@@ -189,9 +197,14 @@ pub fn run_readers(
     for _ in 0..threads {
         let e = e.clone();
         let q = queries.clone();
-        handles.push(std::thread::spawn(move || reader_body(&e, &q, iters_per_thread, k)));
+        handles.push(std::thread::spawn(move || {
+            reader_body(&e, &q, iters_per_thread, k)
+        }));
     }
-    handles.into_iter().map(|h| h.join().expect("reader thread")).collect()
+    handles
+        .into_iter()
+        .map(|h| h.join().expect("reader thread"))
+        .collect()
 }
 
 /// Wall-clock queries-per-second of `iters` sequential searches (single thread).
@@ -227,7 +240,11 @@ pub fn qps_of(reports: &[ReaderReport]) -> f64 {
 /// Per-query latency (ms) measured with the engine's own wall clock — used
 /// by the tail-latency rows so the reported numbers come from the engine's
 /// SearchStats, not just the test harness.
-pub fn timed_search(e: &ProxicordEngine, q: &[f32], k: usize) -> (Result<SearchStats, String>, f64) {
+pub fn timed_search(
+    e: &ProxicordEngine,
+    q: &[f32],
+    k: usize,
+) -> (Result<SearchStats, String>, f64) {
     let t0 = std::time::Instant::now();
     let r = e.search(q, k).map(|s| s.stats);
     (r, t0.elapsed().as_secs_f64() * 1000.0)

@@ -44,7 +44,13 @@ pub enum SafetyState {
 impl SafetyState {
     /// Returns true if this state allows write operations.
     pub fn allows_writes(&self) -> bool {
-        matches!(self, SafetyState::Normal | SafetyState::Degraded | SafetyState::Probation | SafetyState::Verified)
+        matches!(
+            self,
+            SafetyState::Normal
+                | SafetyState::Degraded
+                | SafetyState::Probation
+                | SafetyState::Verified
+        )
     }
 
     /// Returns true if this state allows read operations.
@@ -117,10 +123,10 @@ impl SafetySeverity {
     /// Returns the maximum response time in milliseconds for this severity.
     pub fn max_response_ms(&self) -> u64 {
         match self {
-            SafetySeverity::Info => u64::MAX, // Best-effort
+            SafetySeverity::Info => u64::MAX,  // Best-effort
             SafetySeverity::Warning => 10_000, // 10 seconds
-            SafetySeverity::Error => 1_000, // 1 second
-            SafetySeverity::Critical => 100, // 100 milliseconds
+            SafetySeverity::Error => 1_000,    // 1 second
+            SafetySeverity::Critical => 100,   // 100 milliseconds
             SafetySeverity::Catastrophic => 0, // Immediate halt
         }
     }
@@ -380,7 +386,10 @@ mod tests {
     #[test]
     fn test_safety_state_display() {
         assert_eq!(SafetyState::Normal.to_string(), "NORMAL");
-        assert_eq!(SafetyState::EmergencyReadOnly.to_string(), "EMERGENCY_READ_ONLY");
+        assert_eq!(
+            SafetyState::EmergencyReadOnly.to_string(),
+            "EMERGENCY_READ_ONLY"
+        );
         assert_eq!(SafetyState::Quarantined.to_string(), "QUARANTINED");
     }
 
@@ -404,18 +413,9 @@ mod tests {
     #[test]
     fn test_forbidden_transitions() {
         let charter = SafetyCharter::new();
-        assert!(!charter.is_transition_allowed(
-            SafetyState::Quarantined,
-            SafetyState::Normal
-        ));
-        assert!(!charter.is_transition_allowed(
-            SafetyState::Recovering,
-            SafetyState::Normal
-        ));
-        assert!(charter.is_transition_allowed(
-            SafetyState::Normal,
-            SafetyState::Degraded
-        ));
+        assert!(!charter.is_transition_allowed(SafetyState::Quarantined, SafetyState::Normal));
+        assert!(!charter.is_transition_allowed(SafetyState::Recovering, SafetyState::Normal));
+        assert!(charter.is_transition_allowed(SafetyState::Normal, SafetyState::Degraded));
     }
 
     #[test]

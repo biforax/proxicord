@@ -164,7 +164,11 @@ impl fmt::Display for QuarantineError {
                 write!(f, "Quarantine is full (capacity: {})", capacity)
             }
             QuarantineError::AccessDenied { item_id, operation } => {
-                write!(f, "Access denied to '{}' for operation '{}'", item_id, operation)
+                write!(
+                    f,
+                    "Access denied to '{}' for operation '{}'",
+                    item_id, operation
+                )
             }
         }
     }
@@ -467,15 +471,13 @@ impl<T: QuarantineItem> Quarantine<T> {
     }
 
     /// Releases an item from quarantine.
-    pub fn release(
-        &self,
-        item_id: &str,
-        performed_by: &str,
-    ) -> Result<T, QuarantineError> {
+    pub fn release(&self, item_id: &str, performed_by: &str) -> Result<T, QuarantineError> {
         let mut entries = self.entries.lock().unwrap();
-        let entry = entries.get_mut(item_id).ok_or_else(|| QuarantineError::NotQuarantined {
-            item_id: item_id.to_string(),
-        })?;
+        let entry = entries
+            .get_mut(item_id)
+            .ok_or_else(|| QuarantineError::NotQuarantined {
+                item_id: item_id.to_string(),
+            })?;
 
         // Record release event
         let event = QuarantineEvent {
@@ -511,9 +513,11 @@ impl<T: QuarantineItem> Quarantine<T> {
         verification: &dyn Fn(&T) -> bool,
     ) -> Result<T, QuarantineError> {
         let entries = self.entries.lock().unwrap();
-        let entry = entries.get(item_id).ok_or_else(|| QuarantineError::NotQuarantined {
-            item_id: item_id.to_string(),
-        })?;
+        let entry = entries
+            .get(item_id)
+            .ok_or_else(|| QuarantineError::NotQuarantined {
+                item_id: item_id.to_string(),
+            })?;
 
         // Verify the item is ready for recovery
         if !verification(&entry.item) {
@@ -568,17 +572,11 @@ impl<T: QuarantineItem> Quarantine<T> {
     }
 
     /// Attempts to access a quarantined item (returns error if denied).
-    pub fn check_access(
-        &self,
-        item_id: &str,
-        operation: &str,
-    ) -> Result<(), QuarantineError> {
+    pub fn check_access(&self, item_id: &str, operation: &str) -> Result<(), QuarantineError> {
         let entries = self.entries.lock().unwrap();
         if let Some(entry) = entries.get(item_id) {
             // Strict and Emergency quarantine deny all access
-            if entry.level == QuarantineLevel::Strict
-                || entry.level == QuarantineLevel::Emergency
-            {
+            if entry.level == QuarantineLevel::Strict || entry.level == QuarantineLevel::Emergency {
                 // Record access denial
                 let event = QuarantineEvent {
                     timestamp: Instant::now(),
@@ -636,7 +634,11 @@ impl<T: QuarantineItem> Quarantine<T> {
     /// Gets an entry by ID.
     /// Returns the quarantine duration for an item.
     pub fn quarantine_duration(&self, item_id: &str) -> Option<Duration> {
-        self.entries.lock().unwrap().get(item_id).map(|e| e.duration())
+        self.entries
+            .lock()
+            .unwrap()
+            .get(item_id)
+            .map(|e| e.duration())
     }
 
     /// Returns all quarantined item IDs.
@@ -671,7 +673,10 @@ impl<T: QuarantineItem> Quarantine<T> {
 
     /// Returns the global audit trail.
     pub fn audit_trail(&self) -> Vec<QuarantineEvent> {
-        self.audit_trail.lock().map(|t| t.clone()).unwrap_or_default()
+        self.audit_trail
+            .lock()
+            .map(|t| t.clone())
+            .unwrap_or_default()
     }
 
     /// Clears the quarantine (removes all entries).
@@ -743,8 +748,10 @@ impl fmt::Display for FabricStats {
         write!(
             f,
             "FabricStats[quarantined={}, released={}, recovered={}, escapes={}, types={}]",
-            self.total_quarantined, self.total_releases,
-            self.total_recoveries, self.total_escape_attempts,
+            self.total_quarantined,
+            self.total_releases,
+            self.total_recoveries,
+            self.total_escape_attempts,
             self.type_counts.len()
         )
     }
@@ -818,7 +825,10 @@ impl QuarantineFabric {
 
     /// Returns the global audit trail.
     pub fn audit_trail(&self) -> Vec<QuarantineEvent> {
-        self.audit_trail.lock().map(|t| t.clone()).unwrap_or_default()
+        self.audit_trail
+            .lock()
+            .map(|t| t.clone())
+            .unwrap_or_default()
     }
 
     /// Clears all quarantines.
@@ -908,7 +918,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_basic() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         assert!(q.quarantine(item, "test reason").is_ok());
@@ -918,7 +929,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_already_quarantined() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
         let item1 = SimpleQuarantineItem::new("item1");
         let item2 = SimpleQuarantineItem::new("item1");
 
@@ -929,7 +941,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_release() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "test").unwrap();
@@ -942,14 +955,16 @@ mod tests {
 
     #[test]
     fn test_quarantine_release_not_quarantined() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
         let result = q.release("nonexistent", "admin");
         assert!(result.is_err());
     }
 
     #[test]
     fn test_quarantine_recover() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "test").unwrap();
@@ -961,7 +976,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_recover_verification_fails() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "test").unwrap();
@@ -973,7 +989,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_propagation_blocked() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "test").unwrap();
@@ -982,7 +999,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_mutation_blocked() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "test").unwrap();
@@ -991,7 +1009,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_access_denied_strict() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Strict, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Strict, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "test").unwrap();
@@ -1001,7 +1020,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_access_allowed_soft_read() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Soft, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Soft, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "test").unwrap();
@@ -1011,7 +1031,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_access_denied_soft_write() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Soft, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Soft, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "test").unwrap();
@@ -1021,10 +1042,15 @@ mod tests {
 
     #[test]
     fn test_quarantine_capacity() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 2);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 2);
 
-        let _ = q.quarantine(SimpleQuarantineItem::new("i1"), "test").unwrap();
-        let _ = q.quarantine(SimpleQuarantineItem::new("i2"), "test").unwrap();
+        let _ = q
+            .quarantine(SimpleQuarantineItem::new("i1"), "test")
+            .unwrap();
+        let _ = q
+            .quarantine(SimpleQuarantineItem::new("i2"), "test")
+            .unwrap();
 
         let result = q.quarantine(SimpleQuarantineItem::new("i3"), "test");
         assert!(result.is_err());
@@ -1032,7 +1058,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_audit_trail() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "reason").unwrap();
@@ -1046,9 +1073,12 @@ mod tests {
 
     #[test]
     fn test_quarantine_stats() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
 
-        let _ = q.quarantine(SimpleQuarantineItem::new("i1"), "test").unwrap();
+        let _ = q
+            .quarantine(SimpleQuarantineItem::new("i1"), "test")
+            .unwrap();
         let _ = q.release("i1", "admin");
 
         let stats = q.stats();
@@ -1058,7 +1088,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_entry_duration() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "test").unwrap();
@@ -1069,10 +1100,15 @@ mod tests {
 
     #[test]
     fn test_quarantine_quarantined_ids() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
 
-        let _ = q.quarantine(SimpleQuarantineItem::new("i1"), "test").unwrap();
-        let _ = q.quarantine(SimpleQuarantineItem::new("i2"), "test").unwrap();
+        let _ = q
+            .quarantine(SimpleQuarantineItem::new("i1"), "test")
+            .unwrap();
+        let _ = q
+            .quarantine(SimpleQuarantineItem::new("i2"), "test")
+            .unwrap();
 
         let ids = q.quarantined_ids();
         assert_eq!(ids.len(), 2);
@@ -1082,10 +1118,15 @@ mod tests {
 
     #[test]
     fn test_quarantine_clear() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
 
-        let _ = q.quarantine(SimpleQuarantineItem::new("i1"), "test").unwrap();
-        let _ = q.quarantine(SimpleQuarantineItem::new("i2"), "test").unwrap();
+        let _ = q
+            .quarantine(SimpleQuarantineItem::new("i1"), "test")
+            .unwrap();
+        let _ = q
+            .quarantine(SimpleQuarantineItem::new("i2"), "test")
+            .unwrap();
 
         q.clear();
         assert!(q.is_empty());
@@ -1093,7 +1134,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_name_and_level() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("my_quarantine", QuarantineLevel::Emergency, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("my_quarantine", QuarantineLevel::Emergency, 100);
         assert_eq!(q.name(), "my_quarantine");
         assert_eq!(q.level(), QuarantineLevel::Emergency);
     }
@@ -1248,7 +1290,8 @@ mod tests {
 
     #[test]
     fn test_quarantine_prevents_escape() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Strict, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Strict, 100);
         let item = SimpleQuarantineItem::new("item1");
 
         let _ = q.quarantine(item, "test").unwrap();
@@ -1292,7 +1335,8 @@ mod tests {
 
     #[test]
     fn test_propagation_prevention() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
 
         // Item that allows propagation
         let mut item = SimpleQuarantineItem::new("item1");
@@ -1306,7 +1350,8 @@ mod tests {
 
     #[test]
     fn test_mutation_prevention() {
-        let q: Quarantine<SimpleQuarantineItem> = Quarantine::new("test", QuarantineLevel::Normal, 100);
+        let q: Quarantine<SimpleQuarantineItem> =
+            Quarantine::new("test", QuarantineLevel::Normal, 100);
 
         // Item that allows mutation
         let mut item = SimpleQuarantineItem::new("item1");

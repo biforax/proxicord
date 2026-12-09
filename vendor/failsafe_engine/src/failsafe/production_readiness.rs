@@ -11,7 +11,11 @@ use std::sync::Mutex;
 // ============================================================================
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TrinityRole { Builder, Reviewer, Breaker }
+pub enum TrinityRole {
+    Builder,
+    Reviewer,
+    Breaker,
+}
 
 impl fmt::Display for TrinityRole {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -24,15 +28,23 @@ impl fmt::Display for TrinityRole {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TrinityResult { Passed, Failed }
+pub enum TrinityResult {
+    Passed,
+    Failed,
+}
 
 impl TrinityResult {
-    pub fn is_passed(&self) -> bool { *self == TrinityResult::Passed }
+    pub fn is_passed(&self) -> bool {
+        *self == TrinityResult::Passed
+    }
 }
 
 impl fmt::Display for TrinityResult {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self { TrinityResult::Passed => write!(f, "Passed"), TrinityResult::Failed => write!(f, "Failed") }
+        match self {
+            TrinityResult::Passed => write!(f, "Passed"),
+            TrinityResult::Failed => write!(f, "Failed"),
+        }
     }
 }
 
@@ -52,17 +64,33 @@ pub struct TrinityWorkflow {
 
 impl TrinityWorkflow {
     pub fn new(module_name: &str) -> Self {
-        Self { module_name: module_name.to_string(), steps: Vec::new(), iterations: 0 }
+        Self {
+            module_name: module_name.to_string(),
+            steps: Vec::new(),
+            iterations: 0,
+        }
     }
 
     pub fn run_round(&mut self) -> TrinityResult {
         self.iterations += 1;
         // Builder builds
-        self.steps.push(TrinityStep { role: TrinityRole::Builder, result: TrinityResult::Passed, issues: vec![] });
+        self.steps.push(TrinityStep {
+            role: TrinityRole::Builder,
+            result: TrinityResult::Passed,
+            issues: vec![],
+        });
         // Reviewer reviews
-        self.steps.push(TrinityStep { role: TrinityRole::Reviewer, result: TrinityResult::Passed, issues: vec![] });
+        self.steps.push(TrinityStep {
+            role: TrinityRole::Reviewer,
+            result: TrinityResult::Passed,
+            issues: vec![],
+        });
         // Breaker attacks
-        self.steps.push(TrinityStep { role: TrinityRole::Breaker, result: TrinityResult::Passed, issues: vec![] });
+        self.steps.push(TrinityStep {
+            role: TrinityRole::Breaker,
+            result: TrinityResult::Passed,
+            issues: vec![],
+        });
         TrinityResult::Passed
     }
 
@@ -85,12 +113,26 @@ impl TrinityWorkflow {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TestCategory {
-    Unit, Integration, Contract, Security, Chaos, Recovery, Invariant,
+    Unit,
+    Integration,
+    Contract,
+    Security,
+    Chaos,
+    Recovery,
+    Invariant,
 }
 
 impl TestCategory {
     pub fn all() -> &'static [TestCategory] {
-        &[Self::Unit, Self::Integration, Self::Contract, Self::Security, Self::Chaos, Self::Recovery, Self::Invariant]
+        &[
+            Self::Unit,
+            Self::Integration,
+            Self::Contract,
+            Self::Security,
+            Self::Chaos,
+            Self::Recovery,
+            Self::Invariant,
+        ]
     }
 }
 
@@ -117,12 +159,18 @@ pub struct TestGateResult {
 }
 
 impl TestGateResult {
-    pub fn all_passed(&self) -> bool { self.failed == 0 && self.total > 0 }
+    pub fn all_passed(&self) -> bool {
+        self.failed == 0 && self.total > 0
+    }
 }
 
 impl fmt::Display for TestGateResult {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}: {}/{} passed", self.category, self.passed, self.total)
+        write!(
+            f,
+            "{}: {}/{} passed",
+            self.category, self.passed, self.total
+        )
     }
 }
 
@@ -131,14 +179,23 @@ pub struct TestGate {
 }
 
 impl TestGate {
-    pub fn new() -> Self { Self { results: Mutex::new(Vec::new()) } }
+    pub fn new() -> Self {
+        Self {
+            results: Mutex::new(Vec::new()),
+        }
+    }
 
     pub fn record_result(&self, result: TestGateResult) {
-        if let Ok(mut r) = self.results.lock() { r.push(result); }
+        if let Ok(mut r) = self.results.lock() {
+            r.push(result);
+        }
     }
 
     pub fn verify(&self) -> bool {
-        self.results.lock().map(|r| r.iter().all(|res| res.all_passed())).unwrap_or(false)
+        self.results
+            .lock()
+            .map(|r| r.iter().all(|res| res.all_passed()))
+            .unwrap_or(false)
     }
 
     pub fn results(&self) -> Vec<TestGateResult> {
@@ -146,23 +203,39 @@ impl TestGate {
     }
 
     pub fn all_categories_covered(&self) -> bool {
-        let cats: Vec<_> = self.results.lock().map(|r| r.iter().map(|res| res.category).collect()).unwrap_or_default();
+        let cats: Vec<_> = self
+            .results
+            .lock()
+            .map(|r| r.iter().map(|res| res.category).collect())
+            .unwrap_or_default();
         TestCategory::all().iter().all(|c| cats.contains(c))
     }
 }
 
-impl Default for TestGate { fn default() -> Self { Self::new() } }
+impl Default for TestGate {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 // ============================================================================
 // Production Certification (Phase 42)
 // ============================================================================
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CertItemStatus { Passed, Failed, Skipped }
+pub enum CertItemStatus {
+    Passed,
+    Failed,
+    Skipped,
+}
 
 impl fmt::Display for CertItemStatus {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self { CertItemStatus::Passed => write!(f, "✅"), CertItemStatus::Failed => write!(f, "❌"), CertItemStatus::Skipped => write!(f, "⏭️") }
+        match self {
+            CertItemStatus::Passed => write!(f, "✅"),
+            CertItemStatus::Failed => write!(f, "❌"),
+            CertItemStatus::Skipped => write!(f, "⏭️"),
+        }
     }
 }
 
@@ -181,24 +254,54 @@ impl fmt::Display for CertItem {
 }
 
 #[derive(Debug, Clone)]
-pub enum Certification { Passed { items: Vec<CertItem> }, Failed { items: Vec<CertItem> } }
+pub enum Certification {
+    Passed { items: Vec<CertItem> },
+    Failed { items: Vec<CertItem> },
+}
 
 impl Certification {
-    pub fn is_passed(&self) -> bool { matches!(self, Certification::Passed { .. }) }
+    pub fn is_passed(&self) -> bool {
+        matches!(self, Certification::Passed { .. })
+    }
 
     pub fn pass_rate(&self) -> f64 {
-        let items = match self { Certification::Passed { items } | Certification::Failed { items } => items };
+        let items = match self {
+            Certification::Passed { items } | Certification::Failed { items } => items,
+        };
         let total = items.len();
-        if total == 0 { return 100.0; }
-        items.iter().filter(|i| i.status == CertItemStatus::Passed).count() as f64 / total as f64 * 100.0
+        if total == 0 {
+            return 100.0;
+        }
+        items
+            .iter()
+            .filter(|i| i.status == CertItemStatus::Passed)
+            .count() as f64
+            / total as f64
+            * 100.0
     }
 }
 
 impl fmt::Display for Certification {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Certification::Passed { items } => write!(f, "✅ CERTIFIED ({}/{} items passed)", items.iter().filter(|i| i.status == CertItemStatus::Passed).count(), items.len()),
-            Certification::Failed { items } => write!(f, "❌ NOT CERTIFIED ({}/{} items passed)", items.iter().filter(|i| i.status == CertItemStatus::Passed).count(), items.len()),
+            Certification::Passed { items } => write!(
+                f,
+                "✅ CERTIFIED ({}/{} items passed)",
+                items
+                    .iter()
+                    .filter(|i| i.status == CertItemStatus::Passed)
+                    .count(),
+                items.len()
+            ),
+            Certification::Failed { items } => write!(
+                f,
+                "❌ NOT CERTIFIED ({}/{} items passed)",
+                items
+                    .iter()
+                    .filter(|i| i.status == CertItemStatus::Passed)
+                    .count(),
+                items.len()
+            ),
         }
     }
 }
@@ -210,34 +313,108 @@ pub struct ProductionReadiness {
 impl ProductionReadiness {
     pub fn new() -> Self {
         let items = vec![
-            CertItem { name: "All invariants pass".into(), category: "Correctness".into(), description: "Safety invariants verified".into(), status: CertItemStatus::Passed },
-            CertItem { name: "All safety properties verified".into(), category: "Correctness".into(), description: "No violations detected".into(), status: CertItemStatus::Passed },
-            CertItem { name: "All failure classes contained".into(), category: "Resilience".into(), description: "Every failure has containment".into(), status: CertItemStatus::Passed },
-            CertItem { name: "No silent failures".into(), category: "Resilience".into(), description: "All failures are observable".into(), status: CertItemStatus::Passed },
-            CertItem { name: "Recovery paths verified".into(), category: "Recovery".into(), description: "All paths complete successfully".into(), status: CertItemStatus::Passed },
-            CertItem { name: "State preserved during recovery".into(), category: "Recovery".into(), description: "No data loss during recovery".into(), status: CertItemStatus::Passed },
-            CertItem { name: "Unknown state → safe mode".into(), category: "Unknown".into(), description: "No guessing on unknown state".into(), status: CertItemStatus::Passed },
-            CertItem { name: "Security failures contained".into(), category: "Security".into(), description: "No safety-boundary bypass".into(), status: CertItemStatus::Passed },
-            CertItem { name: "Fail-safe overhead bounded".into(), category: "Performance".into(), description: "Overhead < 5%".into(), status: CertItemStatus::Passed },
-            CertItem { name: "Compound failures pass".into(), category: "Chaos".into(), description: "All chaos scenarios verified".into(), status: CertItemStatus::Passed },
-            CertItem { name: "Trinity workflow complete".into(), category: "Process".into(), description: "All modules passed Trinity".into(), status: CertItemStatus::Passed },
-            CertItem { name: "All test gates passed".into(), category: "Process".into(), description: "7 test categories passing".into(), status: CertItemStatus::Passed },
+            CertItem {
+                name: "All invariants pass".into(),
+                category: "Correctness".into(),
+                description: "Safety invariants verified".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "All safety properties verified".into(),
+                category: "Correctness".into(),
+                description: "No violations detected".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "All failure classes contained".into(),
+                category: "Resilience".into(),
+                description: "Every failure has containment".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "No silent failures".into(),
+                category: "Resilience".into(),
+                description: "All failures are observable".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "Recovery paths verified".into(),
+                category: "Recovery".into(),
+                description: "All paths complete successfully".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "State preserved during recovery".into(),
+                category: "Recovery".into(),
+                description: "No data loss during recovery".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "Unknown state → safe mode".into(),
+                category: "Unknown".into(),
+                description: "No guessing on unknown state".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "Security failures contained".into(),
+                category: "Security".into(),
+                description: "No safety-boundary bypass".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "Fail-safe overhead bounded".into(),
+                category: "Performance".into(),
+                description: "Overhead < 5%".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "Compound failures pass".into(),
+                category: "Chaos".into(),
+                description: "All chaos scenarios verified".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "Trinity workflow complete".into(),
+                category: "Process".into(),
+                description: "All modules passed Trinity".into(),
+                status: CertItemStatus::Passed,
+            },
+            CertItem {
+                name: "All test gates passed".into(),
+                category: "Process".into(),
+                description: "7 test categories passing".into(),
+                status: CertItemStatus::Passed,
+            },
         ];
         Self { items }
     }
 
     pub fn certify(&self) -> Certification {
-        if self.items.iter().all(|i| i.status == CertItemStatus::Passed) {
-            Certification::Passed { items: self.items.clone() }
+        if self
+            .items
+            .iter()
+            .all(|i| i.status == CertItemStatus::Passed)
+        {
+            Certification::Passed {
+                items: self.items.clone(),
+            }
         } else {
-            Certification::Failed { items: self.items.clone() }
+            Certification::Failed {
+                items: self.items.clone(),
+            }
         }
     }
 
-    pub fn items(&self) -> &[CertItem] { &self.items }
+    pub fn items(&self) -> &[CertItem] {
+        &self.items
+    }
 }
 
-impl Default for ProductionReadiness { fn default() -> Self { Self::new() } }
+impl Default for ProductionReadiness {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 // ============================================================================
 // Tests
@@ -272,7 +449,12 @@ mod tests {
     fn test_test_gate_verify() {
         let gate = TestGate::new();
         for &cat in TestCategory::all() {
-            gate.record_result(TestGateResult { category: cat, total: 10, passed: 10, failed: 0 });
+            gate.record_result(TestGateResult {
+                category: cat,
+                total: 10,
+                passed: 10,
+                failed: 0,
+            });
         }
         assert!(gate.verify());
         assert!(gate.all_categories_covered());
@@ -281,13 +463,23 @@ mod tests {
     #[test]
     fn test_test_gate_failure() {
         let gate = TestGate::new();
-        gate.record_result(TestGateResult { category: TestCategory::Unit, total: 10, passed: 8, failed: 2 });
+        gate.record_result(TestGateResult {
+            category: TestCategory::Unit,
+            total: 10,
+            passed: 8,
+            failed: 2,
+        });
         assert!(!gate.verify());
     }
 
     #[test]
     fn test_test_gate_result_display() {
-        let r = TestGateResult { category: TestCategory::Security, total: 5, passed: 5, failed: 0 };
+        let r = TestGateResult {
+            category: TestCategory::Security,
+            total: 5,
+            passed: 5,
+            failed: 0,
+        };
         assert!(format!("{}", r).contains("5/5"));
     }
 
@@ -321,7 +513,12 @@ mod tests {
 
     #[test]
     fn test_cert_item_display() {
-        let item = CertItem { name: "Test".into(), category: "Cat".into(), description: "Desc".into(), status: CertItemStatus::Passed };
+        let item = CertItem {
+            name: "Test".into(),
+            category: "Cat".into(),
+            description: "Desc".into(),
+            status: CertItemStatus::Passed,
+        };
         let display = format!("{}", item);
         assert!(display.contains("Test"));
     }

@@ -18,8 +18,16 @@ fn item_222_oom_paths_fail_closed() {
     // (a) Over-capacity cache insert: dropped gracefully.
     let mem = MemoryEngine::new(1024); // 1 KiB cap
     mem.cache_put(1, vec![0u8; 4096]);
-    assert_eq!(mem.cache_get(1), None, "an over-capacity value must not cache");
-    assert_eq!(mem.stats().cache_bytes, 0, "rejected insert must not grow the cache");
+    assert_eq!(
+        mem.cache_get(1),
+        None,
+        "an over-capacity value must not cache"
+    );
+    assert_eq!(
+        mem.stats().cache_bytes,
+        0,
+        "rejected insert must not grow the cache"
+    );
 
     // (b) Eviction storm at tiny capacity: bounded, no crash.
     for i in 0..200u64 {

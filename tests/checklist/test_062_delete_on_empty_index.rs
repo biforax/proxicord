@@ -19,21 +19,28 @@ fn item_062_purge_on_empty_engine_is_graceful_noop() {
     let mut e = ProxicordEngine::new(engine_cfg(64, d));
 
     // No index built: the purge is accepted (no-op) — no crash, no error.
-    e.remove_vectors(&[42, 999_999]).expect("purge on empty engine is a no-op");
+    e.remove_vectors(&[42, 999_999])
+        .expect("purge on empty engine is a no-op");
 
     // The query surfaces refuse by name while nothing is built.
     let q = vec![0.5f32; d];
-    let err = e.search(&q, 10).expect_err("search must refuse with no index");
+    let err = e
+        .search(&q, 10)
+        .expect_err("search must refuse with no index");
     assert!(err.contains("no index built"), "got: {err}");
 
     // A build AFTER the purge succeeds — no poisoned state, no crash. The
     // pre-build purge's only trace is the counter; the fresh index serves
     // normally (self-retrieval on a corpus row works).
-    e.build(corpus(64, d, 62), d).expect("build after stray purges");
+    e.build(corpus(64, d, 62), d)
+        .expect("build after stray purges");
     let vectors = corpus(64, d, 62);
     let q42 = vectors[42 * d..43 * d].to_vec();
     let hits = e.search(&q42, 5).expect("search after build");
-    assert_eq!(hits.hits[0].id, 42, "id 42 is live after the build (the stray purge left no poison)");
+    assert_eq!(
+        hits.hits[0].id, 42,
+        "id 42 is live after the build (the stray purge left no poison)"
+    );
 }
 
 #[test]
@@ -46,7 +53,8 @@ fn item_062_purge_of_unknown_id_on_built_index_is_noop() {
     // an id SET, not a row lookup) and OBSERVED to count as a delete — the
     // pre-registration of a deletion, not a row removal. Pinned as observed;
     // the invariant that matters is that the INDEX is unaffected.
-    e.remove_vectors(&[u32::MAX, 500_000]).expect("out-of-range purge accepted");
+    e.remove_vectors(&[u32::MAX, 500_000])
+        .expect("out-of-range purge accepted");
     let snap = e.metrics();
     let deletes = snap
         .counters
@@ -54,13 +62,19 @@ fn item_062_purge_of_unknown_id_on_built_index_is_noop() {
         .find(|(name, _)| name == "vector_deletes")
         .map(|(_, v)| *v)
         .unwrap_or(0);
-    assert_eq!(deletes, 2, "each tombstone insert counts once (observed contract)");
+    assert_eq!(
+        deletes, 2,
+        "each tombstone insert counts once (observed contract)"
+    );
 
     // The index is untouched: full self-retrieval still works.
     let vectors = corpus(n, d, 1062);
     for i in [0usize, 63, n - 1] {
         let q = vectors[i * d..(i + 1) * d].to_vec();
         let hits = e.search(&q, 5).expect("search");
-        assert_eq!(hits.hits[0].id, i as u32, "self-retrieval after a stray purge");
+        assert_eq!(
+            hits.hits[0].id, i as u32,
+            "self-retrieval after a stray purge"
+        );
     }
 }

@@ -94,9 +94,8 @@ pub fn run(
         if let Some(mut old) = insp.gt.take() {
             old.role = "gt (unused: queries were derived)".into();
             old.ambiguous = true;
-            old.note = Some(
-                "existing ground truth does not correspond to the derived query set".into(),
-            );
+            old.note =
+                Some("existing ground truth does not correspond to the derived query set".into());
             insp.aux.push(old);
         }
     }
@@ -172,10 +171,7 @@ pub fn run(
                 ErrorKind::MalformedFile,
                 format!(
                     "derive: query shape changed while inspecting ({}x{} vs {:?}x{})",
-                    qf.n,
-                    qf.dim,
-                    q.records,
-                    dim
+                    qf.n, qf.dim, q.records, dim
                 ),
             ));
         }
@@ -257,7 +253,8 @@ pub fn run(
     let mut written_query: Option<PathBuf> = None;
     let mut written_reduced_base: Option<PathBuf> = None;
     if need_query {
-        write_fvecs(&query_path, &queries).map_err(|e| io_err(stage, "derived query", &query_path, e))?;
+        write_fvecs(&query_path, &queries)
+            .map_err(|e| io_err(stage, "derived query", &query_path, e))?;
         written_query = Some(query_path.clone());
         // The REDUCED base: rows [0, first_query_row) — the file the index is
         // built over (stage04 points the build at it; the original is never
@@ -325,9 +322,8 @@ pub fn run(
             format!("serialize derivation receipt: {e}"),
         )
     })?;
-    std::fs::write(&receipt_path, text).map_err(|e| {
-        io_err(stage, "derivation receipt", &receipt_path, e)
-    })?;
+    std::fs::write(&receipt_path, text)
+        .map_err(|e| io_err(stage, "derivation receipt", &receipt_path, e))?;
 
     if need_query {
         insp.query = Some(RoleReport {
@@ -556,8 +552,14 @@ mod heldout_tests {
             &std::fs::read_to_string(prepared.join(DERIVED_RECEIPT_FILE)).unwrap(),
         )
         .unwrap();
-        assert!(receipt["binary_twin_file"].as_str().unwrap().ends_with("derived_base.bvecs"));
-        assert_eq!(receipt["binary_twin_rows"].as_u64().unwrap(), (n - 3) as u64);
+        assert!(receipt["binary_twin_file"]
+            .as_str()
+            .unwrap()
+            .ends_with("derived_base.bvecs"));
+        assert_eq!(
+            receipt["binary_twin_rows"].as_u64().unwrap(),
+            (n - 3) as u64
+        );
         let _ = info;
     }
 
@@ -589,7 +591,9 @@ mod heldout_tests {
         let rb = load_fvecs(reduced, None).unwrap();
         assert_eq!(rb.n, n - 3);
         let q = load_fvecs(
-            &ctx.run_dir.join("dataset/prepared").join(DERIVED_QUERY_FILE),
+            &ctx.run_dir
+                .join("dataset/prepared")
+                .join(DERIVED_QUERY_FILE),
             None,
         )
         .unwrap();
@@ -614,7 +618,11 @@ mod heldout_tests {
         )
         .unwrap();
         let last_gt: Vec<i32> = gt.data[(gt.n - 1) * gt.dim..gt.n * gt.dim].to_vec();
-        assert_eq!(last_gt[0], (n - 4) as i32, "true 1-NN over the reduced base by construction");
+        assert_eq!(
+            last_gt[0],
+            (n - 4) as i32,
+            "true 1-NN over the reduced base by construction"
+        );
         assert!(
             !last_gt.contains(&((n - 1) as i32)),
             "the query's own row must never appear (it is not in the reduced base)"
@@ -661,7 +669,7 @@ fn write_bvecs(path: &Path, rows: &[Vec<f32>], dim: usize) -> std::io::Result<()
 mod tests {
     use super::super::test_support::{make_ctx, TempDir};
     use super::*;
-    use crate::engines::benchmark::{Ivecs, load_fvecs};
+    use crate::engines::benchmark::{load_fvecs, Ivecs};
     use crate::pipeline::benchmark::{
         stage01_discovery, stage02_inspection, stage03_validation, PipelineConfig,
     };
@@ -745,7 +753,12 @@ mod tests {
         // The reduced base lands in the prepared workspace and is disjoint
         // from the queries by row identity.
         let rb_path = PathBuf::from(
-            insp.derived.as_ref().unwrap().prepared_base.as_ref().unwrap(),
+            insp.derived
+                .as_ref()
+                .unwrap()
+                .prepared_base
+                .as_ref()
+                .unwrap(),
         );
         let rb = load_fvecs(&rb_path, None).unwrap();
         assert_eq!(rb.n, 16);
@@ -770,7 +783,10 @@ mod tests {
         // Validation accepts the derived companions and recall is measurable.
         let val = stage03_validation::run(&ctx, &disc, &insp).unwrap();
         assert!(val.gt_usable);
-        assert!(val.checks.iter().all(|c| c.status != crate::events::CheckStatus::Fail));
+        assert!(val
+            .checks
+            .iter()
+            .all(|c| c.status != crate::events::CheckStatus::Fail));
     }
 
     #[test]

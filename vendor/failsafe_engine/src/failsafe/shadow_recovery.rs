@@ -140,7 +140,8 @@ impl ShadowResult {
         self.identity
             && self.correctness >= 0.99
             && self.error_rate < 0.01
-            && self.invariant_violations
+            && self
+                .invariant_violations
                 .iter()
                 .all(|v| v.severity < ViolationSeverity::High)
     }
@@ -348,10 +349,8 @@ impl ComparisonEngine {
             };
 
             // Check latency delta
-            let latency_ok = recovered
-                .latency
-                .saturating_sub(safe.latency)
-                <= self.config.max_latency_delta;
+            let latency_ok =
+                recovered.latency.saturating_sub(safe.latency) <= self.config.max_latency_delta;
 
             if responses_match && latency_ok {
                 identical_count += 1;
@@ -703,10 +702,9 @@ impl ShadowRecovery {
             let total = stats.shadow_runs as f64;
             stats.average_correctness =
                 (stats.average_correctness * (total - 1.0) + result.correctness) / total;
-            stats.average_latency_delta_ms =
-                (stats.average_latency_delta_ms * (total - 1.0)
-                    + result.latency_delta.as_millis() as f64)
-                    / total;
+            stats.average_latency_delta_ms = (stats.average_latency_delta_ms * (total - 1.0)
+                + result.latency_delta.as_millis() as f64)
+                / total;
         }
 
         if passed {
@@ -1210,7 +1208,8 @@ mod tests {
     #[test]
     fn test_health_metrics_display() {
         let mut metrics = HealthMetrics::new();
-        metrics.record(&RequestResult::new(1, vec![], vec![]).with_latency(Duration::from_millis(50)));
+        metrics
+            .record(&RequestResult::new(1, vec![], vec![]).with_latency(Duration::from_millis(50)));
         let display = format!("{}", metrics);
         assert!(display.contains("100.0%"));
     }

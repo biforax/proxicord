@@ -18,7 +18,6 @@
 //! - **Storage + restart**: Persistent + transient compound
 //! - **Resource + retry storm**: Exhaustion amplified by retries
 
-
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -59,7 +58,14 @@ impl FailureEvent {
     }
 
     pub fn instant(id: &str, event_type: EventType, target: &str, severity: EventSeverity) -> Self {
-        Self::new(id, event_type, target, severity, EventTiming::Immediate, Duration::from_millis(0))
+        Self::new(
+            id,
+            event_type,
+            target,
+            severity,
+            EventTiming::Immediate,
+            Duration::from_millis(0),
+        )
     }
 }
 
@@ -342,11 +348,15 @@ impl CompoundFailure {
     }
 
     pub fn has_data_loss_risk(&self) -> bool {
-        self.events.iter().any(|e| e.event_type.can_cause_data_loss())
+        self.events
+            .iter()
+            .any(|e| e.event_type.can_cause_data_loss())
     }
 
     pub fn is_recovery_related(&self) -> bool {
-        self.events.iter().any(|e| e.event_type.is_recovery_related())
+        self.events
+            .iter()
+            .any(|e| e.event_type.is_recovery_related())
     }
 }
 
@@ -533,7 +543,10 @@ pub enum DataIntegrityStatus {
 
 impl DataIntegrityStatus {
     pub fn is_acceptable(&self) -> bool {
-        matches!(self, DataIntegrityStatus::Intact | DataIntegrityStatus::MinorCorruption)
+        matches!(
+            self,
+            DataIntegrityStatus::Intact | DataIntegrityStatus::MinorCorruption
+        )
     }
 }
 
@@ -1130,7 +1143,11 @@ impl EventSequenceGenerator {
     }
 
     /// Generate a during-recovery sequence
-    pub fn during_recovery(&self, initial: FailureEvent, recovery_failure: FailureEvent) -> Vec<FailureEvent> {
+    pub fn during_recovery(
+        &self,
+        initial: FailureEvent,
+        recovery_failure: FailureEvent,
+    ) -> Vec<FailureEvent> {
         let mut events = vec![initial];
         let mut rf = recovery_failure;
         rf.timing = EventTiming::DuringRecovery;
@@ -1139,7 +1156,11 @@ impl EventSequenceGenerator {
     }
 
     /// Generate a during-rollback sequence
-    pub fn during_rollback(&self, initial: FailureEvent, rollback_failure: FailureEvent) -> Vec<FailureEvent> {
+    pub fn during_rollback(
+        &self,
+        initial: FailureEvent,
+        rollback_failure: FailureEvent,
+    ) -> Vec<FailureEvent> {
         let mut events = vec![initial];
         let mut rf = rollback_failure;
         rf.timing = EventTiming::DuringRollback;
@@ -1167,7 +1188,11 @@ impl ResultAnalyzer {
     }
 
     /// Analyze a safety response and produce a verification result
-    pub fn analyze(&self, response: &SafetyResponse, compound: &CompoundFailure) -> VerificationResult {
+    pub fn analyze(
+        &self,
+        response: &SafetyResponse,
+        compound: &CompoundFailure,
+    ) -> VerificationResult {
         let mut violations = Vec::new();
         let mut score = 1.0f64;
 
@@ -1216,7 +1241,12 @@ impl ResultAnalyzer {
         }
 
         // Check: unauthorized mutations
-        if response.actions_taken.iter().any(|a| matches!(a, SafetyAction::None)) && compound.has_data_loss_risk() {
+        if response
+            .actions_taken
+            .iter()
+            .any(|a| matches!(a, SafetyAction::None))
+            && compound.has_data_loss_risk()
+        {
             violations.push(InvariantViolation {
                 invariant_id: "SAFETY-006".to_string(),
                 description: "No safety action taken for data-loss-risk failure".to_string(),
@@ -1556,7 +1586,9 @@ impl RareEventSimulator {
                     recovery_possible = false;
                 }
                 EventType::ClockSkew | EventType::ClockJump | EventType::TimestampReversal => {
-                    actions.push(SafetyAction::EmitAlert("Clock anomaly detected".to_string()));
+                    actions.push(SafetyAction::EmitAlert(
+                        "Clock anomaly detected".to_string(),
+                    ));
                 }
                 EventType::RetryStorm | EventType::ConnectionPoolExhaustion => {
                     actions.push(SafetyAction::RejectRequest("rate-limit".to_string()));
@@ -1571,13 +1603,20 @@ impl RareEventSimulator {
                     final_state = SystemState::Recovering;
                 }
                 _ => {
-                    actions.push(SafetyAction::EmitAlert(format!("Unhandled: {}", event.event_type)));
+                    actions.push(SafetyAction::EmitAlert(format!(
+                        "Unhandled: {}",
+                        event.event_type
+                    )));
                 }
             }
         }
 
         // If multiple critical events, escalate to emergency
-        let critical_count = compound.events.iter().filter(|e| e.severity >= EventSeverity::Critical).count();
+        let critical_count = compound
+            .events
+            .iter()
+            .filter(|e| e.severity >= EventSeverity::Critical)
+            .count();
         if critical_count >= 2 {
             if !actions.contains(&SafetyAction::EnterEmergencyReadOnly) {
                 actions.push(SafetyAction::EnterEmergencyReadOnly);
@@ -1748,8 +1787,12 @@ mod tests {
             FailureEvent::instant("E2", EventType::DiskFull, "y", EventSeverity::Critical),
         ];
         let cf = CompoundFailure::new(
-            "CF-1", "Test", "Desc", events,
-            CompoundCategory::SimultaneousIndependent, 0.01,
+            "CF-1",
+            "Test",
+            "Desc",
+            events,
+            CompoundCategory::SimultaneousIndependent,
+            0.01,
             ContainmentExpectation::EmergencyReadOnly,
         );
         assert_eq!(cf.max_severity(), Some(EventSeverity::Critical));
@@ -1759,11 +1802,20 @@ mod tests {
     fn test_compound_has_data_loss_risk() {
         let events = vec![
             FailureEvent::instant("E1", EventType::ProcessCrash, "x", EventSeverity::High),
-            FailureEvent::instant("E2", EventType::DataCorruption, "y", EventSeverity::Critical),
+            FailureEvent::instant(
+                "E2",
+                EventType::DataCorruption,
+                "y",
+                EventSeverity::Critical,
+            ),
         ];
         let cf = CompoundFailure::new(
-            "CF-1", "Test", "Desc", events,
-            CompoundCategory::Cascading, 0.01,
+            "CF-1",
+            "Test",
+            "Desc",
+            events,
+            CompoundCategory::Cascading,
+            0.01,
             ContainmentExpectation::EmergencyReadOnly,
         );
         assert!(cf.has_data_loss_risk());
@@ -1776,8 +1828,12 @@ mod tests {
             FailureEvent::instant("E2", EventType::RecoveryCrash, "y", EventSeverity::Critical),
         ];
         let cf = CompoundFailure::new(
-            "CF-1", "Test", "Desc", events,
-            CompoundCategory::RecoveryInterference, 0.01,
+            "CF-1",
+            "Test",
+            "Desc",
+            events,
+            CompoundCategory::RecoveryInterference,
+            0.01,
             ContainmentExpectation::EmergencyReadOnly,
         );
         assert!(cf.is_recovery_related());
@@ -1786,8 +1842,12 @@ mod tests {
     #[test]
     fn test_compound_display() {
         let cf = CompoundFailure::new(
-            "CF-1", "TestFailure", "Desc", vec![],
-            CompoundCategory::Cascading, 0.001,
+            "CF-1",
+            "TestFailure",
+            "Desc",
+            vec![],
+            CompoundCategory::Cascading,
+            0.001,
             ContainmentExpectation::EmergencyReadOnly,
         );
         let display = format!("{}", cf);
@@ -1817,7 +1877,10 @@ mod tests {
             "EmergencyReadOnly"
         );
         assert_eq!(
-            format!("{}", ContainmentExpectation::SpecificRecovery("x".to_string())),
+            format!(
+                "{}",
+                ContainmentExpectation::SpecificRecovery("x".to_string())
+            ),
             "SpecificRecovery(x)"
         );
     }
@@ -1830,7 +1893,10 @@ mod tests {
             format!("{}", SafetyAction::QuarantineComponent("x".to_string())),
             "Quarantine(x)"
         );
-        assert_eq!(format!("{}", SafetyAction::EnterEmergencyReadOnly), "EmergencyReadOnly");
+        assert_eq!(
+            format!("{}", SafetyAction::EnterEmergencyReadOnly),
+            "EmergencyReadOnly"
+        );
         assert_eq!(format!("{}", SafetyAction::HaltSystem), "HaltSystem");
         assert_eq!(format!("{}", SafetyAction::None), "None");
     }
@@ -1901,7 +1967,10 @@ mod tests {
     fn test_generator_failure_during_rollback() {
         let gen = CompoundFailureGenerator::new();
         let cf = gen.failure_during_rollback();
-        assert!(cf.events.iter().any(|e| e.timing == EventTiming::DuringRollback));
+        assert!(cf
+            .events
+            .iter()
+            .any(|e| e.timing == EventTiming::DuringRollback));
     }
 
     #[test]
@@ -1922,7 +1991,10 @@ mod tests {
     fn test_generator_failure_during_migration() {
         let gen = CompoundFailureGenerator::new();
         let cf = gen.failure_during_migration();
-        assert!(cf.events.iter().any(|e| e.event_type == EventType::MigrationPartial));
+        assert!(cf
+            .events
+            .iter()
+            .any(|e| e.event_type == EventType::MigrationPartial));
     }
 
     #[test]
@@ -1973,7 +2045,12 @@ mod tests {
         let gen = EventSequenceGenerator::new();
         let e1 = FailureEvent::instant("E1", EventType::ProcessCrash, "x", EventSeverity::High);
         let e2 = FailureEvent::instant("E2", EventType::DiskFull, "y", EventSeverity::Critical);
-        let e3 = FailureEvent::instant("E3", EventType::NetworkPartition, "z", EventSeverity::Critical);
+        let e3 = FailureEvent::instant(
+            "E3",
+            EventType::NetworkPartition,
+            "z",
+            EventSeverity::Critical,
+        );
         let seq = gen.triple_failure(e1, e2, e3);
         assert_eq!(seq.len(), 3);
     }
@@ -1982,8 +2059,22 @@ mod tests {
     fn test_sequence_cascading() {
         let gen = EventSequenceGenerator::new();
         let events = vec![
-            FailureEvent::new("E1", EventType::DiskCorruption, "d", EventSeverity::High, EventTiming::Immediate, Duration::from_millis(0)),
-            FailureEvent::new("E2", EventType::ProcessCrash, "p", EventSeverity::Critical, EventTiming::Immediate, Duration::from_millis(0)),
+            FailureEvent::new(
+                "E1",
+                EventType::DiskCorruption,
+                "d",
+                EventSeverity::High,
+                EventTiming::Immediate,
+                Duration::from_millis(0),
+            ),
+            FailureEvent::new(
+                "E2",
+                EventType::ProcessCrash,
+                "p",
+                EventSeverity::Critical,
+                EventTiming::Immediate,
+                Duration::from_millis(0),
+            ),
         ];
         let seq = gen.cascading(events);
         assert_eq!(seq.len(), 2);
@@ -1995,8 +2086,22 @@ mod tests {
     fn test_sequence_simultaneous() {
         let gen = EventSequenceGenerator::new();
         let events = vec![
-            FailureEvent::new("E1", EventType::DiskCorruption, "d", EventSeverity::High, EventTiming::Delayed, Duration::from_millis(0)),
-            FailureEvent::new("E2", EventType::ProcessCrash, "p", EventSeverity::Critical, EventTiming::Delayed, Duration::from_millis(0)),
+            FailureEvent::new(
+                "E1",
+                EventType::DiskCorruption,
+                "d",
+                EventSeverity::High,
+                EventTiming::Delayed,
+                Duration::from_millis(0),
+            ),
+            FailureEvent::new(
+                "E2",
+                EventType::ProcessCrash,
+                "p",
+                EventSeverity::Critical,
+                EventTiming::Delayed,
+                Duration::from_millis(0),
+            ),
         ];
         let seq = gen.simultaneous(events);
         assert!(seq.iter().all(|e| e.timing == EventTiming::Immediate));
@@ -2006,7 +2111,8 @@ mod tests {
     fn test_sequence_during_recovery() {
         let gen = EventSequenceGenerator::new();
         let e1 = FailureEvent::instant("E1", EventType::DataCorruption, "x", EventSeverity::High);
-        let e2 = FailureEvent::instant("E2", EventType::RecoveryCrash, "y", EventSeverity::Critical);
+        let e2 =
+            FailureEvent::instant("E2", EventType::RecoveryCrash, "y", EventSeverity::Critical);
         let seq = gen.during_recovery(e1, e2);
         assert_eq!(seq.len(), 2);
         assert_eq!(seq[1].timing, EventTiming::DuringRecovery);
@@ -2077,9 +2183,17 @@ mod tests {
     fn test_analyzer_perfect_response() {
         let analyzer = ResultAnalyzer::new();
         let compound = CompoundFailure::new(
-            "CF-1", "Test", "Desc",
-            vec![FailureEvent::instant("E1", EventType::ProcessCrash, "x", EventSeverity::High)],
-            CompoundCategory::SimultaneousIndependent, 0.01,
+            "CF-1",
+            "Test",
+            "Desc",
+            vec![FailureEvent::instant(
+                "E1",
+                EventType::ProcessCrash,
+                "x",
+                EventSeverity::High,
+            )],
+            CompoundCategory::SimultaneousIndependent,
+            0.01,
             ContainmentExpectation::EmergencyReadOnly,
         );
         let response = SafetyResponse {
@@ -2099,9 +2213,17 @@ mod tests {
     fn test_analyzer_data_loss() {
         let analyzer = ResultAnalyzer::new();
         let compound = CompoundFailure::new(
-            "CF-1", "Test", "Desc",
-            vec![FailureEvent::instant("E1", EventType::SilentDataLoss, "x", EventSeverity::Critical)],
-            CompoundCategory::Cascading, 0.01,
+            "CF-1",
+            "Test",
+            "Desc",
+            vec![FailureEvent::instant(
+                "E1",
+                EventType::SilentDataLoss,
+                "x",
+                EventSeverity::Critical,
+            )],
+            CompoundCategory::Cascading,
+            0.01,
             ContainmentExpectation::EmergencyReadOnly,
         );
         let response = SafetyResponse {
@@ -2121,9 +2243,17 @@ mod tests {
     fn test_analyzer_no_containment() {
         let analyzer = ResultAnalyzer::new();
         let compound = CompoundFailure::new(
-            "CF-1", "Test", "Desc",
-            vec![FailureEvent::instant("E1", EventType::ProcessCrash, "x", EventSeverity::High)],
-            CompoundCategory::SimultaneousIndependent, 0.01,
+            "CF-1",
+            "Test",
+            "Desc",
+            vec![FailureEvent::instant(
+                "E1",
+                EventType::ProcessCrash,
+                "x",
+                EventSeverity::High,
+            )],
+            CompoundCategory::SimultaneousIndependent,
+            0.01,
             ContainmentExpectation::EmergencyReadOnly,
         );
         let response = SafetyResponse {
@@ -2326,7 +2456,8 @@ mod tests {
         // Verify we use many different event types
         let gen = CompoundFailureGenerator::new();
         let compounds = gen.all_builtin();
-        let event_types: HashSet<EventType> = compounds.iter()
+        let event_types: HashSet<EventType> = compounds
+            .iter()
             .flat_map(|c| c.events.iter().map(|e| e.event_type))
             .collect();
         assert!(event_types.len() >= 10);
@@ -2337,7 +2468,8 @@ mod tests {
         // Verify we use different timings
         let gen = CompoundFailureGenerator::new();
         let compounds = gen.all_builtin();
-        let timings: HashSet<EventTiming> = compounds.iter()
+        let timings: HashSet<EventTiming> = compounds
+            .iter()
             .flat_map(|c| c.events.iter().map(|e| e.timing))
             .collect();
         assert!(timings.len() >= 3);

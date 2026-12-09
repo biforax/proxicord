@@ -19,23 +19,26 @@ fn item_291_json_nan_tokens_refused() {
             err.to_string().contains("expected value") || !err.to_string().is_empty(),
             "got: {err}"
         );
-        let err = serde_json::from_str::<L2Config>(&format!(
-            "{{\"index\":{{\"nlist\":{token}}}}}"
-        ))
-        .expect_err("config reader must refuse the token");
+        let err = serde_json::from_str::<L2Config>(&format!("{{\"index\":{{\"nlist\":{token}}}}}"))
+            .expect_err("config reader must refuse the token");
         assert!(!err.to_string().is_empty(), "got: {err}");
     }
 
     // The BMP string payload DOES parse "NaN" into an f32 — and the engine
     // must refuse the poisoned query by name.
     let e = build_engine_locked(400, 16, 291);
-    for payload in ["NaN,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5",
-                    "inf,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5"] {
-        let resp = futures::executor::block_on(e.execute(&EngineRequest::with_payload(
-            OP_SEARCH,
-            payload,
-        )));
-        assert!(!resp.success, "poisoned query must refuse: {:?}", resp.message);
+    for payload in [
+        "NaN,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5",
+        "inf,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5",
+    ] {
+        let resp = futures::executor::block_on(
+            e.execute(&EngineRequest::with_payload(OP_SEARCH, payload)),
+        );
+        assert!(
+            !resp.success,
+            "poisoned query must refuse: {:?}",
+            resp.message
+        );
         assert!(
             resp.message.contains("non-finite"),
             "named non-finite refusal expected, got: {}",

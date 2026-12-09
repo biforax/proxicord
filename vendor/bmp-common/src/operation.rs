@@ -55,7 +55,11 @@ pub struct OperationId {
 }
 
 impl OperationId {
-    pub fn new(engine_name: impl Into<String>, operation_name: impl Into<String>, code: u16) -> Self {
+    pub fn new(
+        engine_name: impl Into<String>,
+        operation_name: impl Into<String>,
+        code: u16,
+    ) -> Self {
         Self {
             engine_name: engine_name.into(),
             operation_name: operation_name.into(),
@@ -257,8 +261,7 @@ impl OperationRegistryBuilder {
 
         // Check for duplicate operation name within the same engine
         if self.entries.iter().any(|e| {
-            e.id.engine_name == meta.id.engine_name
-                && e.id.operation_name == meta.id.operation_name
+            e.id.engine_name == meta.id.engine_name && e.id.operation_name == meta.id.operation_name
         }) {
             return Err(RegistryError::DuplicateOperation {
                 engine_name: meta.id.engine_name.clone(),
@@ -569,7 +572,11 @@ mod tests {
         let result = builder.register(OperationMeta::simple("engine_b", "op1", 0x1000));
         assert!(result.is_err());
         match result {
-            Err(RegistryError::DuplicateCode { code, owner, engine }) => {
+            Err(RegistryError::DuplicateCode {
+                code,
+                owner,
+                engine,
+            }) => {
                 assert_eq!(code, 0x1000);
                 assert_eq!(owner, "engine_a");
                 assert_eq!(engine, "engine_b");
@@ -681,7 +688,10 @@ mod tests {
             assert!(
                 result.is_ok(),
                 "Failed to register 0x{:04x} for {}::{}: {:?}",
-                code, engine, op, result
+                code,
+                engine,
+                op,
+                result
             );
         }
         let registry = builder.build();

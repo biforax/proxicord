@@ -114,9 +114,8 @@ pub fn process_cpu_ms() -> f64 {
                 &mut user,
             ) != 0
             {
-                let to_u64 = |t: &FILETIME| {
-                    ((t.dwHighDateTime as u64) << 32) | t.dwLowDateTime as u64
-                };
+                let to_u64 =
+                    |t: &FILETIME| ((t.dwHighDateTime as u64) << 32) | t.dwLowDateTime as u64;
                 // FILETIME counts 100 ns ticks.
                 return (to_u64(&kernel) + to_u64(&user)) as f64 / 10_000.0;
             }
@@ -131,8 +130,7 @@ pub fn process_cpu_ms() -> f64 {
             if let Some((_, rest)) = content.rsplit_once(')') {
                 let f: Vec<&str> = rest.split_whitespace().collect();
                 if let (Some(ut), Some(st)) = (f.get(11), f.get(12)) {
-                    let ticks = ut.parse::<f64>().unwrap_or(0.0)
-                        + st.parse::<f64>().unwrap_or(0.0);
+                    let ticks = ut.parse::<f64>().unwrap_or(0.0) + st.parse::<f64>().unwrap_or(0.0);
                     // USER_HZ is 100 on mainstream Linux.
                     return ticks * 10.0;
                 }
@@ -302,9 +300,7 @@ pub fn committed_memory_mb() -> f64 {
 pub fn available_ram_mb() -> f64 {
     #[cfg(target_os = "windows")]
     {
-        use windows_sys::Win32::System::SystemInformation::{
-            GlobalMemoryStatusEx, MEMORYSTATUSEX,
-        };
+        use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
         // SAFETY: the struct is plain-old-data, zeroed with dwLength set to its
         // own size as the API requires; the call only writes it.
         unsafe {

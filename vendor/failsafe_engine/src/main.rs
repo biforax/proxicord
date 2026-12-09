@@ -1,8 +1,7 @@
 //! BIFORAX Fail-Safe Engine - Main Entry Point
 
 use biforax_failsafe_engine::failsafe::{
-    SafetyStateMachine, SafetyState, TransitionEvent,
-    InvariantRegistry, SystemState,
+    InvariantRegistry, SafetyState, SafetyStateMachine, SystemState, TransitionEvent,
 };
 
 fn main() {
@@ -15,7 +14,10 @@ fn main() {
 
     // Initialize invariant registry
     let registry = InvariantRegistry::standard();
-    println!("✅ Invariant registry loaded: {} invariants", registry.count());
+    println!(
+        "✅ Invariant registry loaded: {} invariants",
+        registry.count()
+    );
 
     // Check invariants with clean state
     let state = SystemState::default();
@@ -31,16 +33,23 @@ fn main() {
         component: "memory_manager".to_string(),
         message: "High memory usage detected".to_string(),
     });
-    println!("Transition: {} → {} (result: {:?})",
-        SafetyState::Normal, sm.current_state(), result);
+    println!(
+        "Transition: {} → {} (result: {:?})",
+        SafetyState::Normal,
+        sm.current_state(),
+        result
+    );
 
     // Degraded → Suspected
     let result = sm.transition(TransitionEvent::AnomalyDetected {
         component: "memory_manager".to_string(),
         message: "Memory leak suspected".to_string(),
     });
-    println!("Transition: DEGRADED → {} (result: {:?})",
-        sm.current_state(), result);
+    println!(
+        "Transition: DEGRADED → {} (result: {:?})",
+        sm.current_state(),
+        result
+    );
 
     // Show transition history
     println!("\n--- Transition History ---");

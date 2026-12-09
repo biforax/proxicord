@@ -18,7 +18,10 @@ fn item_307_variable_k_batch() {
     let requests: Vec<EngineRequest> = ks
         .iter()
         .map(|k| {
-            let mut req = EngineRequest::with_payload(OP_SEARCH, "0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25");
+            let mut req = EngineRequest::with_payload(
+                OP_SEARCH,
+                "0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25,0.25",
+            );
             req.params.insert("k".to_string(), k.to_string());
             req
         })
@@ -28,7 +31,11 @@ fn item_307_variable_k_batch() {
     assert_eq!(batch.len(), 4, "one response per request");
     for (i, k) in ks.iter().enumerate() {
         assert!(batch[i].success, "k={k}: {:?}", batch[i].message);
-        let hits = batch[i].payload.split(' ').filter(|s| !s.is_empty()).count();
+        let hits = batch[i]
+            .payload
+            .split(' ')
+            .filter(|s| !s.is_empty())
+            .count();
         assert_eq!(
             hits, *k,
             "k={k} must return exactly {k} hits in the batch, got {hits}"
@@ -40,5 +47,8 @@ fn item_307_variable_k_batch() {
     let q = vec![0.25f32; dim];
     let one = e.search(&q, 1).expect("k=1");
     let many = e.search(&q, 50).expect("k=50");
-    assert_eq!(one.hits[0], many.hits[0], "k=1 top hit must be the k=50 top hit");
+    assert_eq!(
+        one.hits[0], many.hits[0],
+        "k=1 top hit must be the k=50 top hit"
+    );
 }

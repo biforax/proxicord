@@ -63,20 +63,26 @@ impl<E: BmpEngine> ContractEngine<E> {
     ///
     /// Transitions: Discovered → Registered → Validating → Initializing → Ready
     pub async fn initialize_with_lifecycle(&self) -> Result<bool, BmpError> {
-        self.lifecycle.transition(LifecycleState::Registered, "registered by core")
+        self.lifecycle
+            .transition(LifecycleState::Registered, "registered by core")
             .map_err(|e| BmpError::InternalError { message: e })?;
 
-        self.lifecycle.transition(LifecycleState::Validating, "validating subsystems")
+        self.lifecycle
+            .transition(LifecycleState::Validating, "validating subsystems")
             .map_err(|e| BmpError::InternalError { message: e })?;
 
-        self.lifecycle.transition(LifecycleState::Initializing, "initializing engine")
+        self.lifecycle
+            .transition(LifecycleState::Initializing, "initializing engine")
             .map_err(|e| BmpError::InternalError { message: e })?;
 
         // Delegate to inner engine initialization
-        self.inner.initialize().await
+        self.inner
+            .initialize()
+            .await
             .map_err(|e| BmpError::InternalError { message: e })?;
 
-        self.lifecycle.transition(LifecycleState::Ready, "initialization complete")
+        self.lifecycle
+            .transition(LifecycleState::Ready, "initialization complete")
             .map_err(|e| BmpError::InternalError { message: e })?;
 
         Ok(true)
@@ -86,17 +92,22 @@ impl<E: BmpEngine> ContractEngine<E> {
     ///
     /// Transitions: Ready → Draining → Stopping → Stopped
     pub async fn shutdown_with_lifecycle(&self) -> Result<(), BmpError> {
-        self.lifecycle.transition(LifecycleState::Draining, "shutdown initiated")
+        self.lifecycle
+            .transition(LifecycleState::Draining, "shutdown initiated")
             .map_err(|e| BmpError::InternalError { message: e })?;
 
-        self.lifecycle.transition(LifecycleState::Stopping, "stopping engine")
+        self.lifecycle
+            .transition(LifecycleState::Stopping, "stopping engine")
             .map_err(|e| BmpError::InternalError { message: e })?;
 
         // Delegate to inner engine shutdown
-        self.inner.shutdown().await
+        self.inner
+            .shutdown()
+            .await
             .map_err(|e| BmpError::InternalError { message: e })?;
 
-        self.lifecycle.transition(LifecycleState::Stopped, "shutdown complete")
+        self.lifecycle
+            .transition(LifecycleState::Stopped, "shutdown complete")
             .map_err(|e| BmpError::InternalError { message: e })?;
 
         Ok(())
@@ -110,10 +121,12 @@ impl<E: BmpEngine> ContractEngine<E> {
         match current {
             LifecycleState::Ready | LifecycleState::Degraded => {
                 if current == LifecycleState::Degraded {
-                    self.lifecycle.transition(LifecycleState::Failed, reason)
+                    self.lifecycle
+                        .transition(LifecycleState::Failed, reason)
                         .map_err(|e| BmpError::InternalError { message: e })?;
                 } else {
-                    self.lifecycle.transition(LifecycleState::Degraded, reason)
+                    self.lifecycle
+                        .transition(LifecycleState::Degraded, reason)
                         .map_err(|e| BmpError::InternalError { message: e })?;
                 }
                 Ok(())
@@ -127,11 +140,7 @@ impl<E: BmpEngine> ContractEngine<E> {
     /// Extract SecurityContext from request.
     fn extract_security_context(request: &EngineRequest) -> SecurityContext {
         let tenant = TenantContext::new(&request.namespace_id);
-        SecurityContext::new(
-            tenant,
-            &request.identity_id,
-            "bmp_request",
-        )
+        SecurityContext::new(tenant, &request.identity_id, "bmp_request")
     }
 
     /// Validate security context matches request tenant.
@@ -277,7 +286,10 @@ impl<E: BmpEngine> BmpEngine for ContractEngine<E> {
     fn metrics(&self) -> HashMap<String, String> {
         let mut m = self.inner.metrics();
         m.insert("lifecycle".to_string(), self.lifecycle.state().to_string());
-        m.insert("lifecycle_healthy".to_string(), self.lifecycle.accepts_operations().to_string());
+        m.insert(
+            "lifecycle_healthy".to_string(),
+            self.lifecycle.accepts_operations().to_string(),
+        );
         m
     }
 
@@ -309,11 +321,21 @@ mod tests {
 
     #[async_trait]
     impl BmpEngine for TestEngine {
-        fn name(&self) -> String { "test_engine".to_string() }
-        fn description(&self) -> String { "Test engine".to_string() }
-        fn version(&self) -> String { "0.1.0".to_string() }
-        async fn initialize(&self) -> Result<bool, String> { Ok(true) }
-        async fn shutdown(&self) -> Result<(), String> { Ok(()) }
+        fn name(&self) -> String {
+            "test_engine".to_string()
+        }
+        fn description(&self) -> String {
+            "Test engine".to_string()
+        }
+        fn version(&self) -> String {
+            "0.1.0".to_string()
+        }
+        async fn initialize(&self) -> Result<bool, String> {
+            Ok(true)
+        }
+        async fn shutdown(&self) -> Result<(), String> {
+            Ok(())
+        }
         async fn execute(&self, request: &EngineRequest) -> EngineResponse {
             EngineResponse::ok(format!("executed op 0x{:04x}", request.operation))
         }
@@ -350,12 +372,24 @@ mod tests {
         async fn rollback(&self, _request: &EngineRequest) -> EngineResponse {
             EngineResponse::ok("rolled_back".to_string())
         }
-        fn health(&self) -> bool { true }
-        fn metrics(&self) -> HashMap<String, String> { HashMap::new() }
-        fn diagnostics(&self) -> Vec<String> { vec!["ok".to_string()] }
-        fn capabilities(&self) -> Vec<String> { vec!["test".to_string()] }
-        fn configuration(&self) -> HashMap<String, String> { HashMap::new() }
-        fn supported_operations(&self) -> Vec<u16> { vec![0x1000] }
+        fn health(&self) -> bool {
+            true
+        }
+        fn metrics(&self) -> HashMap<String, String> {
+            HashMap::new()
+        }
+        fn diagnostics(&self) -> Vec<String> {
+            vec!["ok".to_string()]
+        }
+        fn capabilities(&self) -> Vec<String> {
+            vec!["test".to_string()]
+        }
+        fn configuration(&self) -> HashMap<String, String> {
+            HashMap::new()
+        }
+        fn supported_operations(&self) -> Vec<u16> {
+            vec![0x1000]
+        }
     }
 
     #[tokio::test]

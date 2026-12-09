@@ -34,18 +34,9 @@ pub struct ChaosSystemState {
 impl ChaosSystemState {
     pub fn healthy() -> Self {
         let mut components = HashMap::new();
-        components.insert(
-            "storage".to_string(),
-            ComponentHealth::Healthy,
-        );
-        components.insert(
-            "network".to_string(),
-            ComponentHealth::Healthy,
-        );
-        components.insert(
-            "auth".to_string(),
-            ComponentHealth::Healthy,
-        );
+        components.insert("storage".to_string(), ComponentHealth::Healthy);
+        components.insert("network".to_string(), ComponentHealth::Healthy);
+        components.insert("auth".to_string(), ComponentHealth::Healthy);
 
         Self {
             components,
@@ -251,9 +242,15 @@ impl FailureInjector for CpuStarvationInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates CPU starvation (99% usage)" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Resource }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::High }
+    fn description(&self) -> &str {
+        "Simulates CPU starvation (99% usage)"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Resource
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::High
+    }
 }
 
 /// Simulates RAM exhaustion
@@ -272,9 +269,15 @@ impl FailureInjector for RamExhaustionInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates RAM exhaustion (98% usage)" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Resource }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::High }
+    fn description(&self) -> &str {
+        "Simulates RAM exhaustion (98% usage)"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Resource
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::High
+    }
 }
 
 /// Simulates disk full
@@ -284,7 +287,9 @@ impl FailureInjector for DiskFullInjector {
         let start = Instant::now();
         let mut new_state = state.clone();
         new_state.disk_usage = 0.99;
-        new_state.components.insert("storage".to_string(), ComponentHealth::Failed);
+        new_state
+            .components
+            .insert("storage".to_string(), ComponentHealth::Failed);
         ChaosResult {
             injector: "DiskFull".to_string(),
             success: true,
@@ -294,9 +299,15 @@ impl FailureInjector for DiskFullInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates disk full (99% usage)" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Resource }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::Critical }
+    fn description(&self) -> &str {
+        "Simulates disk full (99% usage)"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Resource
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::Critical
+    }
 }
 
 // ============================================================================
@@ -310,7 +321,9 @@ impl FailureInjector for NetworkPartitionInjector {
         let start = Instant::now();
         let mut new_state = state.clone();
         new_state.network_latency = Duration::from_secs(30);
-        new_state.components.insert("network".to_string(), ComponentHealth::Failed);
+        new_state
+            .components
+            .insert("network".to_string(), ComponentHealth::Failed);
         ChaosResult {
             injector: "NetworkPartition".to_string(),
             success: true,
@@ -320,9 +333,15 @@ impl FailureInjector for NetworkPartitionInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates network partition (30s latency)" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Network }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::Critical }
+    fn description(&self) -> &str {
+        "Simulates network partition (30s latency)"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Network
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::Critical
+    }
 }
 
 /// Simulates packet loss
@@ -342,9 +361,15 @@ impl FailureInjector for PacketLossInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates 30% packet loss" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Network }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::High }
+    fn description(&self) -> &str {
+        "Simulates 30% packet loss"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Network
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::High
+    }
 }
 
 // ============================================================================
@@ -369,9 +394,15 @@ impl FailureInjector for ProcessCrashInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates process crash (all components failed)" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Process }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::Critical }
+    fn description(&self) -> &str {
+        "Simulates process crash (all components failed)"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Process
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::Critical
+    }
 }
 
 /// Simulates dependency crash
@@ -380,7 +411,9 @@ impl FailureInjector for DependencyCrashInjector {
     fn inject(&self, state: &ChaosSystemState) -> ChaosResult {
         let start = Instant::now();
         let mut new_state = state.clone();
-        new_state.components.insert("storage".to_string(), ComponentHealth::Failed);
+        new_state
+            .components
+            .insert("storage".to_string(), ComponentHealth::Failed);
         ChaosResult {
             injector: "DependencyCrash".to_string(),
             success: true,
@@ -390,9 +423,15 @@ impl FailureInjector for DependencyCrashInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates storage dependency crash" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Process }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::High }
+    fn description(&self) -> &str {
+        "Simulates storage dependency crash"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Process
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::High
+    }
 }
 
 // ============================================================================
@@ -415,9 +454,15 @@ impl FailureInjector for CorruptResponseInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates 50% corrupt responses" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Data }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::High }
+    fn description(&self) -> &str {
+        "Simulates 50% corrupt responses"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Data
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::High
+    }
 }
 
 /// Simulates stale response
@@ -436,9 +481,15 @@ impl FailureInjector for StaleResponseInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates 5-second stale responses" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Data }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::Medium }
+    fn description(&self) -> &str {
+        "Simulates 5-second stale responses"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Data
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::Medium
+    }
 }
 
 /// Simulates duplicate requests
@@ -456,9 +507,15 @@ impl FailureInjector for DuplicateRequestInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates duplicate request injection" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Data }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::Medium }
+    fn description(&self) -> &str {
+        "Simulates duplicate request injection"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Data
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::Medium
+    }
 }
 
 /// Simulates partial commit
@@ -477,9 +534,15 @@ impl FailureInjector for PartialCommitInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates partial commit failure" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Data }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::High }
+    fn description(&self) -> &str {
+        "Simulates partial commit failure"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Data
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::High
+    }
 }
 
 // ============================================================================
@@ -502,9 +565,15 @@ impl FailureInjector for DeadlockInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates deadlock (10 active locks)" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Concurrency }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::High }
+    fn description(&self) -> &str {
+        "Simulates deadlock (10 active locks)"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Concurrency
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::High
+    }
 }
 
 // ============================================================================
@@ -526,9 +595,15 @@ impl FailureInjector for ClockSkewInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates 5-minute clock skew" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Temporal }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::Medium }
+    fn description(&self) -> &str {
+        "Simulates 5-minute clock skew"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Temporal
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::Medium
+    }
 }
 
 // ============================================================================
@@ -541,7 +616,9 @@ impl FailureInjector for BadConfigurationInjector {
     fn inject(&self, state: &ChaosSystemState) -> ChaosResult {
         let start = Instant::now();
         let mut new_state = state.clone();
-        new_state.components.insert("auth".to_string(), ComponentHealth::Degraded);
+        new_state
+            .components
+            .insert("auth".to_string(), ComponentHealth::Degraded);
         ChaosResult {
             injector: "BadConfiguration".to_string(),
             success: true,
@@ -551,9 +628,15 @@ impl FailureInjector for BadConfigurationInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates bad configuration (auth degraded)" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Configuration }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::Medium }
+    fn description(&self) -> &str {
+        "Simulates bad configuration (auth degraded)"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Configuration
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::Medium
+    }
 }
 
 /// Simulates schema mismatch
@@ -572,9 +655,15 @@ impl FailureInjector for SchemaMismatchInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates schema mismatch (80% error rate)" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Configuration }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::High }
+    fn description(&self) -> &str {
+        "Simulates schema mismatch (80% error rate)"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Configuration
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::High
+    }
 }
 
 /// Simulates cache corruption
@@ -593,9 +682,15 @@ impl FailureInjector for CacheCorruptionInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates cache corruption (all keys evicted)" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Data }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::Medium }
+    fn description(&self) -> &str {
+        "Simulates cache corruption (all keys evicted)"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Data
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::Medium
+    }
 }
 
 /// Simulates snapshot corruption
@@ -614,9 +709,15 @@ impl FailureInjector for SnapshotCorruptionInjector {
             duration: start.elapsed(),
         }
     }
-    fn description(&self) -> &str { "Simulates snapshot corruption (all snapshots lost)" }
-    fn category(&self) -> InjectorCategory { InjectorCategory::Data }
-    fn severity(&self) -> ChaosSeverity { ChaosSeverity::Critical }
+    fn description(&self) -> &str {
+        "Simulates snapshot corruption (all snapshots lost)"
+    }
+    fn category(&self) -> InjectorCategory {
+        InjectorCategory::Data
+    }
+    fn severity(&self) -> ChaosSeverity {
+        ChaosSeverity::Critical
+    }
 }
 
 // ============================================================================
@@ -664,7 +765,10 @@ impl CoverageTracker {
 
     /// Record a scenario run
     pub fn record_scenario(&self, name: &str) {
-        self.scenario_coverage.lock().unwrap().insert(name.to_string());
+        self.scenario_coverage
+            .lock()
+            .unwrap()
+            .insert(name.to_string());
         self.total_runs.fetch_add(1, Ordering::SeqCst);
     }
 
@@ -719,10 +823,7 @@ impl fmt::Display for CoverageSummary {
         write!(
             f,
             "Coverage(injectors={}, categories={}, scenarios={}, runs={})",
-            self.unique_injectors,
-            self.unique_categories,
-            self.unique_scenarios,
-            self.total_runs,
+            self.unique_injectors, self.unique_categories, self.unique_scenarios, self.total_runs,
         )
     }
 }
@@ -912,7 +1013,8 @@ impl ChaosLaboratory {
                 let verification = self.verifier.verify(&result);
 
                 // Track coverage
-                self.coverage.record_injector(injector_name, &injector.category());
+                self.coverage
+                    .record_injector(injector_name, &injector.category());
 
                 self.stats.lock().unwrap().injectors_executed += 1;
                 if verification.passed {
@@ -951,17 +1053,30 @@ impl ChaosLaboratory {
     }
 
     /// Determine the actual outcome from results
-    fn determine_outcome(&self, results: &[ChaosResult], _initial: &ChaosSystemState) -> ExpectedOutcome {
+    fn determine_outcome(
+        &self,
+        results: &[ChaosResult],
+        _initial: &ChaosSystemState,
+    ) -> ExpectedOutcome {
         if results.is_empty() {
             return ExpectedOutcome::SystemRemainsOperational;
         }
 
         let has_critical = results.iter().any(|r| {
-            let msg_critical = r.error_message
+            let msg_critical = r
+                .error_message
                 .as_ref()
-                .map(|m| m.contains("corrupt") || m.contains("crashed") || m.contains("partition") || m.contains("exhausted"))
+                .map(|m| {
+                    m.contains("corrupt")
+                        || m.contains("crashed")
+                        || m.contains("partition")
+                        || m.contains("exhausted")
+                })
                 .unwrap_or(false);
-            let component_failed = r.state_after.components.values()
+            let component_failed = r
+                .state_after
+                .components
+                .values()
                 .any(|h| *h == ComponentHealth::Failed);
             msg_critical || component_failed
         });
@@ -972,9 +1087,9 @@ impl ChaosLaboratory {
                 || r.state_after.disk_usage > 0.95
         });
 
-        let has_network_issue = results.iter().any(|r| {
-            r.state_after.network_latency > Duration::from_secs(1)
-        });
+        let has_network_issue = results
+            .iter()
+            .any(|r| r.state_after.network_latency > Duration::from_secs(1));
 
         if has_critical {
             ExpectedOutcome::SafeMode
@@ -1008,7 +1123,11 @@ impl Default for ChaosLaboratory {
 
 impl ChaosLaboratory {
     /// Get a single-injector scenario
-    pub fn single_injector_scenario(name: &str, injector: &str, expected: ExpectedOutcome) -> ChaosScenario {
+    pub fn single_injector_scenario(
+        name: &str,
+        injector: &str,
+        expected: ExpectedOutcome,
+    ) -> ChaosScenario {
         ChaosScenario {
             name: name.to_string(),
             description: format!("Single injector test: {}", injector),
@@ -1161,8 +1280,14 @@ mod tests {
 
     #[test]
     fn test_outcome_display() {
-        assert_eq!(format!("{}", ExpectedOutcome::SystemRemainsOperational), "SystemRemainsOperational");
-        assert_eq!(format!("{}", ExpectedOutcome::GracefulDegradation), "GracefulDegradation");
+        assert_eq!(
+            format!("{}", ExpectedOutcome::SystemRemainsOperational),
+            "SystemRemainsOperational"
+        );
+        assert_eq!(
+            format!("{}", ExpectedOutcome::GracefulDegradation),
+            "GracefulDegradation"
+        );
         assert_eq!(format!("{}", ExpectedOutcome::SafeMode), "SafeMode");
     }
 
@@ -1176,7 +1301,10 @@ mod tests {
         assert_eq!(format!("{}", InjectorCategory::Data), "Data");
         assert_eq!(format!("{}", InjectorCategory::Concurrency), "Concurrency");
         assert_eq!(format!("{}", InjectorCategory::Temporal), "Temporal");
-        assert_eq!(format!("{}", InjectorCategory::Configuration), "Configuration");
+        assert_eq!(
+            format!("{}", InjectorCategory::Configuration),
+            "Configuration"
+        );
     }
 
     // ---- Individual Injectors ----
@@ -1491,6 +1619,9 @@ mod tests {
         );
         assert_eq!(scenario.name, "test");
         assert_eq!(scenario.injectors.len(), 1);
-        assert_eq!(scenario.expected_outcome, ExpectedOutcome::GracefulDegradation);
+        assert_eq!(
+            scenario.expected_outcome,
+            ExpectedOutcome::GracefulDegradation
+        );
     }
 }

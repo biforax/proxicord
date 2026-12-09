@@ -100,26 +100,77 @@ impl FailureType {
     /// Get the subsystems affected by this failure type
     pub fn affected_subsystems(&self) -> &'static [Subsystem] {
         match self {
-            FailureType::Transient => &[Subsystem::MemoryManager, Subsystem::Retrieval, Subsystem::Network],
-            FailureType::ResourceExhaustion => &[Subsystem::MemoryManager, Subsystem::Storage, Subsystem::Retrieval],
+            FailureType::Transient => &[
+                Subsystem::MemoryManager,
+                Subsystem::Retrieval,
+                Subsystem::Network,
+            ],
+            FailureType::ResourceExhaustion => &[
+                Subsystem::MemoryManager,
+                Subsystem::Storage,
+                Subsystem::Retrieval,
+            ],
             FailureType::ResourceContention => &[Subsystem::Concurrency, Subsystem::MemoryManager],
             FailureType::ResourceLeak => &[Subsystem::MemoryManager, Subsystem::Storage],
             FailureType::Latency => &[Subsystem::Retrieval, Subsystem::Network, Subsystem::Storage],
-            FailureType::Correctness => &[Subsystem::TruthEngine, Subsystem::Retrieval, Subsystem::Consolidation],
-            FailureType::Integrity => &[Subsystem::Storage, Subsystem::TruthEngine, Subsystem::Integrity],
-            FailureType::Consistency => &[Subsystem::TruthEngine, Subsystem::Consolidation, Subsystem::Storage],
-            FailureType::Concurrency => &[Subsystem::Concurrency, Subsystem::MemoryManager, Subsystem::Storage],
-            FailureType::Security => &[Subsystem::Auth, Subsystem::Network, Subsystem::MemoryManager],
+            FailureType::Correctness => &[
+                Subsystem::TruthEngine,
+                Subsystem::Retrieval,
+                Subsystem::Consolidation,
+            ],
+            FailureType::Integrity => &[
+                Subsystem::Storage,
+                Subsystem::TruthEngine,
+                Subsystem::Integrity,
+            ],
+            FailureType::Consistency => &[
+                Subsystem::TruthEngine,
+                Subsystem::Consolidation,
+                Subsystem::Storage,
+            ],
+            FailureType::Concurrency => &[
+                Subsystem::Concurrency,
+                Subsystem::MemoryManager,
+                Subsystem::Storage,
+            ],
+            FailureType::Security => &[
+                Subsystem::Auth,
+                Subsystem::Network,
+                Subsystem::MemoryManager,
+            ],
             FailureType::Protocol => &[Subsystem::Network, Subsystem::Protocol, Subsystem::Storage],
-            FailureType::Schema => &[Subsystem::Storage, Subsystem::Protocol, Subsystem::TruthEngine],
-            FailureType::Data => &[Subsystem::Storage, Subsystem::TruthEngine, Subsystem::MemoryManager],
+            FailureType::Schema => &[
+                Subsystem::Storage,
+                Subsystem::Protocol,
+                Subsystem::TruthEngine,
+            ],
+            FailureType::Data => &[
+                Subsystem::Storage,
+                Subsystem::TruthEngine,
+                Subsystem::MemoryManager,
+            ],
             FailureType::Storage => &[Subsystem::Storage, Subsystem::Snapshot, Subsystem::Archive],
-            FailureType::Network => &[Subsystem::Network, Subsystem::Protocol, Subsystem::Retrieval],
-            FailureType::Clock => &[Subsystem::Temporal, Subsystem::Snapshot, Subsystem::Consolidation],
-            FailureType::Configuration => &[Subsystem::Configuration, Subsystem::Deployment, Subsystem::Protocol],
+            FailureType::Network => &[
+                Subsystem::Network,
+                Subsystem::Protocol,
+                Subsystem::Retrieval,
+            ],
+            FailureType::Clock => &[
+                Subsystem::Temporal,
+                Subsystem::Snapshot,
+                Subsystem::Consolidation,
+            ],
+            FailureType::Configuration => &[
+                Subsystem::Configuration,
+                Subsystem::Deployment,
+                Subsystem::Protocol,
+            ],
             FailureType::Unknown => &[
-                Subsystem::MemoryManager, Subsystem::Storage, Subsystem::Network,
-                Subsystem::Retrieval, Subsystem::TruthEngine,
+                Subsystem::MemoryManager,
+                Subsystem::Storage,
+                Subsystem::Network,
+                Subsystem::Retrieval,
+                Subsystem::TruthEngine,
             ],
         }
     }
@@ -679,7 +730,9 @@ impl CoverageMatrix {
 
             *by_failure_type.entry(cell.failure_type).or_insert(0) += 1;
             if cell.status == CoverageStatus::Covered {
-                *by_failure_type_covered.entry(cell.failure_type).or_insert(0) += 1;
+                *by_failure_type_covered
+                    .entry(cell.failure_type)
+                    .or_insert(0) += 1;
             }
 
             *by_subsystem.entry(cell.subsystem).or_insert(0) += 1;
@@ -744,10 +797,7 @@ impl CoverageMatrix {
 
     /// Get cells for a specific subsystem
     pub fn cells_for_subsystem(&self, sub: Subsystem) -> Vec<&CoverageCell> {
-        self.cells
-            .values()
-            .filter(|c| c.subsystem == sub)
-            .collect()
+        self.cells.values().filter(|c| c.subsystem == sub).collect()
     }
 
     /// Calculate minimum test effort for full coverage
@@ -899,7 +949,11 @@ impl TestCaseGenerator {
         }
 
         // Sort by priority (highest first)
-        test_cases.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap_or(std::cmp::Ordering::Equal));
+        test_cases.sort_by(|a, b| {
+            b.priority
+                .partial_cmp(&a.priority)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         test_cases
     }
 
@@ -933,7 +987,11 @@ impl TestCaseGenerator {
             });
         }
 
-        test_cases.sort_by(|a, b| b.priority.partial_cmp(&a.priority).unwrap_or(std::cmp::Ordering::Equal));
+        test_cases.sort_by(|a, b| {
+            b.priority
+                .partial_cmp(&a.priority)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         test_cases
     }
 
@@ -1157,9 +1215,9 @@ impl Default for CoverageTracker {
 /// Configuration for the coverage engine
 #[derive(Debug, Clone)]
 pub struct CoverageConfig {
-    pub coverage_threshold: f64,       // 0.0 - 100.0
+    pub coverage_threshold: f64, // 0.0 - 100.0
     pub enable_auto_generate: bool,
-    pub snapshot_interval: u64,        // seconds
+    pub snapshot_interval: u64, // seconds
     pub min_tests_per_cell: u64,
 }
 
@@ -2008,7 +2066,12 @@ mod tests {
         let generator = TestCaseGenerator::new();
 
         // Generate test cases
-        let cases = generator.generate_test_cases(&engine.tracker.with_matrix(|m| CoverageMatrix::new()).unwrap());
+        let cases = generator.generate_test_cases(
+            &engine
+                .tracker
+                .with_matrix(|m| CoverageMatrix::new())
+                .unwrap(),
+        );
         assert!(!cases.is_empty());
 
         // Simulate running some tests
@@ -2037,7 +2100,11 @@ mod tests {
         // Every failure type should have at least one affected subsystem
         for &ft in FailureType::all() {
             let subs = ft.affected_subsystems();
-            assert!(!subs.is_empty(), "FailureType {:?} has no affected subsystems", ft);
+            assert!(
+                !subs.is_empty(),
+                "FailureType {:?} has no affected subsystems",
+                ft
+            );
         }
     }
 

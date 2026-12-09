@@ -100,7 +100,11 @@ impl ResourceBudget {
     /// Returns the usage ratio (0.0 - 1.0+).
     pub fn usage_ratio(&self) -> f64 {
         if self.capacity == 0.0 {
-            if self.usage == 0.0 { 0.0 } else { f64::INFINITY }
+            if self.usage == 0.0 {
+                0.0
+            } else {
+                f64::INFINITY
+            }
         } else {
             self.usage / self.capacity
         }
@@ -208,9 +212,15 @@ pub enum AdmissionResult {
     /// Request admitted immediately.
     Admitted,
     /// Request queued at the given position.
-    Queued { position: usize, estimated_wait_ms: u64 },
+    Queued {
+        position: usize,
+        estimated_wait_ms: u64,
+    },
     /// Request rejected.
-    Rejected { reason: String, resource: ResourceType },
+    Rejected {
+        reason: String,
+        resource: ResourceType,
+    },
     /// Request shed due to load.
     Shed { reason: String },
 }
@@ -219,7 +229,10 @@ impl fmt::Display for AdmissionResult {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             AdmissionResult::Admitted => write!(f, "ADMITTED"),
-            AdmissionResult::Queued { position, estimated_wait_ms } => {
+            AdmissionResult::Queued {
+                position,
+                estimated_wait_ms,
+            } => {
                 write!(f, "QUEUED (pos={}, wait={}ms)", position, estimated_wait_ms)
             }
             AdmissionResult::Rejected { reason, resource } => {
@@ -561,7 +574,11 @@ impl ResourceUsage {
 
     /// Returns the pressure ratio (0.0 - 1.0+).
     pub fn pressure_ratio(&self, limits: &ResourceLimits) -> f64 {
-        let cpu_ratio = if limits.cpu_limit > 0.0 { self.cpu / limits.cpu_limit } else { 0.0 };
+        let cpu_ratio = if limits.cpu_limit > 0.0 {
+            self.cpu / limits.cpu_limit
+        } else {
+            0.0
+        };
         let ram_ratio = if limits.ram_limit > 0 {
             self.ram_bytes as f64 / limits.ram_limit as f64
         } else {
@@ -837,7 +854,12 @@ impl LoadShedder {
     }
 
     /// Decides if a request should be shed based on its priority.
-    pub fn should_shed(&self, priority: &ResourcePriority, shed_threshold: f64, critical_threshold: f64) -> bool {
+    pub fn should_shed(
+        &self,
+        priority: &ResourcePriority,
+        shed_threshold: f64,
+        critical_threshold: f64,
+    ) -> bool {
         let pressure = self.pressure();
 
         match priority {
@@ -959,16 +981,46 @@ impl ResourceGovernor {
         let max_queue = limits.max_queue_depth;
         let mut budgets = HashMap::new();
 
-        budgets.insert(ResourceType::Cpu, ResourceBudget::new("cpu", limits.cpu_limit));
-        budgets.insert(ResourceType::Ram, ResourceBudget::new("ram", limits.ram_limit as f64));
-        budgets.insert(ResourceType::Vram, ResourceBudget::new("vram", limits.vram_limit as f64));
-        budgets.insert(ResourceType::Io, ResourceBudget::new("io", limits.max_io_ops_per_sec));
-        budgets.insert(ResourceType::Concurrency, ResourceBudget::new("concurrency", limits.max_concurrent_operations as f64));
-        budgets.insert(ResourceType::Queue, ResourceBudget::new("queue", max_queue as f64));
-        budgets.insert(ResourceType::Retry, ResourceBudget::new("retry", limits.max_retries as f64));
-        budgets.insert(ResourceType::Connection, ResourceBudget::new("connection", limits.max_connections as f64));
-        budgets.insert(ResourceType::Latency, ResourceBudget::new("latency", limits.max_latency_ms as f64));
-        budgets.insert(ResourceType::Storage, ResourceBudget::new("storage", limits.max_storage_bytes as f64));
+        budgets.insert(
+            ResourceType::Cpu,
+            ResourceBudget::new("cpu", limits.cpu_limit),
+        );
+        budgets.insert(
+            ResourceType::Ram,
+            ResourceBudget::new("ram", limits.ram_limit as f64),
+        );
+        budgets.insert(
+            ResourceType::Vram,
+            ResourceBudget::new("vram", limits.vram_limit as f64),
+        );
+        budgets.insert(
+            ResourceType::Io,
+            ResourceBudget::new("io", limits.max_io_ops_per_sec),
+        );
+        budgets.insert(
+            ResourceType::Concurrency,
+            ResourceBudget::new("concurrency", limits.max_concurrent_operations as f64),
+        );
+        budgets.insert(
+            ResourceType::Queue,
+            ResourceBudget::new("queue", max_queue as f64),
+        );
+        budgets.insert(
+            ResourceType::Retry,
+            ResourceBudget::new("retry", limits.max_retries as f64),
+        );
+        budgets.insert(
+            ResourceType::Connection,
+            ResourceBudget::new("connection", limits.max_connections as f64),
+        );
+        budgets.insert(
+            ResourceType::Latency,
+            ResourceBudget::new("latency", limits.max_latency_ms as f64),
+        );
+        budgets.insert(
+            ResourceType::Storage,
+            ResourceBudget::new("storage", limits.max_storage_bytes as f64),
+        );
 
         Self {
             budgets: Mutex::new(budgets),
@@ -999,10 +1051,12 @@ impl ResourceGovernor {
     pub fn admit(&self, request: &AdmissionRequest) -> AdmissionResult {
         let limits = match self.limits.lock() {
             Ok(l) => l.clone(),
-            Err(_) => return AdmissionResult::Rejected {
-                reason: "Governor locked".to_string(),
-                resource: ResourceType::Concurrency,
-            },
+            Err(_) => {
+                return AdmissionResult::Rejected {
+                    reason: "Governor locked".to_string(),
+                    resource: ResourceType::Concurrency,
+                }
+            }
         };
 
         // Critical requests are always admitted (but may trigger load shedding for others)
@@ -1013,7 +1067,11 @@ impl ResourceGovernor {
         }
 
         // Check load shedding
-        if self.load_shedder.should_shed(&request.priority, limits.load_shed_threshold, limits.critical_threshold) {
+        if self.load_shedder.should_shed(
+            &request.priority,
+            limits.load_shed_threshold,
+            limits.critical_threshold,
+        ) {
             self.admission_controller.record_shed();
             self.load_shedder.record_shed();
             self.update_stats_shed();
@@ -1031,7 +1089,8 @@ impl ResourceGovernor {
             // CPU
             if let Some(cpu) = budgets.get(&ResourceType::Cpu) {
                 if !cpu.can_acquire(request.cpu_estimate) {
-                    self.admission_controller.record_reject("CPU budget exhausted");
+                    self.admission_controller
+                        .record_reject("CPU budget exhausted");
                     self.update_stats_reject();
                     return AdmissionResult::Rejected {
                         reason: format!("CPU budget exhausted (remaining: {:.4})", cpu.remaining()),
@@ -1043,10 +1102,14 @@ impl ResourceGovernor {
             // RAM
             if let Some(ram) = budgets.get(&ResourceType::Ram) {
                 if !ram.can_acquire(request.ram_estimate as f64) {
-                    self.admission_controller.record_reject("RAM budget exhausted");
+                    self.admission_controller
+                        .record_reject("RAM budget exhausted");
                     self.update_stats_reject();
                     return AdmissionResult::Rejected {
-                        reason: format!("RAM budget exhausted (remaining: {})", ram.remaining() as u64),
+                        reason: format!(
+                            "RAM budget exhausted (remaining: {})",
+                            ram.remaining() as u64
+                        ),
                         resource: ResourceType::Ram,
                     };
                 }
@@ -1055,10 +1118,14 @@ impl ResourceGovernor {
             // VRAM
             if let Some(vram) = budgets.get(&ResourceType::Vram) {
                 if !vram.can_acquire(request.vram_estimate as f64) {
-                    self.admission_controller.record_reject("VRAM budget exhausted");
+                    self.admission_controller
+                        .record_reject("VRAM budget exhausted");
                     self.update_stats_reject();
                     return AdmissionResult::Rejected {
-                        reason: format!("VRAM budget exhausted (remaining: {})", vram.remaining() as u64),
+                        reason: format!(
+                            "VRAM budget exhausted (remaining: {})",
+                            vram.remaining() as u64
+                        ),
                         resource: ResourceType::Vram,
                     };
                 }
@@ -1067,10 +1134,14 @@ impl ResourceGovernor {
             // Concurrency
             if let Some(conc) = budgets.get(&ResourceType::Concurrency) {
                 if !conc.can_acquire(1.0) {
-                    self.admission_controller.record_reject("Concurrency limit reached");
+                    self.admission_controller
+                        .record_reject("Concurrency limit reached");
                     self.update_stats_reject();
                     return AdmissionResult::Rejected {
-                        reason: format!("Concurrency limit reached (remaining: {})", conc.remaining() as u32),
+                        reason: format!(
+                            "Concurrency limit reached (remaining: {})",
+                            conc.remaining() as u32
+                        ),
                         resource: ResourceType::Concurrency,
                     };
                 }
@@ -1080,10 +1151,14 @@ impl ResourceGovernor {
             if request.connection_estimate > 0 {
                 if let Some(conn) = budgets.get(&ResourceType::Connection) {
                     if !conn.can_acquire(request.connection_estimate as f64) {
-                        self.admission_controller.record_reject("Connection limit reached");
+                        self.admission_controller
+                            .record_reject("Connection limit reached");
                         self.update_stats_reject();
                         return AdmissionResult::Rejected {
-                            reason: format!("Connection limit reached (remaining: {})", conn.remaining() as u32),
+                            reason: format!(
+                                "Connection limit reached (remaining: {})",
+                                conn.remaining() as u32
+                            ),
                             resource: ResourceType::Connection,
                         };
                     }
@@ -1094,10 +1169,14 @@ impl ResourceGovernor {
             if request.storage_estimate > 0 {
                 if let Some(stor) = budgets.get(&ResourceType::Storage) {
                     if !stor.can_acquire(request.storage_estimate as f64) {
-                        self.admission_controller.record_reject("Storage budget exhausted");
+                        self.admission_controller
+                            .record_reject("Storage budget exhausted");
                         self.update_stats_reject();
                         return AdmissionResult::Rejected {
-                            reason: format!("Storage budget exhausted (remaining: {})", stor.remaining() as u64),
+                            reason: format!(
+                                "Storage budget exhausted (remaining: {})",
+                                stor.remaining() as u64
+                            ),
                             resource: ResourceType::Storage,
                         };
                     }
@@ -1234,10 +1313,9 @@ impl ResourceGovernor {
     pub fn handle_memory_pressure(&self, level: MemoryPressureLevel) -> Vec<MemoryAction> {
         match level {
             MemoryPressureLevel::Low => vec![MemoryAction::NoAction],
-            MemoryPressureLevel::Medium => vec![
-                MemoryAction::FlushCache,
-                MemoryAction::EvictLowPriority,
-            ],
+            MemoryPressureLevel::Medium => {
+                vec![MemoryAction::FlushCache, MemoryAction::EvictLowPriority]
+            }
             MemoryPressureLevel::High => vec![
                 MemoryAction::FlushAllCaches,
                 MemoryAction::TriggerConsolidation,
@@ -1254,7 +1332,10 @@ impl ResourceGovernor {
 
     /// Returns the current memory pressure level.
     pub fn memory_pressure_level(&self) -> MemoryPressureLevel {
-        self.memory_pressure.lock().map(|mp| *mp).unwrap_or(MemoryPressureLevel::Low)
+        self.memory_pressure
+            .lock()
+            .map(|mp| *mp)
+            .unwrap_or(MemoryPressureLevel::Low)
     }
 
     // -------------------------------------------------------------------------
@@ -1372,13 +1453,15 @@ impl ResourceGovernor {
         usage_map.insert(component.to_string(), usage);
 
         let mut total = self.total_usage.lock().map_err(|e| e.to_string())?;
-        *total = usage_map.values().fold(ResourceUsage::default(), |mut acc, u| {
-            acc.cpu += u.cpu;
-            acc.ram_bytes += u.ram_bytes;
-            acc.vram_bytes += u.vram_bytes;
-            acc.concurrent_operations = acc.concurrent_operations.max(u.concurrent_operations);
-            acc
-        });
+        *total = usage_map
+            .values()
+            .fold(ResourceUsage::default(), |mut acc, u| {
+                acc.cpu += u.cpu;
+                acc.ram_bytes += u.ram_bytes;
+                acc.vram_bytes += u.vram_bytes;
+                acc.concurrent_operations = acc.concurrent_operations.max(u.concurrent_operations);
+                acc
+            });
 
         Ok(())
     }
@@ -1417,7 +1500,10 @@ impl ResourceGovernor {
 
     /// Returns total usage.
     pub fn total_usage(&self) -> ResourceUsage {
-        self.total_usage.lock().map(|u| u.clone()).unwrap_or_default()
+        self.total_usage
+            .lock()
+            .map(|u| u.clone())
+            .unwrap_or_default()
     }
 
     /// Returns active operation count.
@@ -1444,7 +1530,10 @@ impl ResourceGovernor {
     pub fn governor_stats(&self) -> GovernorStats {
         let admission = self.admission_stats();
         GovernorStats {
-            total_requests: admission.admitted + admission.rejected + admission.shed + admission.queued,
+            total_requests: admission.admitted
+                + admission.rejected
+                + admission.shed
+                + admission.queued,
             admitted: admission.admitted,
             rejected: admission.rejected,
             queued: admission.queued,
@@ -1669,12 +1758,17 @@ mod tests {
     fn test_memory_pressure_high() {
         let governor = ResourceGovernor::new();
         // Set high usage
-        governor.update_usage("test", ResourceUsage {
-            cpu: 0.9,
-            ram_bytes: 900 * 1024 * 1024,
-            vram_bytes: 0,
-            concurrent_operations: 0,
-        }).unwrap();
+        governor
+            .update_usage(
+                "test",
+                ResourceUsage {
+                    cpu: 0.9,
+                    ram_bytes: 900 * 1024 * 1024,
+                    vram_bytes: 0,
+                    concurrent_operations: 0,
+                },
+            )
+            .unwrap();
 
         let level = governor.evaluate_memory_pressure();
         assert!(level == MemoryPressureLevel::High || level == MemoryPressureLevel::Critical);
@@ -1709,7 +1803,10 @@ mod tests {
 
     #[test]
     fn test_retry_budget_exhausted() {
-        let limits = ResourceLimits { max_retries: 2, ..Default::default() };
+        let limits = ResourceLimits {
+            max_retries: 2,
+            ..Default::default()
+        };
         let governor = ResourceGovernor::with_limits(limits);
         assert!(governor.consume_retry("comp"));
         assert!(governor.consume_retry("comp"));
@@ -1793,9 +1890,17 @@ mod tests {
     fn test_reset() {
         let governor = ResourceGovernor::new();
         governor.record_operation_start("op1").unwrap();
-        governor.update_usage("test", ResourceUsage {
-            cpu: 0.5, ram_bytes: 1024, vram_bytes: 0, concurrent_operations: 1,
-        }).unwrap();
+        governor
+            .update_usage(
+                "test",
+                ResourceUsage {
+                    cpu: 0.5,
+                    ram_bytes: 1024,
+                    vram_bytes: 0,
+                    concurrent_operations: 1,
+                },
+            )
+            .unwrap();
 
         governor.reset();
         assert_eq!(governor.active_operation_count(), 0);
@@ -1841,11 +1946,8 @@ mod tests {
             .map(|i| {
                 let gov = governor.clone();
                 thread::spawn(move || {
-                    let req = AdmissionRequest::new(
-                        format!("R{}", i),
-                        "comp",
-                        ResourcePriority::Normal,
-                    );
+                    let req =
+                        AdmissionRequest::new(format!("R{}", i), "comp", ResourcePriority::Normal);
                     let _ = gov.admit(&req);
                 })
             })
@@ -1879,7 +1981,10 @@ mod tests {
     #[test]
     fn test_memory_action_display() {
         assert_eq!(format!("{}", MemoryAction::FlushCache), "FLUSH_CACHE");
-        assert_eq!(format!("{}", MemoryAction::EmergencyReadOnly), "EMERGENCY_READ_ONLY");
+        assert_eq!(
+            format!("{}", MemoryAction::EmergencyReadOnly),
+            "EMERGENCY_READ_ONLY"
+        );
     }
 
     #[test]

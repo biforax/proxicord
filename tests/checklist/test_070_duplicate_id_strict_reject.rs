@@ -54,7 +54,11 @@ fn item_070_strict_reject_on_every_id_surface() {
         err.contains("duplicate or deleted vector ID 500"),
         "shadow refusal must NAME the id, got: {err}"
     );
-    assert_eq!(e.shadow_len(), 0, "the refusal must leave nothing half-written");
+    assert_eq!(
+        e.shadow_len(),
+        0,
+        "the refusal must leave nothing half-written"
+    );
 
     // Recovery: the honest insert lands right after every refusal — through
     // the auto-id surface (`add_vectors`), which carries no ids and returns
@@ -63,9 +67,13 @@ fn item_070_strict_reject_on_every_id_surface() {
     // guard and deadlocks) — owned and pinned red by item 288; this item's
     // strict-reject contract lives entirely on the refusal legs, which
     // validate before mutation and return safely.
-    e.add_vectors(&fresh, d).expect("honest insert after refusals");
+    e.add_vectors(&fresh, d)
+        .expect("honest insert after refusals");
     assert_eq!(e.shadow_len(), 2, "the honest batch is intact");
     e.merge_shadow().expect("merge");
     let hits = e.search(&fresh[..d], 3).expect("search");
-    assert_eq!(hits.hits[0].id, 64, "the honest row is live under its auto-assigned id");
+    assert_eq!(
+        hits.hits[0].id, 64,
+        "the honest row is live under its auto-assigned id"
+    );
 }

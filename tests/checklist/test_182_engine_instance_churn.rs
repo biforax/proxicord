@@ -27,7 +27,8 @@ fn item_182_engine_instance_churn() {
             s.spawn(move || {
                 for i in 0..200 {
                     let cfg = small_config(n, dim);
-                    let mut e = ProxicordEngine::with_backend(cfg, proxicord::runtime::BackendKind::Cpu);
+                    let mut e =
+                        ProxicordEngine::with_backend(cfg, proxicord::runtime::BackendKind::Cpu);
                     if i % 4 == 0 {
                         // Every 4th instance even builds + searches + drops.
                         // engine_build retries the (rare) cancel-window race.
@@ -48,8 +49,7 @@ fn item_182_engine_instance_churn() {
                         .search(&qq, 10)
                         .unwrap_or_else(|err| panic!("live engine disturbed by churn: {err}"));
                     assert_eq!(
-                        r.hits,
-                        baseline_hits,
+                        r.hits, baseline_hits,
                         "live answers must be bit-identical during instance churn"
                     );
                 }

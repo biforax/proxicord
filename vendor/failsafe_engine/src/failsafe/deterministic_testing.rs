@@ -95,7 +95,11 @@ pub struct DeterminismTestResult {
 
 impl DeterminismTestResult {
     /// Create a deterministic (consistent) result
-    pub fn deterministic(test_name: &str, num_runs: usize, run_results: Vec<SingleRunResult>) -> Self {
+    pub fn deterministic(
+        test_name: &str,
+        num_runs: usize,
+        run_results: Vec<SingleRunResult>,
+    ) -> Self {
         Self {
             test_id: 0,
             test_name: test_name.to_string(),
@@ -175,13 +179,17 @@ impl fmt::Display for DeterminismTestResult {
             write!(
                 f,
                 "⚠️ NONDETERMINISTIC '{}' ({} runs, {} deviations, marked)",
-                self.test_name, self.num_runs, self.deviations.len()
+                self.test_name,
+                self.num_runs,
+                self.deviations.len()
             )
         } else {
             write!(
                 f,
                 "❌ UNMARKED NONDETERMINISM '{}' ({} runs, {} deviations)",
-                self.test_name, self.num_runs, self.deviations.len()
+                self.test_name,
+                self.num_runs,
+                self.deviations.len()
             )
         }
     }
@@ -212,13 +220,15 @@ impl NondeterminismMarker {
     /// Mark a test as expected-nondeterministic
     pub fn mark_test(&mut self, test_name: &str, reason: &str) {
         self.marked_tests.insert(test_name.to_string());
-        self.reasons.insert(test_name.to_string(), reason.to_string());
+        self.reasons
+            .insert(test_name.to_string(), reason.to_string());
     }
 
     /// Mark a function as expected-nondeterministic
     pub fn mark_function(&mut self, function_name: &str, reason: &str) {
         self.marked_functions.insert(function_name.to_string());
-        self.reasons.insert(function_name.to_string(), reason.to_string());
+        self.reasons
+            .insert(function_name.to_string(), reason.to_string());
     }
 
     /// Check if a test is expected to be nondeterministic
@@ -369,8 +379,11 @@ impl ResultCompactor {
         }
 
         // Compare metric values (within tolerance)
-        for (i, ((name_a, val_a), (name_b, val_b))) in
-            a.metric_values.iter().zip(b.metric_values.iter()).enumerate()
+        for (i, ((name_a, val_a), (name_b, val_b))) in a
+            .metric_values
+            .iter()
+            .zip(b.metric_values.iter())
+            .enumerate()
         {
             if name_a != name_b {
                 deviations.push(Deviation {
@@ -547,10 +560,8 @@ pub struct DeterminismTestEngine {
 
 impl DeterminismTestEngine {
     pub fn new(config: DeterminismConfig) -> Self {
-        let compactor = ResultCompactor::with_tolerance(
-            config.time_tolerance_ms,
-            config.metric_tolerance,
-        );
+        let compactor =
+            ResultCompactor::with_tolerance(config.time_tolerance_ms, config.metric_tolerance);
         Self {
             config,
             compactor,
@@ -577,7 +588,11 @@ impl DeterminismTestEngine {
     }
 
     /// Register a simple deterministic test (run function repeated N times)
-    pub fn register_deterministic_test(&self, name: &str, run_fn: Arc<dyn Fn() -> SingleRunResult + Send + Sync>) {
+    pub fn register_deterministic_test(
+        &self,
+        name: &str,
+        run_fn: Arc<dyn Fn() -> SingleRunResult + Send + Sync>,
+    ) {
         self.register_test(DeterminismTestCase {
             name: name.to_string(),
             run_fn,
@@ -586,7 +601,12 @@ impl DeterminismTestEngine {
     }
 
     /// Register a test expected to be nondeterministic
-    pub fn register_nondeterministic_test(&self, name: &str, run_fn: Arc<dyn Fn() -> SingleRunResult + Send + Sync>, reason: &str) {
+    pub fn register_nondeterministic_test(
+        &self,
+        name: &str,
+        run_fn: Arc<dyn Fn() -> SingleRunResult + Send + Sync>,
+        reason: &str,
+    ) {
         if let Ok(mut marker) = self.marker.lock() {
             marker.mark_test(name, reason);
         }
@@ -614,7 +634,11 @@ impl DeterminismTestEngine {
         Some(self.run_test_inner(&name, &run_fn))
     }
 
-    fn run_test_inner(&self, name: &str, run_fn: &Arc<dyn Fn() -> SingleRunResult + Send + Sync>) -> DeterminismTestResult {
+    fn run_test_inner(
+        &self,
+        name: &str,
+        run_fn: &Arc<dyn Fn() -> SingleRunResult + Send + Sync>,
+    ) -> DeterminismTestResult {
         let num_runs = self.config.runs_per_test;
         let mut run_results = Vec::with_capacity(num_runs);
 
@@ -639,12 +663,21 @@ impl DeterminismTestEngine {
         }
 
         // Check if nondeterminism is expected
-        let expected_nd = self.marker.lock().ok().map_or(false, |m| m.is_expected(name));
+        let expected_nd = self
+            .marker
+            .lock()
+            .ok()
+            .map_or(false, |m| m.is_expected(name));
 
         if consistent {
             DeterminismTestResult::deterministic(name, num_runs, run_results)
         } else if expected_nd {
-            DeterminismTestResult::expected_nondeterministic(name, num_runs, deviations, run_results)
+            DeterminismTestResult::expected_nondeterministic(
+                name,
+                num_runs,
+                deviations,
+                run_results,
+            )
         } else {
             DeterminismTestResult::nondeterministic(name, num_runs, deviations, run_results)
         }
@@ -655,7 +688,11 @@ impl DeterminismTestEngine {
         let test_names: Vec<(String, bool)> = self
             .test_cases
             .lock()
-            .map(|c| c.iter().map(|tc| (tc.name.clone(), tc.expected_nondeterministic)).collect())
+            .map(|c| {
+                c.iter()
+                    .map(|tc| (tc.name.clone(), tc.expected_nondeterministic))
+                    .collect()
+            })
             .unwrap_or_default();
 
         let mut all_results = Vec::new();
@@ -750,21 +787,31 @@ pub enum DeterminismCertification {
 impl fmt::Debug for DeterminismCertification {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Passed { total_tests, deterministic, properly_marked_nondeterministic } => {
-                f.debug_struct("Passed")
-                    .field("total_tests", total_tests)
-                    .field("deterministic", deterministic)
-                    .field("properly_marked_nondeterministic", properly_marked_nondeterministic)
-                    .finish()
-            }
-            Self::Failed { total_tests, deterministic, improperly_unmarked, failed_tests } => {
-                f.debug_struct("Failed")
-                    .field("total_tests", total_tests)
-                    .field("deterministic", deterministic)
-                    .field("improperly_unmarked", improperly_unmarked)
-                    .field("failed_tests", failed_tests)
-                    .finish()
-            }
+            Self::Passed {
+                total_tests,
+                deterministic,
+                properly_marked_nondeterministic,
+            } => f
+                .debug_struct("Passed")
+                .field("total_tests", total_tests)
+                .field("deterministic", deterministic)
+                .field(
+                    "properly_marked_nondeterministic",
+                    properly_marked_nondeterministic,
+                )
+                .finish(),
+            Self::Failed {
+                total_tests,
+                deterministic,
+                improperly_unmarked,
+                failed_tests,
+            } => f
+                .debug_struct("Failed")
+                .field("total_tests", total_tests)
+                .field("deterministic", deterministic)
+                .field("improperly_unmarked", improperly_unmarked)
+                .field("failed_tests", failed_tests)
+                .finish(),
         }
     }
 }
@@ -863,8 +910,14 @@ mod tests {
         assert_eq!(format!("{}", DeviationKind::OutputHash), "OutputHash");
         assert_eq!(format!("{}", DeviationKind::StateHash), "StateHash");
         assert_eq!(format!("{}", DeviationKind::ExecutionTime), "ExecutionTime");
-        assert_eq!(format!("{}", DeviationKind::ResponseContent), "ResponseContent");
-        assert_eq!(format!("{}", DeviationKind::OrderOfOperations), "OrderOfOperations");
+        assert_eq!(
+            format!("{}", DeviationKind::ResponseContent),
+            "ResponseContent"
+        );
+        assert_eq!(
+            format!("{}", DeviationKind::OrderOfOperations),
+            "OrderOfOperations"
+        );
         assert_eq!(format!("{}", DeviationKind::MetricValues), "MetricValues");
     }
 
@@ -1292,16 +1345,19 @@ mod tests {
         let counter = Arc::new(Mutex::new(0u64));
 
         let counter_clone = counter.clone();
-        engine.register_deterministic_test("deterministic_test", Arc::new(move || {
-            let mut c = counter_clone.lock().unwrap();
-            *c += 1;
-            let mut result = SingleRunResult::new(*c as usize);
-            result.output_hash = 42; // Always same
-            result.state_hash = 99; // Always same
-            result.response_code = 200;
-            result.execution_time_ms = 10;
-            result
-        }));
+        engine.register_deterministic_test(
+            "deterministic_test",
+            Arc::new(move || {
+                let mut c = counter_clone.lock().unwrap();
+                *c += 1;
+                let mut result = SingleRunResult::new(*c as usize);
+                result.output_hash = 42; // Always same
+                result.state_hash = 99; // Always same
+                result.response_code = 200;
+                result.execution_time_ms = 10;
+                result
+            }),
+        );
 
         let results = engine.run_all();
         assert_eq!(results.len(), 1);
@@ -1352,15 +1408,18 @@ mod tests {
         let counter = Arc::new(Mutex::new(0u64));
 
         let counter_clone = counter.clone();
-        engine.register_deterministic_test("should_be_deterministic", Arc::new(move || {
-            let mut c = counter_clone.lock().unwrap();
-            *c += 1;
-            let mut result = SingleRunResult::new(*c as usize);
-            result.output_hash = *c; // Different each time — NOT expected
-            result.state_hash = *c;
-            result.response_code = 200;
-            result
-        }));
+        engine.register_deterministic_test(
+            "should_be_deterministic",
+            Arc::new(move || {
+                let mut c = counter_clone.lock().unwrap();
+                *c += 1;
+                let mut result = SingleRunResult::new(*c as usize);
+                result.output_hash = *c; // Different each time — NOT expected
+                result.state_hash = *c;
+                result.response_code = 200;
+                result
+            }),
+        );
 
         let results = engine.run_all();
         assert_eq!(results.len(), 1);
@@ -1561,11 +1620,14 @@ mod tests {
         let engine = DeterminismTestEngine::default_recommended();
 
         // Deterministic
-        engine.register_deterministic_test("det1", Arc::new(|| {
-            let mut r = SingleRunResult::new(1);
-            r.output_hash = 42;
-            r
-        }));
+        engine.register_deterministic_test(
+            "det1",
+            Arc::new(|| {
+                let mut r = SingleRunResult::new(1);
+                r.output_hash = 42;
+                r
+            }),
+        );
 
         // Expected nondeterministic
         let counter = Arc::new(Mutex::new(0u64));
@@ -1583,11 +1645,14 @@ mod tests {
         );
 
         // Another deterministic
-        engine.register_deterministic_test("det2", Arc::new(|| {
-            let mut r = SingleRunResult::new(1);
-            r.output_hash = 99;
-            r
-        }));
+        engine.register_deterministic_test(
+            "det2",
+            Arc::new(|| {
+                let mut r = SingleRunResult::new(1);
+                r.output_hash = 99;
+                r
+            }),
+        );
 
         let results = engine.run_all();
         assert_eq!(results.len(), 3);
@@ -1610,7 +1675,8 @@ mod tests {
         // Register tests
         engine.register_deterministic_test("kernel_validate", Arc::new(|| SingleRunResult::new(1)));
         engine.register_deterministic_test("invariant_check", Arc::new(|| SingleRunResult::new(2)));
-        engine.register_deterministic_test("state_transition", Arc::new(|| SingleRunResult::new(3)));
+        engine
+            .register_deterministic_test("state_transition", Arc::new(|| SingleRunResult::new(3)));
 
         let certifier = DeterminismCertifier::new(engine.clone());
         let cert = certifier.certify();

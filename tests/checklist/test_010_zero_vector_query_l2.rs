@@ -67,10 +67,7 @@ fn zero_query_at_boundary_dims_stays_finite() {
         assert_wellformed(&hits, 8, n);
         // Every returned distance equals the row's squared norm (d2(0, w)).
         for (id, dist) in &hits {
-            let norm_sq: f32 = row(&vectors, d, *id as usize)
-                .iter()
-                .map(|x| x * x)
-                .sum();
+            let norm_sq: f32 = row(&vectors, d, *id as usize).iter().map(|x| x * x).sum();
             assert!(
                 (dist - norm_sq).abs() <= 1e-3 * (1.0 + norm_sq.abs()),
                 "dim {d}: zero-query distance {dist} vs squared norm {norm_sq}"

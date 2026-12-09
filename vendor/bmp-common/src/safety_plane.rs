@@ -41,7 +41,10 @@ impl SafetyState {
     pub fn accepts_operations(&self) -> bool {
         matches!(
             self,
-            SafetyState::Normal | SafetyState::Degraded | SafetyState::Probation | SafetyState::Verified
+            SafetyState::Normal
+                | SafetyState::Degraded
+                | SafetyState::Probation
+                | SafetyState::Verified
         )
     }
 
@@ -125,7 +128,9 @@ pub enum SafetyEventType {
 }
 
 /// Severity level for safety events.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub enum SafetySeverity {
     Info,
     Warning,
@@ -284,7 +289,14 @@ impl SafetyPlane for InMemorySafetyPlane {
 
         // Record event
         let event = SafetyEvent {
-            id: format!("{}-{}", component_id, std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis()),
+            id: format!(
+                "{}-{}",
+                component_id,
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_millis()
+            ),
             component: component_id.to_string(),
             event_type: SafetyEventType::FailureDetected,
             severity: SafetySeverity::Error,
@@ -322,7 +334,14 @@ impl SafetyPlane for InMemorySafetyPlane {
         states.insert(component_id.to_string(), SafetyState::Quarantined);
 
         let event = SafetyEvent {
-            id: format!("{}-quarantine-{}", component_id, std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis()),
+            id: format!(
+                "{}-quarantine-{}",
+                component_id,
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_millis()
+            ),
             component: component_id.to_string(),
             event_type: SafetyEventType::Quarantined,
             severity: SafetySeverity::Critical,
@@ -340,7 +359,14 @@ impl SafetyPlane for InMemorySafetyPlane {
         states.insert(component_id.to_string(), SafetyState::Normal);
 
         let event = SafetyEvent {
-            id: format!("{}-release-{}", component_id, std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis()),
+            id: format!(
+                "{}-release-{}",
+                component_id,
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_millis()
+            ),
             component: component_id.to_string(),
             event_type: SafetyEventType::QuarantineReleased,
             severity: SafetySeverity::Info,
@@ -448,14 +474,20 @@ mod tests {
     fn test_circuit_breaker_trips() {
         let plane = InMemorySafetyPlane::new();
 
-        assert_eq!(plane.circuit_breaker_state("engine_a"), CircuitBreakerState::Closed);
+        assert_eq!(
+            plane.circuit_breaker_state("engine_a"),
+            CircuitBreakerState::Closed
+        );
 
         // Three failures trip the circuit breaker
         plane.report_failure("engine_a", "f1");
         plane.report_failure("engine_a", "f2");
         plane.report_failure("engine_a", "f3");
 
-        assert_eq!(plane.circuit_breaker_state("engine_a"), CircuitBreakerState::Open);
+        assert_eq!(
+            plane.circuit_breaker_state("engine_a"),
+            CircuitBreakerState::Open
+        );
         assert!(!plane.can_accept_operations("engine_a"));
     }
 
@@ -472,7 +504,10 @@ mod tests {
         plane.report_recovery("engine_a");
 
         assert!(plane.can_accept_operations("engine_a"));
-        assert_eq!(plane.circuit_breaker_state("engine_a"), CircuitBreakerState::Closed);
+        assert_eq!(
+            plane.circuit_breaker_state("engine_a"),
+            CircuitBreakerState::Closed
+        );
     }
 
     #[test]

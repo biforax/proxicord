@@ -13,7 +13,10 @@ use proxicord::engine_interface::{BmpEngine, EngineRequest, OP_ADD, OP_SEARCH};
 fn item_293_f64_to_f32_overflow_caught() {
     // The downcast behavior itself: Rust parses overflow to Inf, never errors.
     let overflowed: f32 = "1e100".parse().expect("decimal parse");
-    assert!(overflowed.is_infinite() && overflowed > 0.0, "1e100 as f32 must overflow to +Inf");
+    assert!(
+        overflowed.is_infinite() && overflowed > 0.0,
+        "1e100 as f32 must overflow to +Inf"
+    );
 
     let dim = 16;
     let e = build_engine_locked(400, dim, 293);
@@ -28,10 +31,9 @@ fn item_293_f64_to_f32_overflow_caught() {
     // BMP query entry: the decimal string is refused by name.
     let mut payload = vec!["1e100".to_string()];
     payload.extend((1..dim).map(|_| "0.5".to_string()));
-    let resp = futures::executor::block_on(e.execute(&EngineRequest::with_payload(
-        OP_SEARCH,
-        payload.join(","),
-    )));
+    let resp = futures::executor::block_on(
+        e.execute(&EngineRequest::with_payload(OP_SEARCH, payload.join(","))),
+    );
     assert!(!resp.success, "overflowed BMP query must refuse");
     assert!(resp.message.contains("non-finite"), "got: {}", resp.message);
 
@@ -46,7 +48,11 @@ fn item_293_f64_to_f32_overflow_caught() {
         err.contains("non-finite"),
         "the insert gate must name the refusal, got: {err}"
     );
-    assert_eq!(e.shadow_len(), 0, "the refused batch must not mutate the shadow");
+    assert_eq!(
+        e.shadow_len(),
+        0,
+        "the refused batch must not mutate the shadow"
+    );
 
     // BMP insert entry: refused before any shadow mutation.
     let mut req = EngineRequest::with_payload(OP_ADD, "1e100,0.5");

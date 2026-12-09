@@ -146,7 +146,9 @@ impl fmt::Display for RecoveryStep {
         write!(
             f,
             "Step[{}] {} ({:?}) {}",
-            self.step_number, self.action, self.duration,
+            self.step_number,
+            self.action,
+            self.duration,
             if self.success { "✓" } else { "✗" }
         )
     }
@@ -204,7 +206,8 @@ pub struct SafetyEvidence {
 impl SafetyEvidence {
     /// Check if all invariants passed
     pub fn all_invariants_passed(&self) -> bool {
-        !self.invariants_checked.is_empty() && self.invariants_checked.len() == self.invariants_passed.len()
+        !self.invariants_checked.is_empty()
+            && self.invariants_checked.len() == self.invariants_passed.len()
     }
 
     /// Check if recovery was successful
@@ -287,7 +290,9 @@ pub struct EvidenceHasher {
 
 impl EvidenceHasher {
     pub fn new() -> Self {
-        Self { salt: 0xa5b9c3d7e1f28460 }
+        Self {
+            salt: 0xa5b9c3d7e1f28460,
+        }
     }
 
     /// Hash an evidence record
@@ -380,10 +385,12 @@ impl EvidenceStore {
 
     /// Get evidence by ID
     pub fn get(&self, evidence_id: u64) -> Option<SafetyEvidence> {
-        self.records
-            .lock()
-            .ok()
-            .and_then(|records| records.iter().find(|e| e.evidence_id == evidence_id).cloned())
+        self.records.lock().ok().and_then(|records| {
+            records
+                .iter()
+                .find(|e| e.evidence_id == evidence_id)
+                .cloned()
+        })
     }
 
     /// Get all evidence
@@ -400,7 +407,12 @@ impl EvidenceStore {
     pub fn by_failure_class(&self, fc: EvidenceFailureClass) -> Vec<SafetyEvidence> {
         self.records
             .lock()
-            .map(|r| r.iter().filter(|e| e.failure_class == fc).cloned().collect())
+            .map(|r| {
+                r.iter()
+                    .filter(|e| e.failure_class == fc)
+                    .cloned()
+                    .collect()
+            })
             .unwrap_or_default()
     }
 
@@ -482,16 +494,25 @@ impl EvidenceVerifier {
 
         // Check latency bounds
         if evidence.detection_latency > Duration::from_secs(60) {
-            issues.push(format!("Detection latency too high: {:?}", evidence.detection_latency));
+            issues.push(format!(
+                "Detection latency too high: {:?}",
+                evidence.detection_latency
+            ));
         }
         if evidence.containment_latency > Duration::from_secs(120) {
-            issues.push(format!("Containment latency too high: {:?}", evidence.containment_latency));
+            issues.push(format!(
+                "Containment latency too high: {:?}",
+                evidence.containment_latency
+            ));
         }
 
         // Check quality score
         let score = evidence.quality_score();
         if score < self.min_quality_score {
-            issues.push(format!("Quality score too low: {:.2} < {:.2}", score, self.min_quality_score));
+            issues.push(format!(
+                "Quality score too low: {:.2} < {:.2}",
+                score, self.min_quality_score
+            ));
         }
 
         EvidenceVerificationResult {
@@ -552,7 +573,10 @@ impl fmt::Display for EvidenceVerificationResult {
         write!(
             f,
             "Verification(valid={} score={:.2} hash={} issues={})",
-            self.valid, self.quality_score, self.hash_valid, self.issues.len()
+            self.valid,
+            self.quality_score,
+            self.hash_valid,
+            self.issues.len()
         )
     }
 }
@@ -798,10 +822,12 @@ impl SafetyEvidenceEngine {
             stats.total_generated += 1;
             stats.total_stored += 1;
             let n = stats.total_generated as f64;
-            stats.avg_detection_latency_ms =
-                (stats.avg_detection_latency_ms * (n - 1.0) + evidence.detection_latency.as_millis() as f64) / n;
-            stats.avg_containment_latency_ms =
-                (stats.avg_containment_latency_ms * (n - 1.0) + evidence.containment_latency.as_millis() as f64) / n;
+            stats.avg_detection_latency_ms = (stats.avg_detection_latency_ms * (n - 1.0)
+                + evidence.detection_latency.as_millis() as f64)
+                / n;
+            stats.avg_containment_latency_ms = (stats.avg_containment_latency_ms * (n - 1.0)
+                + evidence.containment_latency.as_millis() as f64)
+                / n;
         }
     }
 
@@ -854,7 +880,10 @@ mod tests {
 
     #[test]
     fn test_failure_class_display() {
-        assert_eq!(format!("{}", EvidenceFailureClass::DataCorruption), "DataCorruption");
+        assert_eq!(
+            format!("{}", EvidenceFailureClass::DataCorruption),
+            "DataCorruption"
+        );
     }
 
     // ---- EvidenceSystemState ----
@@ -868,7 +897,10 @@ mod tests {
 
     #[test]
     fn test_fallback_display() {
-        assert_eq!(format!("{}", EvidenceFallbackAction::Quarantine), "Quarantine");
+        assert_eq!(
+            format!("{}", EvidenceFallbackAction::Quarantine),
+            "Quarantine"
+        );
     }
 
     // ---- RecoveryStep ----
@@ -1114,19 +1146,31 @@ mod tests {
     fn test_hasher_different_inputs() {
         let hasher = EvidenceHasher::new();
         let mut e1 = SafetyEvidence {
-            evidence_id: 1, incident_id: 1,
+            evidence_id: 1,
+            incident_id: 1,
             failure_class: EvidenceFailureClass::Transient,
             severity: EvidenceSeverity::Low,
             initial_state: EvidenceSystemState::Normal,
             detected_at: Instant::now(),
             detection_latency: Duration::from_millis(10),
             containment_latency: Duration::from_millis(50),
-            blast_radius: EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
+            blast_radius: EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
             fallback_selected: EvidenceFallbackAction::Retry,
-            state_preserved: true, recovery_steps: vec![], recovery_duration: Duration::ZERO,
-            invariants_checked: vec![], invariants_passed: vec![],
-            data_integrity_verified: true, final_state: EvidenceSystemState::Normal,
-            evidence_hash: 0, component: "a".into(), description: "d".into(),
+            state_preserved: true,
+            recovery_steps: vec![],
+            recovery_duration: Duration::ZERO,
+            invariants_checked: vec![],
+            invariants_passed: vec![],
+            data_integrity_verified: true,
+            final_state: EvidenceSystemState::Normal,
+            evidence_hash: 0,
+            component: "a".into(),
+            description: "d".into(),
         };
         let mut e2 = e1.clone();
         e2.component = "b".into();
@@ -1139,19 +1183,31 @@ mod tests {
     fn test_hasher_verify() {
         let hasher = EvidenceHasher::new();
         let mut evidence = SafetyEvidence {
-            evidence_id: 1, incident_id: 1,
+            evidence_id: 1,
+            incident_id: 1,
             failure_class: EvidenceFailureClass::Transient,
             severity: EvidenceSeverity::Low,
             initial_state: EvidenceSystemState::Normal,
             detected_at: Instant::now(),
             detection_latency: Duration::from_millis(10),
             containment_latency: Duration::from_millis(50),
-            blast_radius: EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
+            blast_radius: EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
             fallback_selected: EvidenceFallbackAction::Retry,
-            state_preserved: true, recovery_steps: vec![], recovery_duration: Duration::ZERO,
-            invariants_checked: vec![], invariants_passed: vec![],
-            data_integrity_verified: true, final_state: EvidenceSystemState::Normal,
-            evidence_hash: 0, component: "comp".into(), description: "desc".into(),
+            state_preserved: true,
+            recovery_steps: vec![],
+            recovery_duration: Duration::ZERO,
+            invariants_checked: vec![],
+            invariants_passed: vec![],
+            data_integrity_verified: true,
+            final_state: EvidenceSystemState::Normal,
+            evidence_hash: 0,
+            component: "comp".into(),
+            description: "desc".into(),
         };
         evidence.evidence_hash = hasher.hash_evidence(&evidence);
         assert!(hasher.verify(&evidence));
@@ -1170,19 +1226,31 @@ mod tests {
         let store = EvidenceStore::new(2);
         for i in 0..5 {
             let evidence = SafetyEvidence {
-                evidence_id: i, incident_id: i,
+                evidence_id: i,
+                incident_id: i,
                 failure_class: EvidenceFailureClass::Transient,
                 severity: EvidenceSeverity::Low,
                 initial_state: EvidenceSystemState::Normal,
                 detected_at: Instant::now(),
                 detection_latency: Duration::from_millis(10),
                 containment_latency: Duration::from_millis(50),
-                blast_radius: EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
+                blast_radius: EvidenceBlastRadius {
+                    affected_components: vec![],
+                    affected_namespaces: vec![],
+                    data_scope: "none".into(),
+                    mutation_scope: "none".into(),
+                },
                 fallback_selected: EvidenceFallbackAction::Retry,
-                state_preserved: true, recovery_steps: vec![], recovery_duration: Duration::ZERO,
-                invariants_checked: vec![], invariants_passed: vec![],
-                data_integrity_verified: true, final_state: EvidenceSystemState::Normal,
-                evidence_hash: 0, component: "comp".into(), description: "desc".into(),
+                state_preserved: true,
+                recovery_steps: vec![],
+                recovery_duration: Duration::ZERO,
+                invariants_checked: vec![],
+                invariants_passed: vec![],
+                data_integrity_verified: true,
+                final_state: EvidenceSystemState::Normal,
+                evidence_hash: 0,
+                component: "comp".into(),
+                description: "desc".into(),
             };
             store.store(evidence);
         }
@@ -1192,25 +1260,46 @@ mod tests {
     #[test]
     fn test_store_by_failure_class() {
         let store = EvidenceStore::new(100);
-        for fc in [EvidenceFailureClass::Transient, EvidenceFailureClass::DataCorruption, EvidenceFailureClass::Transient] {
+        for fc in [
+            EvidenceFailureClass::Transient,
+            EvidenceFailureClass::DataCorruption,
+            EvidenceFailureClass::Transient,
+        ] {
             let evidence = SafetyEvidence {
-                evidence_id: 0, incident_id: 0,
+                evidence_id: 0,
+                incident_id: 0,
                 failure_class: fc,
                 severity: EvidenceSeverity::Low,
                 initial_state: EvidenceSystemState::Normal,
                 detected_at: Instant::now(),
                 detection_latency: Duration::from_millis(10),
                 containment_latency: Duration::from_millis(50),
-                blast_radius: EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
+                blast_radius: EvidenceBlastRadius {
+                    affected_components: vec![],
+                    affected_namespaces: vec![],
+                    data_scope: "none".into(),
+                    mutation_scope: "none".into(),
+                },
                 fallback_selected: EvidenceFallbackAction::Retry,
-                state_preserved: true, recovery_steps: vec![], recovery_duration: Duration::ZERO,
-                invariants_checked: vec![], invariants_passed: vec![],
-                data_integrity_verified: true, final_state: EvidenceSystemState::Normal,
-                evidence_hash: 0, component: "comp".into(), description: "desc".into(),
+                state_preserved: true,
+                recovery_steps: vec![],
+                recovery_duration: Duration::ZERO,
+                invariants_checked: vec![],
+                invariants_passed: vec![],
+                data_integrity_verified: true,
+                final_state: EvidenceSystemState::Normal,
+                evidence_hash: 0,
+                component: "comp".into(),
+                description: "desc".into(),
             };
             store.store(evidence);
         }
-        assert_eq!(store.by_failure_class(EvidenceFailureClass::Transient).len(), 2);
+        assert_eq!(
+            store
+                .by_failure_class(EvidenceFailureClass::Transient)
+                .len(),
+            2
+        );
     }
 
     // ---- EvidenceVerifier ----
@@ -1220,19 +1309,31 @@ mod tests {
         let verifier = EvidenceVerifier::new();
         let hasher = EvidenceHasher::new();
         let mut evidence = SafetyEvidence {
-            evidence_id: 0, incident_id: 0,
+            evidence_id: 0,
+            incident_id: 0,
             failure_class: EvidenceFailureClass::Transient,
             severity: EvidenceSeverity::Low,
             initial_state: EvidenceSystemState::Normal,
             detected_at: Instant::now(),
             detection_latency: Duration::from_millis(100),
             containment_latency: Duration::from_millis(50),
-            blast_radius: EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
+            blast_radius: EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
             fallback_selected: EvidenceFallbackAction::Retry,
-            state_preserved: true, recovery_steps: vec![], recovery_duration: Duration::ZERO,
-            invariants_checked: vec!["I1".into()], invariants_passed: vec!["I1".into()],
-            data_integrity_verified: true, final_state: EvidenceSystemState::Normal,
-            evidence_hash: 0, component: "comp".into(), description: "desc".into(),
+            state_preserved: true,
+            recovery_steps: vec![],
+            recovery_duration: Duration::ZERO,
+            invariants_checked: vec!["I1".into()],
+            invariants_passed: vec!["I1".into()],
+            data_integrity_verified: true,
+            final_state: EvidenceSystemState::Normal,
+            evidence_hash: 0,
+            component: "comp".into(),
+            description: "desc".into(),
         };
         evidence.evidence_hash = hasher.hash_evidence(&evidence);
         let result = verifier.verify_integrity(&evidence);
@@ -1243,20 +1344,31 @@ mod tests {
     fn test_verifier_hash_mismatch() {
         let verifier = EvidenceVerifier::new();
         let evidence = SafetyEvidence {
-            evidence_id: 0, incident_id: 0,
+            evidence_id: 0,
+            incident_id: 0,
             failure_class: EvidenceFailureClass::Transient,
             severity: EvidenceSeverity::Low,
             initial_state: EvidenceSystemState::Normal,
             detected_at: Instant::now(),
             detection_latency: Duration::from_millis(100),
             containment_latency: Duration::from_millis(50),
-            blast_radius: EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
+            blast_radius: EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
             fallback_selected: EvidenceFallbackAction::Retry,
-            state_preserved: true, recovery_steps: vec![], recovery_duration: Duration::ZERO,
-            invariants_checked: vec!["I1".into()], invariants_passed: vec!["I1".into()],
-            data_integrity_verified: true, final_state: EvidenceSystemState::Normal,
+            state_preserved: true,
+            recovery_steps: vec![],
+            recovery_duration: Duration::ZERO,
+            invariants_checked: vec!["I1".into()],
+            invariants_passed: vec!["I1".into()],
+            data_integrity_verified: true,
+            final_state: EvidenceSystemState::Normal,
             evidence_hash: 999, // Wrong hash
-            component: "comp".into(), description: "desc".into(),
+            component: "comp".into(),
+            description: "desc".into(),
         };
         let result = verifier.verify_integrity(&evidence);
         assert!(!result.valid);
@@ -1268,24 +1380,39 @@ mod tests {
         let verifier = EvidenceVerifier::new();
         let hasher = EvidenceHasher::new();
         let mut evidence = SafetyEvidence {
-            evidence_id: 0, incident_id: 0,
+            evidence_id: 0,
+            incident_id: 0,
             failure_class: EvidenceFailureClass::Transient,
             severity: EvidenceSeverity::Low,
             initial_state: EvidenceSystemState::Normal,
             detected_at: Instant::now(),
             detection_latency: Duration::from_millis(100),
             containment_latency: Duration::from_millis(50),
-            blast_radius: EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
+            blast_radius: EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
             fallback_selected: EvidenceFallbackAction::Retry,
-            state_preserved: true, recovery_steps: vec![], recovery_duration: Duration::ZERO,
-            invariants_checked: vec!["I1".into()], invariants_passed: vec!["I1".into()],
-            data_integrity_verified: true, final_state: EvidenceSystemState::Normal,
-            evidence_hash: 0, component: "".into(), description: "desc".into(),
+            state_preserved: true,
+            recovery_steps: vec![],
+            recovery_duration: Duration::ZERO,
+            invariants_checked: vec!["I1".into()],
+            invariants_passed: vec!["I1".into()],
+            data_integrity_verified: true,
+            final_state: EvidenceSystemState::Normal,
+            evidence_hash: 0,
+            component: "".into(),
+            description: "desc".into(),
         };
         evidence.evidence_hash = hasher.hash_evidence(&evidence);
         let result = verifier.verify_integrity(&evidence);
         assert!(!result.valid);
-        assert!(result.issues.iter().any(|i| i.contains("Missing component")));
+        assert!(result
+            .issues
+            .iter()
+            .any(|i| i.contains("Missing component")));
     }
 
     #[test]
@@ -1293,24 +1420,39 @@ mod tests {
         let verifier = EvidenceVerifier::new();
         let hasher = EvidenceHasher::new();
         let mut evidence = SafetyEvidence {
-            evidence_id: 0, incident_id: 0,
+            evidence_id: 0,
+            incident_id: 0,
             failure_class: EvidenceFailureClass::Transient,
             severity: EvidenceSeverity::Low,
             initial_state: EvidenceSystemState::Normal,
             detected_at: Instant::now(),
             detection_latency: Duration::from_millis(100),
             containment_latency: Duration::from_millis(50),
-            blast_radius: EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
+            blast_radius: EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
             fallback_selected: EvidenceFallbackAction::Retry,
-            state_preserved: true, recovery_steps: vec![], recovery_duration: Duration::ZERO,
-            invariants_checked: vec!["I1".into(), "I2".into()], invariants_passed: vec!["I1".into()],
-            data_integrity_verified: true, final_state: EvidenceSystemState::Normal,
-            evidence_hash: 0, component: "comp".into(), description: "desc".into(),
+            state_preserved: true,
+            recovery_steps: vec![],
+            recovery_duration: Duration::ZERO,
+            invariants_checked: vec!["I1".into(), "I2".into()],
+            invariants_passed: vec!["I1".into()],
+            data_integrity_verified: true,
+            final_state: EvidenceSystemState::Normal,
+            evidence_hash: 0,
+            component: "comp".into(),
+            description: "desc".into(),
         };
         evidence.evidence_hash = hasher.hash_evidence(&evidence);
         let result = verifier.verify_integrity(&evidence);
         assert!(!result.valid);
-        assert!(result.issues.iter().any(|i| i.contains("Invariant failure")));
+        assert!(result
+            .issues
+            .iter()
+            .any(|i| i.contains("Invariant failure")));
     }
 
     #[test]
@@ -1320,19 +1462,31 @@ mod tests {
         let mut evidences = Vec::new();
         for i in 0..5 {
             let mut e = SafetyEvidence {
-                evidence_id: i, incident_id: i,
+                evidence_id: i,
+                incident_id: i,
                 failure_class: EvidenceFailureClass::Transient,
                 severity: EvidenceSeverity::Low,
                 initial_state: EvidenceSystemState::Normal,
                 detected_at: Instant::now(),
                 detection_latency: Duration::from_millis(100),
                 containment_latency: Duration::from_millis(50),
-                blast_radius: EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
+                blast_radius: EvidenceBlastRadius {
+                    affected_components: vec![],
+                    affected_namespaces: vec![],
+                    data_scope: "none".into(),
+                    mutation_scope: "none".into(),
+                },
                 fallback_selected: EvidenceFallbackAction::Retry,
-                state_preserved: true, recovery_steps: vec![], recovery_duration: Duration::ZERO,
-                invariants_checked: vec!["I1".into()], invariants_passed: vec!["I1".into()],
-                data_integrity_verified: true, final_state: EvidenceSystemState::Normal,
-                evidence_hash: 0, component: "comp".into(), description: "desc".into(),
+                state_preserved: true,
+                recovery_steps: vec![],
+                recovery_duration: Duration::ZERO,
+                invariants_checked: vec!["I1".into()],
+                invariants_passed: vec!["I1".into()],
+                data_integrity_verified: true,
+                final_state: EvidenceSystemState::Normal,
+                evidence_hash: 0,
+                component: "comp".into(),
+                description: "desc".into(),
             };
             e.evidence_hash = hasher.hash_evidence(&e);
             evidences.push(e);
@@ -1402,15 +1556,27 @@ mod tests {
     fn test_engine_verify_evidence() {
         let engine = SafetyEvidenceEngine::default_recommended();
         let evidence = engine.generate_evidence(
-            "comp", "desc",
-            EvidenceFailureClass::Transient, EvidenceSeverity::Low,
+            "comp",
+            "desc",
+            EvidenceFailureClass::Transient,
+            EvidenceSeverity::Low,
             EvidenceSystemState::Normal,
-            Duration::from_millis(10), Duration::from_millis(50),
-            EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
-            EvidenceFallbackAction::Retry, true,
-            vec![], Duration::ZERO,
-            vec!["I1".into()], vec!["I1".into()],
-            true, EvidenceSystemState::Normal,
+            Duration::from_millis(10),
+            Duration::from_millis(50),
+            EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
+            EvidenceFallbackAction::Retry,
+            true,
+            vec![],
+            Duration::ZERO,
+            vec!["I1".into()],
+            vec!["I1".into()],
+            true,
+            EvidenceSystemState::Normal,
         );
         let result = engine.verify_evidence(&evidence);
         assert!(result.valid, "Issues: {:?}", result.issues);
@@ -1421,15 +1587,27 @@ mod tests {
         let engine = SafetyEvidenceEngine::default_recommended();
         for i in 0..5 {
             engine.generate_evidence(
-                &format!("comp{}", i), "desc",
-                EvidenceFailureClass::Transient, EvidenceSeverity::Low,
+                &format!("comp{}", i),
+                "desc",
+                EvidenceFailureClass::Transient,
+                EvidenceSeverity::Low,
                 EvidenceSystemState::Normal,
-                Duration::from_millis(10), Duration::from_millis(50),
-                EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
-                EvidenceFallbackAction::Retry, true,
-                vec![], Duration::ZERO,
-                vec!["I1".into()], vec!["I1".into()],
-                true, EvidenceSystemState::Normal,
+                Duration::from_millis(10),
+                Duration::from_millis(50),
+                EvidenceBlastRadius {
+                    affected_components: vec![],
+                    affected_namespaces: vec![],
+                    data_scope: "none".into(),
+                    mutation_scope: "none".into(),
+                },
+                EvidenceFallbackAction::Retry,
+                true,
+                vec![],
+                Duration::ZERO,
+                vec!["I1".into()],
+                vec!["I1".into()],
+                true,
+                EvidenceSystemState::Normal,
             );
         }
         let result = engine.verify_all();
@@ -1442,15 +1620,27 @@ mod tests {
         let engine = SafetyEvidenceEngine::default_recommended();
         assert!(engine.is_certifiable());
         engine.generate_evidence(
-            "comp", "desc",
-            EvidenceFailureClass::Transient, EvidenceSeverity::Low,
+            "comp",
+            "desc",
+            EvidenceFailureClass::Transient,
+            EvidenceSeverity::Low,
             EvidenceSystemState::Normal,
-            Duration::from_millis(10), Duration::from_millis(50),
-            EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
-            EvidenceFallbackAction::Retry, true,
-            vec![], Duration::ZERO,
-            vec!["I1".into()], vec!["I1".into()],
-            true, EvidenceSystemState::Normal,
+            Duration::from_millis(10),
+            Duration::from_millis(50),
+            EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
+            EvidenceFallbackAction::Retry,
+            true,
+            vec![],
+            Duration::ZERO,
+            vec!["I1".into()],
+            vec!["I1".into()],
+            true,
+            EvidenceSystemState::Normal,
         );
         assert!(engine.is_certifiable());
     }
@@ -1459,15 +1649,27 @@ mod tests {
     fn test_engine_stats() {
         let engine = SafetyEvidenceEngine::default_recommended();
         engine.generate_evidence(
-            "comp", "desc",
-            EvidenceFailureClass::Transient, EvidenceSeverity::Low,
+            "comp",
+            "desc",
+            EvidenceFailureClass::Transient,
+            EvidenceSeverity::Low,
             EvidenceSystemState::Normal,
-            Duration::from_millis(10), Duration::from_millis(50),
-            EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
-            EvidenceFallbackAction::Retry, true,
-            vec![], Duration::ZERO,
-            vec!["I1".into()], vec!["I1".into()],
-            true, EvidenceSystemState::Normal,
+            Duration::from_millis(10),
+            Duration::from_millis(50),
+            EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
+            EvidenceFallbackAction::Retry,
+            true,
+            vec![],
+            Duration::ZERO,
+            vec!["I1".into()],
+            vec!["I1".into()],
+            true,
+            EvidenceSystemState::Normal,
         );
         let stats = engine.stats();
         assert_eq!(stats.total_generated, 1);
@@ -1477,29 +1679,63 @@ mod tests {
     fn test_engine_by_failure_class() {
         let engine = SafetyEvidenceEngine::default_recommended();
         engine.generate_evidence(
-            "comp", "desc",
-            EvidenceFailureClass::Transient, EvidenceSeverity::Low,
+            "comp",
+            "desc",
+            EvidenceFailureClass::Transient,
+            EvidenceSeverity::Low,
             EvidenceSystemState::Normal,
-            Duration::from_millis(10), Duration::from_millis(50),
-            EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
-            EvidenceFallbackAction::Retry, true,
-            vec![], Duration::ZERO,
-            vec!["I1".into()], vec!["I1".into()],
-            true, EvidenceSystemState::Normal,
+            Duration::from_millis(10),
+            Duration::from_millis(50),
+            EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
+            EvidenceFallbackAction::Retry,
+            true,
+            vec![],
+            Duration::ZERO,
+            vec!["I1".into()],
+            vec!["I1".into()],
+            true,
+            EvidenceSystemState::Normal,
         );
         engine.generate_evidence(
-            "comp2", "desc2",
-            EvidenceFailureClass::DataCorruption, EvidenceSeverity::Critical,
+            "comp2",
+            "desc2",
+            EvidenceFailureClass::DataCorruption,
+            EvidenceSeverity::Critical,
             EvidenceSystemState::Normal,
-            Duration::from_millis(10), Duration::from_millis(50),
-            EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
-            EvidenceFallbackAction::Quarantine, true,
-            vec![], Duration::ZERO,
-            vec!["I1".into()], vec!["I1".into()],
-            true, EvidenceSystemState::Normal,
+            Duration::from_millis(10),
+            Duration::from_millis(50),
+            EvidenceBlastRadius {
+                affected_components: vec![],
+                affected_namespaces: vec![],
+                data_scope: "none".into(),
+                mutation_scope: "none".into(),
+            },
+            EvidenceFallbackAction::Quarantine,
+            true,
+            vec![],
+            Duration::ZERO,
+            vec!["I1".into()],
+            vec!["I1".into()],
+            true,
+            EvidenceSystemState::Normal,
         );
-        assert_eq!(engine.by_failure_class(EvidenceFailureClass::Transient).len(), 1);
-        assert_eq!(engine.by_failure_class(EvidenceFailureClass::DataCorruption).len(), 1);
+        assert_eq!(
+            engine
+                .by_failure_class(EvidenceFailureClass::Transient)
+                .len(),
+            1
+        );
+        assert_eq!(
+            engine
+                .by_failure_class(EvidenceFailureClass::DataCorruption)
+                .len(),
+            1
+        );
     }
 
     // ---- EvidenceEngineStats ----
@@ -1676,28 +1912,52 @@ mod tests {
         // Generate and verify multiple
         for i in 0..10 {
             let evidence = engine.generate_evidence(
-                &format!("comp{}", i), "desc",
-                EvidenceFailureClass::Transient, EvidenceSeverity::Low,
+                &format!("comp{}", i),
+                "desc",
+                EvidenceFailureClass::Transient,
+                EvidenceSeverity::Low,
                 EvidenceSystemState::Normal,
-                Duration::from_millis(10), Duration::from_millis(50),
-                EvidenceBlastRadius { affected_components: vec![], affected_namespaces: vec![], data_scope: "none".into(), mutation_scope: "none".into() },
-                EvidenceFallbackAction::Retry, true,
-                vec![], Duration::ZERO,
-                vec!["I1".into()], vec!["I1".into()],
-                true, EvidenceSystemState::Normal,
+                Duration::from_millis(10),
+                Duration::from_millis(50),
+                EvidenceBlastRadius {
+                    affected_components: vec![],
+                    affected_namespaces: vec![],
+                    data_scope: "none".into(),
+                    mutation_scope: "none".into(),
+                },
+                EvidenceFallbackAction::Retry,
+                true,
+                vec![],
+                Duration::ZERO,
+                vec!["I1".into()],
+                vec!["I1".into()],
+                true,
+                EvidenceSystemState::Normal,
             );
 
             // Verify hash integrity
-            assert!(engine.hasher().verify(&evidence), "Hash mismatch for evidence {}", i);
+            assert!(
+                engine.hasher().verify(&evidence),
+                "Hash mismatch for evidence {}",
+                i
+            );
 
             // Verify through engine
             let result = engine.verify_evidence(&evidence);
-            assert!(result.valid, "Verification failed for evidence {}: {:?}", i, result.issues);
+            assert!(
+                result.valid,
+                "Verification failed for evidence {}: {:?}",
+                i, result.issues
+            );
         }
 
         // Final batch verify
         let batch = engine.verify_all();
         assert!(batch.all_valid);
-        assert!(batch.average_quality_score >= 0.7, "Quality score: {}", batch.average_quality_score);
+        assert!(
+            batch.average_quality_score >= 0.7,
+            "Quality score: {}",
+            batch.average_quality_score
+        );
     }
 }

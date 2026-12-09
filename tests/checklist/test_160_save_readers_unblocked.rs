@@ -41,7 +41,11 @@ fn item_160_save_readers_unblocked() {
 
     let max_save = save_walls.iter().cloned().fold(0.0f64, f64::max);
     for (ti, rep) in reports.iter().enumerate() {
-        assert!(rep.errs.is_empty(), "reader {ti} errored: {:?}", rep.errs.first());
+        assert!(
+            rep.errs.is_empty(),
+            "reader {ti} errored: {:?}",
+            rep.errs.first()
+        );
         assert_eq!(rep.ok, 64, "reader {ti}: lost queries");
         let p99 = rep.p99_ms();
         println!("item 160: reader {ti} p99={p99:.2}ms; max save wall={max_save:.1}ms");

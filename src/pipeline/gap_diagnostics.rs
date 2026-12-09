@@ -140,8 +140,8 @@ impl GapDiagnostics {
     /// scan's LUT accumulates, computed directly from the codewords.
     fn pq_distance_at(index: &IvfIndex, q_eff: &[f32], list: u32, pos: usize) -> f32 {
         let quant = &index.quant;
-        let list_len = (index.list_offsets()[list as usize + 1] - index.list_offsets()[list as usize])
-            as usize;
+        let list_len = (index.list_offsets()[list as usize + 1]
+            - index.list_offsets()[list as usize]) as usize;
         let stride4 = list_len.div_ceil(2);
         let code_off = index.list_code_offsets()[list as usize] as usize;
         let codes = index.list_codes();
@@ -292,8 +292,8 @@ impl GapDiagnostics {
         // F8: the explicit flag is the source of truth for "a real keep-cut
         // ran" (0.0 is a legitimate cut value); legacy artifacts without the
         // field keep the old heuristic.
-        let cascade_ran = stats.cascade_ran
-            || (stats.cascade_kept > 0 && stats.cascade_cut_dist > 0.0);
+        let cascade_ran =
+            stats.cascade_ran || (stats.cascade_kept > 0 && stats.cascade_cut_dist > 0.0);
         // Pre-select budget (Breaking F-closure): the exact-stage input size.
         // 0 = not captured (legacy artifacts) -> detection disabled, in-pool
         // misses keep the historical `Rerank` label.
@@ -333,8 +333,7 @@ impl GapDiagnostics {
                         // stage even score it? Its PQ rank in the pool vs the
                         // pre-select budget separates a PRE-SELECT loss
                         // (never exact-scored) from a Rerank loss.
-                        let pq_rank =
-                            Self::pool_pq_rank(index, q_eff, probed, truth_id, pq);
+                        let pq_rank = Self::pool_pq_rank(index, q_eff, probed, truth_id, pq);
                         if pq_rank >= budget {
                             GapLocation::PreSelect
                         } else {
@@ -706,7 +705,15 @@ mod tests {
             pool_cut_pq_dist: cut,
             ..Default::default()
         };
-        let attr = GapDiagnostics::attribute_query(&index, &query, &prod, &stats_legacy(&legacy), &gt, &probed, 3);
+        let attr = GapDiagnostics::attribute_query(
+            &index,
+            &query,
+            &prod,
+            &stats_legacy(&legacy),
+            &gt,
+            &probed,
+            3,
+        );
         assert_eq!(attr.missed[0].location, GapLocation::Rerank);
     }
 

@@ -46,7 +46,10 @@ fn item_247_train_clustered_query_uniform() {
             .search(&index, q, 10, &bal, ExecutionPath::Balanced)
             .expect("OOD balanced search");
         let truth = brute_f64(&vectors, dim, q, 10);
-        recalls.push(recall_at(&hits, &truth.iter().map(|t| t.0).collect::<Vec<_>>()));
+        recalls.push(recall_at(
+            &hits,
+            &truth.iter().map(|t| t.0).collect::<Vec<_>>(),
+        ));
     }
     let wall = t0.elapsed().as_secs_f64();
     let min_r = recalls.iter().cloned().fold(1.0f64, f64::min);

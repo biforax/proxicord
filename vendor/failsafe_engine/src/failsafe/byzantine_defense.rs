@@ -190,9 +190,12 @@ pub struct Value {
 impl Value {
     /// Creates a new value.
     pub fn new(id: impl Into<String>, data: Vec<u8>, value_type: impl Into<String>) -> Self {
-        let hash = format!("{:x}", data.iter().fold(0u64, |acc, &b| {
-            acc.wrapping_mul(31).wrapping_add(b as u64)
-        }));
+        let hash = format!(
+            "{:x}",
+            data.iter().fold(0u64, |acc, &b| {
+                acc.wrapping_mul(31).wrapping_add(b as u64)
+            })
+        );
         Self {
             id: id.into(),
             data,
@@ -203,7 +206,12 @@ impl Value {
     }
 
     /// Creates with explicit hash.
-    pub fn with_hash(id: impl Into<String>, data: Vec<u8>, hash: String, value_type: impl Into<String>) -> Self {
+    pub fn with_hash(
+        id: impl Into<String>,
+        data: Vec<u8>,
+        hash: String,
+        value_type: impl Into<String>,
+    ) -> Self {
         Self {
             id: id.into(),
             data,
@@ -548,9 +556,12 @@ impl ChecksumValidator {
 impl Validator for ChecksumValidator {
     fn validate(&self, value: &Value) -> ByzantineValidationResult {
         // Recompute hash
-        let computed_hash = format!("{:x}", value.data.iter().fold(0u64, |acc, &b| {
-            acc.wrapping_mul(31).wrapping_add(b as u64)
-        }));
+        let computed_hash = format!(
+            "{:x}",
+            value.data.iter().fold(0u64, |acc, &b| {
+                acc.wrapping_mul(31).wrapping_add(b as u64)
+            })
+        );
 
         if computed_hash == value.hash {
             ByzantineValidationResult::pass(&self.name, 0.95)
@@ -721,7 +732,10 @@ impl ProvenanceVerifier {
 
     /// Registers a trusted source.
     pub fn register_source(&self, source: &str) {
-        self.trusted_sources.lock().unwrap().insert(source.to_string());
+        self.trusted_sources
+            .lock()
+            .unwrap()
+            .insert(source.to_string());
     }
 
     /// Verifies provenance information.
@@ -831,7 +845,10 @@ impl InvariantChecker {
 
     /// Registers an invariant.
     pub fn register(&self, invariant: Invariant) {
-        self.invariants.lock().unwrap().insert(invariant.id.clone(), invariant);
+        self.invariants
+            .lock()
+            .unwrap()
+            .insert(invariant.id.clone(), invariant);
     }
 
     /// Checks a value against all invariants.
@@ -1076,7 +1093,8 @@ impl ByzantineDefense {
         }
 
         // Determine result
-        let all_ok = all_validators_pass && consistency_ok && provenance_ok && invariant_ok && confidence_ok;
+        let all_ok =
+            all_validators_pass && consistency_ok && provenance_ok && invariant_ok && confidence_ok;
 
         if all_ok {
             if let Ok(mut stats) = self.stats.lock() {

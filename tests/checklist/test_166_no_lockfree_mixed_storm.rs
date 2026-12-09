@@ -77,9 +77,7 @@ fn item_166_no_lockfree_surface_mixed_storm() {
                         // started before it).
                         let done: std::collections::BTreeSet<u32> =
                             purged.lock().unwrap_or_else(|p| p.into_inner()).clone();
-                        let r = e
-                            .search(&q[i % q.len()], 10)
-                            .expect("storm reader");
+                        let r = e.search(&q[i % q.len()], 10).expect("storm reader");
                         assert_hits_sorted_unique(&r.hits);
                         for h in &r.hits {
                             assert!((h.id as usize) < n + 160, "id out of domain");
@@ -96,5 +94,9 @@ fn item_166_no_lockfree_surface_mixed_storm() {
     });
 
     engine.merge_shadow().expect("final merge");
-    assert_eq!(engine.index_info().unwrap().n, n + 160, "storm landed exactly");
+    assert_eq!(
+        engine.index_info().unwrap().n,
+        n + 160,
+        "storm landed exactly"
+    );
 }

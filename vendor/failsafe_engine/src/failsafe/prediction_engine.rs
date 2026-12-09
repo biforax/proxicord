@@ -74,8 +74,12 @@ pub struct ResourcePressure {
 impl ResourcePressure {
     /// Creates a new resource pressure snapshot.
     pub fn new(
-        cpu: f64, ram: f64, disk: f64,
-        network: f64, file_descriptors: f64, threads: f64,
+        cpu: f64,
+        ram: f64,
+        disk: f64,
+        network: f64,
+        file_descriptors: f64,
+        threads: f64,
     ) -> Self {
         Self {
             cpu: cpu.clamp(0.0, 1.0),
@@ -109,7 +113,8 @@ impl ResourcePressure {
 
     /// Returns the average pressure across all resources.
     pub fn avg_pressure(&self) -> f64 {
-        (self.cpu + self.ram + self.disk + self.network + self.file_descriptors + self.threads) / 6.0
+        (self.cpu + self.ram + self.disk + self.network + self.file_descriptors + self.threads)
+            / 6.0
     }
 
     /// Returns true if any resource is above the threshold.
@@ -225,8 +230,12 @@ pub struct MemoryMetrics {
 impl MemoryMetrics {
     /// Creates new memory metrics.
     pub fn new(
-        growth_rate: f64, duplicate_rate: f64, contradiction_rate: f64,
-        entropy: f64, total_used: f64, capacity: f64,
+        growth_rate: f64,
+        duplicate_rate: f64,
+        contradiction_rate: f64,
+        entropy: f64,
+        total_used: f64,
+        capacity: f64,
     ) -> Self {
         Self {
             growth_rate,
@@ -294,17 +303,27 @@ impl SystemState {
     /// Healthy system state.
     pub fn healthy(sequence: u64) -> Self {
         let mut state = Self::new(sequence);
-        state.component_health.insert("core".to_string(), HealthScore::perfect());
-        state.component_health.insert("memory".to_string(), HealthScore::perfect());
-        state.component_health.insert("retrieval".to_string(), HealthScore::perfect());
+        state
+            .component_health
+            .insert("core".to_string(), HealthScore::perfect());
+        state
+            .component_health
+            .insert("memory".to_string(), HealthScore::perfect());
+        state
+            .component_health
+            .insert("retrieval".to_string(), HealthScore::perfect());
         state
     }
 
     /// Degraded system state.
     pub fn degraded(sequence: u64) -> Self {
         let mut state = Self::new(sequence);
-        state.component_health.insert("core".to_string(), HealthScore::new(0.4, -0.1, 3));
-        state.component_health.insert("memory".to_string(), HealthScore::new(0.5, -0.2, 5));
+        state
+            .component_health
+            .insert("core".to_string(), HealthScore::new(0.4, -0.1, 3));
+        state
+            .component_health
+            .insert("memory".to_string(), HealthScore::new(0.5, -0.2, 5));
         state.resource_pressure = ResourcePressure::new(0.7, 0.8, 0.3, 0.2, 0.5, 0.6);
         state.error_rates = ErrorRates::new(10.0, 0.2, 2);
         state.latency_profile = LatencyProfile::new(50.0, 200.0, 400.0, 1000.0, 0.1);
@@ -314,8 +333,12 @@ impl SystemState {
     /// Critical system state.
     pub fn critical(sequence: u64) -> Self {
         let mut state = Self::new(sequence);
-        state.component_health.insert("core".to_string(), HealthScore::critical());
-        state.component_health.insert("memory".to_string(), HealthScore::critical());
+        state
+            .component_health
+            .insert("core".to_string(), HealthScore::critical());
+        state
+            .component_health
+            .insert("memory".to_string(), HealthScore::critical());
         state.resource_pressure = ResourcePressure::maximum();
         state.error_rates = ErrorRates::high();
         state.latency_profile = LatencyProfile::degraded();
@@ -428,8 +451,12 @@ impl fmt::Display for PredictionDetail {
         write!(
             f,
             "Prediction({}, risk={:.3}, state={:.3}, rate={:.3}, load={:.3}, dep={:.3})",
-            self.result, self.total_risk, self.state_risk, self.rate_risk,
-            self.load_risk, self.dependency_risk
+            self.result,
+            self.total_risk,
+            self.state_risk,
+            self.rate_risk,
+            self.load_risk,
+            self.dependency_risk
         )
     }
 }
@@ -469,7 +496,11 @@ impl Default for RiskThresholds {
 impl RiskThresholds {
     /// Creates custom thresholds.
     pub fn new(moderate: f64, high: f64, preemptive: f64) -> Self {
-        Self { moderate, high, preemptive }
+        Self {
+            moderate,
+            high,
+            preemptive,
+        }
     }
 
     /// Classifies a risk score.
@@ -726,7 +757,11 @@ impl FailurePredictionEngine {
 
         // Identify contributing factors
         let factors = self.identify_factors(
-            current_state, state_risk, rate_risk, load_risk, dependency_risk,
+            current_state,
+            state_risk,
+            rate_risk,
+            load_risk,
+            dependency_risk,
         );
 
         // Estimate time to failure
@@ -794,14 +829,19 @@ impl FailurePredictionEngine {
         let recent = &all_states[all_states.len() - recent_count..];
 
         // Calculate slopes of key metrics
-        let health_slope = Self::calculate_slope(
-            &recent.iter().map(|s| s.avg_health()).collect::<Vec<_>>(),
-        );
+        let health_slope =
+            Self::calculate_slope(&recent.iter().map(|s| s.avg_health()).collect::<Vec<_>>());
         let error_slope = Self::calculate_slope(
-            &recent.iter().map(|s| s.error_rates.overall).collect::<Vec<_>>(),
+            &recent
+                .iter()
+                .map(|s| s.error_rates.overall)
+                .collect::<Vec<_>>(),
         );
         let latency_slope = Self::calculate_slope(
-            &recent.iter().map(|s| s.latency_profile.p99).collect::<Vec<_>>(),
+            &recent
+                .iter()
+                .map(|s| s.latency_profile.p99)
+                .collect::<Vec<_>>(),
         );
 
         // Only increasing risk matters (negative health slope = bad)
@@ -843,11 +883,8 @@ impl FailurePredictionEngine {
         let fd_risk = Self::pressure_curve(pressure.file_descriptors);
         let thread_risk = Self::pressure_curve(pressure.threads);
 
-        let weighted = cpu_risk * 0.3
-            + ram_risk * 0.3
-            + disk_risk * 0.15
-            + fd_risk * 0.15
-            + thread_risk * 0.1;
+        let weighted =
+            cpu_risk * 0.3 + ram_risk * 0.3 + disk_risk * 0.15 + fd_risk * 0.15 + thread_risk * 0.1;
 
         // Amplify if multiple resources are stressed
         let stressed_count = [cpu_risk, ram_risk, disk_risk, fd_risk, thread_risk]
@@ -891,13 +928,17 @@ impl FailurePredictionEngine {
         let critical_risk = (critical as f64 / total) * 0.6;
 
         // Check for degrading trends
-        let degrading = state.component_health.values()
+        let degrading = state
+            .component_health
+            .values()
             .filter(|h| h.trend < -0.1)
             .count();
         let trend_risk = (degrading as f64 / total) * 0.3;
 
         // Check for failure cascades (multiple consecutive failures)
-        let cascading = state.component_health.values()
+        let cascading = state
+            .component_health
+            .values()
             .filter(|h| h.consecutive_failures > 3)
             .count();
         let cascade_risk = (cascading as f64 / total) * 0.5;
@@ -923,7 +964,9 @@ impl FailurePredictionEngine {
                     name: format!("component_{}", name),
                     contribution: (1.0 - health.value) * 0.3,
                     description: format!(
-                        "Component '{}' health at {:.0}%", name, health.value * 100.0
+                        "Component '{}' health at {:.0}%",
+                        name,
+                        health.value * 100.0
                     ),
                 });
             }
@@ -1000,7 +1043,11 @@ impl FailurePredictionEngine {
         }
 
         // Sort by contribution descending
-        factors.sort_by(|a, b| b.contribution.partial_cmp(&a.contribution).unwrap_or(std::cmp::Ordering::Equal));
+        factors.sort_by(|a, b| {
+            b.contribution
+                .partial_cmp(&a.contribution)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         factors
     }
 
@@ -1128,7 +1175,10 @@ mod tests {
         assert_eq!(thresholds.classify(0.1), PredictionResult::LowRisk);
         assert_eq!(thresholds.classify(0.4), PredictionResult::ModerateRisk);
         assert_eq!(thresholds.classify(0.7), PredictionResult::HighRisk);
-        assert_eq!(thresholds.classify(0.9), PredictionResult::PreemptiveContainment);
+        assert_eq!(
+            thresholds.classify(0.9),
+            PredictionResult::PreemptiveContainment
+        );
     }
 
     #[test]
@@ -1154,8 +1204,10 @@ mod tests {
         let engine = FailurePredictionEngine::new();
         let state = SystemState::critical(1);
         let detail = engine.predict_failure(&state);
-        assert!(detail.result == PredictionResult::HighRisk
-            || detail.result == PredictionResult::PreemptiveContainment);
+        assert!(
+            detail.result == PredictionResult::HighRisk
+                || detail.result == PredictionResult::PreemptiveContainment
+        );
         assert!(detail.total_risk > 0.5);
     }
 
@@ -1176,12 +1228,15 @@ mod tests {
 
         // Last state should show trend risk
         let mut final_state = SystemState::new(10);
-        final_state.component_health.insert(
-            "core".to_string(),
-            HealthScore::new(0.0, -0.1, 10),
-        );
+        final_state
+            .component_health
+            .insert("core".to_string(), HealthScore::new(0.0, -0.1, 10));
         let detail = engine.predict_failure(&final_state);
-        assert!(detail.rate_risk > 0.0, "Rate risk should be > 0, got {}", detail.rate_risk);
+        assert!(
+            detail.rate_risk > 0.0,
+            "Rate risk should be > 0, got {}",
+            detail.rate_risk
+        );
     }
 
     #[test]
@@ -1190,16 +1245,26 @@ mod tests {
         let mut state = SystemState::new(1);
         state.resource_pressure = ResourcePressure::maximum();
         let detail = engine.predict_failure(&state);
-        assert!(detail.load_risk > 0.5, "Load risk should be > 0.5, got {}", detail.load_risk);
+        assert!(
+            detail.load_risk > 0.5,
+            "Load risk should be > 0.5, got {}",
+            detail.load_risk
+        );
     }
 
     #[test]
     fn test_dependency_risk() {
         let engine = FailurePredictionEngine::new();
         let mut state = SystemState::new(1);
-        state.component_health.insert("a".to_string(), HealthScore::critical());
-        state.component_health.insert("b".to_string(), HealthScore::critical());
-        state.component_health.insert("c".to_string(), HealthScore::perfect());
+        state
+            .component_health
+            .insert("a".to_string(), HealthScore::critical());
+        state
+            .component_health
+            .insert("b".to_string(), HealthScore::critical());
+        state
+            .component_health
+            .insert("c".to_string(), HealthScore::perfect());
         let detail = engine.predict_failure(&state);
         assert!(detail.dependency_risk > 0.0);
     }
@@ -1241,7 +1306,9 @@ mod tests {
     fn test_factors_identified() {
         let engine = FailurePredictionEngine::new();
         let mut state = SystemState::new(1);
-        state.component_health.insert("core".to_string(), HealthScore::critical());
+        state
+            .component_health
+            .insert("core".to_string(), HealthScore::critical());
         state.resource_pressure = ResourcePressure::new(0.9, 0.9, 0.1, 0.1, 0.1, 0.1);
         state.error_rates = ErrorRates::new(50.0, 0.0, 0);
         let detail = engine.predict_failure(&state);
@@ -1264,10 +1331,9 @@ mod tests {
         }
 
         let mut state = SystemState::new(20);
-        state.component_health.insert(
-            "core".to_string(),
-            HealthScore::new(0.0, -0.05, 20),
-        );
+        state
+            .component_health
+            .insert("core".to_string(), HealthScore::new(0.0, -0.05, 20));
         let detail = engine.predict_failure(&state);
 
         // If risk is high enough, we should get a time estimate
@@ -1345,7 +1411,9 @@ mod tests {
     #[test]
     fn test_history_bounded() {
         let engine = FailurePredictionEngine::with_config(
-            5, RiskThresholds::default(), PredictionWeights::default(),
+            5,
+            RiskThresholds::default(),
+            PredictionWeights::default(),
         );
         for i in 0..20 {
             engine.record_and_predict(SystemState::healthy(i));
@@ -1361,9 +1429,7 @@ mod tests {
             load: 0.7,
             dependency: 0.1,
         };
-        let engine = FailurePredictionEngine::with_config(
-            100, RiskThresholds::default(), weights,
-        );
+        let engine = FailurePredictionEngine::with_config(100, RiskThresholds::default(), weights);
         let mut state = SystemState::new(1);
         state.resource_pressure = ResourcePressure::maximum();
         let detail = engine.predict_failure(&state);

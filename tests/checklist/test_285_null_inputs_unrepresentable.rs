@@ -29,9 +29,7 @@ fn item_285_null_inputs_unrepresentable() {
     assert!(matches!(err, IndexError::EmptyDataset), "{err}");
 
     // Empty path string: a clean io refusal, never a panic.
-    let err = e
-        .load_index(Some(""))
-        .expect_err("empty path must refuse");
+    let err = e.load_index(Some("")).expect_err("empty path must refuse");
     assert!(
         err.starts_with("storage io") || !err.is_empty(),
         "clean io refusal expected, got: {err}"

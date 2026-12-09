@@ -10,8 +10,8 @@
 //! errors across 400 stat calls under mutation.
 
 use crate::cx689::*;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 #[test]
 fn item_181_concurrent_stats() {
@@ -33,7 +33,8 @@ fn item_181_concurrent_stats() {
             s.spawn(move || {
                 for b in 0..8 {
                     let off = b * 8 * dim;
-                    e.add_vectors(&adds[off..off + 8 * dim], dim).expect("mutator add");
+                    e.add_vectors(&adds[off..off + 8 * dim], dim)
+                        .expect("mutator add");
                     if b % 2 == 1 {
                         e.merge_shadow().expect("mutator merge");
                     }
@@ -54,7 +55,8 @@ fn item_181_concurrent_stats() {
                             // Legal snapshot values: n0, or n0 + multiples
                             // of 8 (merged batches), up to n0 + 64.
                             assert!(
-                                info.n == n || (info.n > n && (info.n - n) % 8 == 0 && info.n <= n + 64),
+                                info.n == n
+                                    || (info.n > n && (info.n - n) % 8 == 0 && info.n <= n + 64),
                                 "t{t}: torn index_info n={} not a legal snapshot",
                                 info.n
                             );
@@ -86,5 +88,9 @@ fn item_181_concurrent_stats() {
 
     engine.merge_shadow().expect("final merge");
     let info = engine.index_info().unwrap();
-    assert_eq!(info.n, n + 64, "mutator landed exactly (purges are tombstones)");
+    assert_eq!(
+        info.n,
+        n + 64,
+        "mutator landed exactly (purges are tombstones)"
+    );
 }

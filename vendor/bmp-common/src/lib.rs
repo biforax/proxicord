@@ -34,7 +34,6 @@
 //! The synchronization engine's previous "canonical" source becomes a re-export.
 
 pub mod engine;
-pub mod sync_engine;
 pub mod engine_lifecycle;
 pub mod error;
 pub mod health;
@@ -47,6 +46,7 @@ pub mod request;
 pub mod response;
 pub mod safety_plane;
 pub mod security;
+pub mod sync_engine;
 pub mod tenant_isolation;
 
 pub mod contract_engine;
@@ -56,16 +56,16 @@ pub mod contract_tests;
 pub mod engine_contract_tests;
 
 // Re-export the most commonly used types at crate root
-pub use engine::BmpEngine;
-pub use sync_engine::SyncBmpEngine;
 pub use contract_engine::ContractEngine;
-pub use engine_lifecycle::{LifecycleAwareEngine, lifecycle_wrap};
+pub use engine::BmpEngine;
+pub use engine_lifecycle::{lifecycle_wrap, LifecycleAwareEngine};
 pub use error::BmpError;
 pub use health::HealthReport;
 pub use identity::{EngineCapabilities, EngineId, EngineIdentity, EngineVersion};
-pub use lifecycle::{LifecycleState, LifecycleEvent, is_valid_transition};
-pub use lifecycle_manager::{LifecycleManager, SharedLifecycleManager, new_shared_lifecycle};
+pub use lifecycle::{is_valid_transition, LifecycleEvent, LifecycleState};
+pub use lifecycle_manager::{new_shared_lifecycle, LifecycleManager, SharedLifecycleManager};
 pub use operation::{OperationId, OperationMeta, OperationRegistry, OperationRegistryBuilder};
 pub use request::EngineRequest;
 pub use response::EngineResponse;
 pub use security::{SecurityContext, TenantContext};
+pub use sync_engine::SyncBmpEngine;

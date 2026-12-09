@@ -31,7 +31,10 @@ fn flt_max_corpus_does_not_panic_and_never_produces_nan() {
     // Self distances: exactly 0.0.
     for i in 0..n {
         let d2 = rerank.dist(i as u32, row(&vectors, d, i));
-        assert!(d2.is_finite() && d2 == 0.0, "self distance {d2} must be 0.0");
+        assert!(
+            d2.is_finite() && d2 == 0.0,
+            "self distance {d2} must be 0.0"
+        );
     }
 
     // Cross distances: forced +Inf (MAX vs MAX/2 differs by MAX/2 per

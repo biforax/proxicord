@@ -147,7 +147,11 @@ pub struct IncidentFingerprint {
 impl IncidentFingerprint {
     /// Creates a fingerprint from an incident.
     pub fn from_incident(incident: &Incident) -> Self {
-        let mut keys: Vec<String> = incident.symptoms.iter().map(|s| s.component_key()).collect();
+        let mut keys: Vec<String> = incident
+            .symptoms
+            .iter()
+            .map(|s| s.component_key())
+            .collect();
         keys.sort();
         keys.dedup();
         Self {
@@ -243,7 +247,11 @@ impl fmt::Display for CascadeInfo {
         write!(
             f,
             "primary={}, strength={}, methods={:?}, size={}, risk={:.3}",
-            self.primary_incident, self.strength, self.methods, self.cascade_size, self.cascade_risk
+            self.primary_incident,
+            self.strength,
+            self.methods,
+            self.cascade_size,
+            self.cascade_risk
         )
     }
 }
@@ -398,14 +406,23 @@ impl DependencyCorrelator {
             return;
         }
 
-        deps.entry(from.to_string()).or_default().insert(to.to_string());
+        deps.entry(from.to_string())
+            .or_default()
+            .insert(to.to_string());
         deps.entry(to.to_string()).or_default();
-        rdeps.entry(to.to_string()).or_default().insert(from.to_string());
+        rdeps
+            .entry(to.to_string())
+            .or_default()
+            .insert(from.to_string());
         strengths.insert((from.to_string(), to.to_string()), strength.clamp(0.0, 1.0));
     }
 
     /// Finds incidents correlated through dependencies.
-    pub fn find_correlations(&self, incident: &Incident, history: &[Incident]) -> Vec<CorrelatedIncident> {
+    pub fn find_correlations(
+        &self,
+        incident: &Incident,
+        history: &[Incident],
+    ) -> Vec<CorrelatedIncident> {
         let deps = self.dependencies.lock().unwrap();
         let rdeps = self.dependents.lock().unwrap();
         let strengths = self.strengths.lock().unwrap();
@@ -438,19 +455,24 @@ impl DependencyCorrelator {
                 continue;
             }
 
-            let overlap: Vec<&String> = other.affected_components
+            let overlap: Vec<&String> = other
+                .affected_components
                 .iter()
                 .filter(|c| related.contains(*c))
                 .collect();
 
             if !overlap.is_empty() {
                 // Calculate strength from dependency graph
-                let max_strength: f64 = overlap.iter()
+                let max_strength: f64 = overlap
+                    .iter()
                     .map(|c| {
                         // Check both directions
-                        incident.affected_components.iter()
+                        incident
+                            .affected_components
+                            .iter()
                             .filter_map(|ic| {
-                                strengths.get(&(ic.to_string(), c.to_string()))
+                                strengths
+                                    .get(&(ic.to_string(), c.to_string()))
                                     .or_else(|| strengths.get(&(c.to_string(), ic.to_string())))
                             })
                             .copied()
@@ -492,7 +514,9 @@ impl DependencyCorrelator {
 
     /// Returns all dependencies of a component.
     pub fn dependencies_of(&self, component: &str) -> Vec<String> {
-        self.dependencies.lock().unwrap()
+        self.dependencies
+            .lock()
+            .unwrap()
             .get(component)
             .cloned()
             .unwrap_or_default()
@@ -502,7 +526,9 @@ impl DependencyCorrelator {
 
     /// Returns all dependents of a component.
     pub fn dependents_of(&self, component: &str) -> Vec<String> {
-        self.dependents.lock().unwrap()
+        self.dependents
+            .lock()
+            .unwrap()
             .get(component)
             .cloned()
             .unwrap_or_default()
@@ -570,7 +596,11 @@ impl CausalCorrelator {
     }
 
     /// Finds causal correlations for a new incident.
-    pub fn find_correlations(&self, incident: &Incident, history: &[Incident]) -> Vec<CorrelatedIncident> {
+    pub fn find_correlations(
+        &self,
+        incident: &Incident,
+        history: &[Incident],
+    ) -> Vec<CorrelatedIncident> {
         let links = self.links.lock().unwrap();
         let incidents = self.incidents.lock().unwrap();
         let mut matches = Vec::new();
@@ -581,7 +611,8 @@ impl CausalCorrelator {
             }
 
             // Check if there's an existing causal link
-            let causal_confidence = links.iter()
+            let causal_confidence = links
+                .iter()
                 .filter(|l| {
                     (l.cause == other.id && l.effect == incident.id)
                         || (l.cause == incident.id && l.effect == other.id)
@@ -609,7 +640,9 @@ impl CausalCorrelator {
             // Heuristic: if the other incident affected a component that provides
             // to one of this incident's affected components, it's a likely cause
             if let Some(other_incident) = incidents.get(&other.id) {
-                let shared = other_incident.affected_components.iter()
+                let shared = other_incident
+                    .affected_components
+                    .iter()
                     .any(|oc| incident.affected_components.contains(oc));
                 if shared && other.sequence < incident.sequence {
                     let time_gap = incident.sequence - other.sequence;
@@ -844,10 +877,7 @@ impl FailureCorrelationEngine {
     /// Creates with custom configuration.
     pub fn with_config(config: CorrelationConfig) -> Self {
         Self {
-            temporal: TemporalCorrelator::new(
-                config.temporal_history_size,
-                config.temporal_window,
-            ),
+            temporal: TemporalCorrelator::new(config.temporal_history_size, config.temporal_window),
             dependency: DependencyCorrelator::new(config.max_components),
             causal: CausalCorrelator::new(config.max_causal_links),
             fingerprints: FingerprintStore::new(
@@ -965,7 +995,8 @@ impl FailureCorrelationEngine {
             groups.entry(group_id).or_default().push(incident.id);
 
             // Add all correlated incidents to the group
-            let all_correlated: Vec<IncidentId> = temporal_matches.iter()
+            let all_correlated: Vec<IncidentId> = temporal_matches
+                .iter()
                 .chain(dependency_matches.iter())
                 .chain(causal_matches.iter())
                 .chain(fingerprint_matches.iter())
@@ -1003,7 +1034,8 @@ impl FailureCorrelationEngine {
         causal: &[CorrelatedIncident],
         fingerprint: &[CorrelatedIncident],
     ) -> CorrelatedIncident {
-        let all: Vec<&CorrelatedIncident> = temporal.iter()
+        let all: Vec<&CorrelatedIncident> = temporal
+            .iter()
             .chain(dependency.iter())
             .chain(causal.iter())
             .chain(fingerprint.iter())
@@ -1050,7 +1082,9 @@ impl FailureCorrelationEngine {
 
     /// Returns incidents in a cascade group.
     pub fn group_members(&self, group_id: u64) -> Vec<IncidentId> {
-        self.groups.lock().unwrap()
+        self.groups
+            .lock()
+            .unwrap()
             .get(&group_id)
             .cloned()
             .unwrap_or_default()
@@ -1080,8 +1114,14 @@ impl Default for FailureCorrelationEngine {
 mod tests {
     use super::*;
 
-    fn make_incident(id: u64, seq: u64, components: Vec<&str>, severity: SafetySeverity) -> Incident {
-        let symptoms: Vec<Symptom> = components.iter()
+    fn make_incident(
+        id: u64,
+        seq: u64,
+        components: Vec<&str>,
+        severity: SafetySeverity,
+    ) -> Incident {
+        let symptoms: Vec<Symptom> = components
+            .iter()
             .map(|c| Symptom::new("error", *c, 1.0))
             .collect();
         Incident::new(
@@ -1169,9 +1209,7 @@ mod tests {
         dc.register_dependency("frontend", "api", 0.9);
         dc.register_dependency("api", "database", 0.8);
 
-        let history = vec![
-            make_incident(1, 1, vec!["api"], SafetySeverity::Error),
-        ];
+        let history = vec![make_incident(1, 1, vec!["api"], SafetySeverity::Error)];
 
         let new_inc = make_incident(2, 2, vec!["frontend"], SafetySeverity::Error);
         let matches = dc.find_correlations(&new_inc, &history);
@@ -1184,9 +1222,12 @@ mod tests {
         let dc = DependencyCorrelator::new(100);
         dc.register_dependency("frontend", "api", 0.9);
 
-        let history = vec![
-            make_incident(1, 1, vec!["unrelated"], SafetySeverity::Error),
-        ];
+        let history = vec![make_incident(
+            1,
+            1,
+            vec!["unrelated"],
+            SafetySeverity::Error,
+        )];
 
         let new_inc = make_incident(2, 2, vec!["frontend"], SafetySeverity::Error);
         let matches = dc.find_correlations(&new_inc, &history);
@@ -1229,9 +1270,7 @@ mod tests {
             evidence: vec!["db timeout causes api timeout".into()],
         });
 
-        let history = vec![
-            make_incident(1, 1, vec!["db"], SafetySeverity::Error),
-        ];
+        let history = vec![make_incident(1, 1, vec!["db"], SafetySeverity::Error)];
         let new_inc = make_incident(2, 2, vec!["api"], SafetySeverity::Error);
         let matches = cc.find_correlations(&new_inc, &history);
         assert!(!matches.is_empty());
@@ -1418,12 +1457,16 @@ mod tests {
         // Very close
         let close = make_incident(2, 2, vec!["b"], SafetySeverity::Error);
         let matches = tc.find_correlations(&close);
-        assert!(matches.iter().any(|m| m.strength == CorrelationStrength::Strong));
+        assert!(matches
+            .iter()
+            .any(|m| m.strength == CorrelationStrength::Strong));
 
         // Far but within window
         let far = make_incident(3, 10, vec!["b"], SafetySeverity::Error);
         let matches = tc.find_correlations(&far);
-        assert!(matches.iter().any(|m| m.strength == CorrelationStrength::Weak));
+        assert!(matches
+            .iter()
+            .any(|m| m.strength == CorrelationStrength::Weak));
     }
 
     #[test]
@@ -1447,7 +1490,8 @@ mod tests {
             let e = Arc::clone(&engine);
             handles.push(thread::spawn(move || {
                 for j in 0..25 {
-                    let inc = make_incident(i * 25 + j, i * 25 + j, vec!["comp"], SafetySeverity::Error);
+                    let inc =
+                        make_incident(i * 25 + j, i * 25 + j, vec!["comp"], SafetySeverity::Error);
                     e.correlate(&inc);
                 }
             }));

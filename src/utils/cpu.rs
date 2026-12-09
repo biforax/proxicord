@@ -177,7 +177,10 @@ fn detected_core_classes() -> Option<Vec<(u8, usize)>> {
     for entry in dir.flatten() {
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        let Some(idx) = name.strip_prefix("cpu").and_then(|n| n.parse::<usize>().ok()) else {
+        let Some(idx) = name
+            .strip_prefix("cpu")
+            .and_then(|n| n.parse::<usize>().ok())
+        else {
             continue;
         };
         let raw = std::fs::read_to_string(format!(
@@ -337,8 +340,10 @@ fn core_latency_probe(logical_cpu: usize, budget_ms: u64) -> Option<u64> {
             // lines with every load address depending on the previous load's
             // value. buf[0] = 0 is a fixed point; starting at x = 1 (whose
             // successor is nonzero) never reaches it.
-            let k = 6_364_136_223_846_793_005usize; // odd, ≡ 5 (mod 8)
-            let buf: Vec<usize> = (0..n).map(|i| i.wrapping_mul(k) & (n - 1)).collect();
+            let k = 6_364_136_223_846_793_005u64; // odd, ≡ 5 (mod 8)
+            let buf: Vec<usize> = (0..n)
+                .map(|i| (i as u64).wrapping_mul(k) as usize & (n - 1))
+                .collect();
             let t0 = std::time::Instant::now();
             let budget = std::time::Duration::from_millis(budget_ms);
             let mut x = 1usize;

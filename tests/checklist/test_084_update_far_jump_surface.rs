@@ -22,7 +22,10 @@ fn item_084_far_jump_via_purge_and_fresh_id() {
     let xq = vectors[x * d..(x + 1) * d].to_vec();
 
     // X lives in cluster A.
-    assert_eq!(e.exact_search(&xq, 1).expect("pre-move").hits[0].id, x as u32);
+    assert_eq!(
+        e.exact_search(&xq, 1).expect("pre-move").hits[0].id,
+        x as u32
+    );
 
     // The "far jump": purge X, insert the new position (1e3 away) under a
     // fresh public id, merge.
@@ -40,15 +43,24 @@ fn item_084_far_jump_via_purge_and_fresh_id() {
     // Found near B: the far vector's own query returns the new id at rank 1
     // with distance ~0 — nothing near B was disturbed.
     let r = e.exact_search(&far, 5).expect("exact at B");
-    assert_eq!(r.hits[0].id, new_id, "the moved vector is found at its new position");
+    assert_eq!(
+        r.hits[0].id, new_id,
+        "the moved vector is found at its new position"
+    );
     assert!(r.hits[0].distance.abs() < 1e-3, "distance ~0 at B");
 
     // Gone from A: X's id never answers, on any lane.
     for k in [5usize, 50] {
         let ra = e.exact_search(&xq, k).expect("exact at A");
-        assert!(ra.hits.iter().all(|h| h.id != x as u32), "X's id must be gone from A (k={k})");
+        assert!(
+            ra.hits.iter().all(|h| h.id != x as u32),
+            "X's id must be gone from A (k={k})"
+        );
         let rp = e.search(&xq, k).expect("pipeline at A");
-        assert!(rp.hits.iter().all(|h| h.id != x as u32), "pipeline: X's id gone from A (k={k})");
+        assert!(
+            rp.hits.iter().all(|h| h.id != x as u32),
+            "pipeline: X's id gone from A (k={k})"
+        );
     }
 
     // The far position did not leak into cluster A's answers: the gap is

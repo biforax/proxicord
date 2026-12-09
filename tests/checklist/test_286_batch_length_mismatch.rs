@@ -24,7 +24,10 @@ fn item_286_batch_length_mismatch() {
         err.contains("ID count must equal vector count") || err.contains("do not match"),
         "named length refusal expected, got: {err}"
     );
-    assert!(!e.has_index(), "a failed batched build must not publish an index");
+    assert!(
+        !e.has_index(),
+        "a failed batched build must not publish an index"
+    );
 
     // The inverse: 99 vectors, 100 ids.
     let ids: Vec<u32> = (0..100).collect();
@@ -44,7 +47,11 @@ fn item_286_batch_length_mismatch() {
         err.contains("ids do not match") || err.contains("ids for"),
         "named shadow refusal expected, got: {err}"
     );
-    assert_eq!(e.shadow_len(), before, "failed batch must not mutate the shadow");
+    assert_eq!(
+        e.shadow_len(),
+        before,
+        "failed batch must not mutate the shadow"
+    );
 
     // The honest batch still lands after the refusals. The auto-id add path
     // is the non-deadlocking control surface (the with-ids SUCCESS path is

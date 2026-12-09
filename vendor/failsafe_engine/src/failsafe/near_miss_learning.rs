@@ -74,7 +74,13 @@ pub struct NearMissChaosScenario {
 
 impl fmt::Display for NearMissChaosScenario {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "NearMissChaosScenario[{}] {} (steps={})", self.id, self.name, self.failure_sequence.len())
+        write!(
+            f,
+            "NearMissChaosScenario[{}] {} (steps={})",
+            self.id,
+            self.name,
+            self.failure_sequence.len()
+        )
     }
 }
 
@@ -93,8 +99,10 @@ impl fmt::Display for NearMissStats {
         write!(
             f,
             "NearMissStats(near_misses={}, regressions={}, chaos={}, avg_margin={:.2})",
-            self.total_near_misses, self.regressions_generated,
-            self.chaos_scenarios_generated, self.avg_safety_margin,
+            self.total_near_misses,
+            self.regressions_generated,
+            self.chaos_scenarios_generated,
+            self.avg_safety_margin,
         )
     }
 }
@@ -106,7 +114,9 @@ pub struct RegressionGenerator {
 
 impl RegressionGenerator {
     pub fn new() -> Self {
-        Self { counter: AtomicU64::new(0) }
+        Self {
+            counter: AtomicU64::new(0),
+        }
     }
 
     pub fn generate(&self, near_miss: &NearMiss) -> RegressionTest {
@@ -116,14 +126,19 @@ impl RegressionGenerator {
             near_miss_id: near_miss.id,
             name: format!("regression_{}_{}", near_miss.id, id),
             description: format!("Regression test for near-miss: {}", near_miss.situation),
-            test_data: format!("situation={};avoided={}", near_miss.situation, near_miss.avoided_failure),
+            test_data: format!(
+                "situation={};avoided={}",
+                near_miss.situation, near_miss.avoided_failure
+            ),
             expected_safe: true,
         }
     }
 }
 
 impl Default for RegressionGenerator {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// Chaos scenario generator
@@ -133,7 +148,9 @@ pub struct ChaosCaseGenerator {
 
 impl ChaosCaseGenerator {
     pub fn new() -> Self {
-        Self { counter: AtomicU64::new(0) }
+        Self {
+            counter: AtomicU64::new(0),
+        }
     }
 
     pub fn generate(&self, near_miss: &NearMiss) -> NearMissChaosScenario {
@@ -152,7 +169,9 @@ impl ChaosCaseGenerator {
 }
 
 impl Default for ChaosCaseGenerator {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// Main near-miss learning engine
@@ -221,17 +240,26 @@ impl NearMissLearning {
 
     /// Get all near-misses
     pub fn near_misses(&self) -> Vec<NearMiss> {
-        self.near_misses.lock().map(|v| v.clone()).unwrap_or_default()
+        self.near_misses
+            .lock()
+            .map(|v| v.clone())
+            .unwrap_or_default()
     }
 
     /// Get all regression tests
     pub fn regressions(&self) -> Vec<RegressionTest> {
-        self.regressions.lock().map(|v| v.clone()).unwrap_or_default()
+        self.regressions
+            .lock()
+            .map(|v| v.clone())
+            .unwrap_or_default()
     }
 
     /// Get all chaos scenarios
     pub fn chaos_scenarios(&self) -> Vec<NearMissChaosScenario> {
-        self.chaos_scenarios.lock().map(|v| v.clone()).unwrap_or_default()
+        self.chaos_scenarios
+            .lock()
+            .map(|v| v.clone())
+            .unwrap_or_default()
     }
 
     /// Get stats
@@ -247,13 +275,18 @@ impl NearMissLearning {
             let n = stats.total_near_misses as f64;
             stats.avg_safety_margin =
                 (stats.avg_safety_margin * (n - 1.0) + near_miss.safety_margin) / n;
-            *stats.by_severity.entry(near_miss.severity.to_string()).or_insert(0) += 1;
+            *stats
+                .by_severity
+                .entry(near_miss.severity.to_string())
+                .or_insert(0) += 1;
         }
     }
 }
 
 impl Default for NearMissLearning {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[cfg(test)]
@@ -268,7 +301,13 @@ mod tests {
     #[test]
     fn test_regression_generator() {
         let gen = RegressionGenerator::new();
-        let nm = NearMiss { id: 1, situation: "s".into(), avoided_failure: "f".into(), safety_margin: 0.5, severity: NearMissSeverity::High };
+        let nm = NearMiss {
+            id: 1,
+            situation: "s".into(),
+            avoided_failure: "f".into(),
+            safety_margin: 0.5,
+            severity: NearMissSeverity::High,
+        };
         let rt = gen.generate(&nm);
         assert_eq!(rt.near_miss_id, 1);
         assert!(rt.expected_safe);
@@ -277,7 +316,13 @@ mod tests {
     #[test]
     fn test_chaos_generator() {
         let gen = ChaosCaseGenerator::new();
-        let nm = NearMiss { id: 1, situation: "s".into(), avoided_failure: "f".into(), safety_margin: 0.5, severity: NearMissSeverity::High };
+        let nm = NearMiss {
+            id: 1,
+            situation: "s".into(),
+            avoided_failure: "f".into(),
+            safety_margin: 0.5,
+            severity: NearMissSeverity::High,
+        };
         let cs = gen.generate(&nm);
         assert_eq!(cs.near_miss_id, 1);
         assert!(!cs.failure_sequence.is_empty());
@@ -308,7 +353,12 @@ mod tests {
     fn test_near_miss_learning_multiple() {
         let nml = NearMissLearning::new();
         for i in 0..10 {
-            nml.process_near_miss(&format!("s{}", i), &format!("f{}", i), 0.5, NearMissSeverity::Medium);
+            nml.process_near_miss(
+                &format!("s{}", i),
+                &format!("f{}", i),
+                0.5,
+                NearMissSeverity::Medium,
+            );
         }
         assert_eq!(nml.near_misses().len(), 10);
         assert_eq!(nml.regressions().len(), 10);
@@ -330,13 +380,26 @@ mod tests {
 
     #[test]
     fn test_regression_display() {
-        let rt = RegressionTest { id: 1, near_miss_id: 2, name: "test".into(), description: "d".into(), test_data: "t".into(), expected_safe: true };
+        let rt = RegressionTest {
+            id: 1,
+            near_miss_id: 2,
+            name: "test".into(),
+            description: "d".into(),
+            test_data: "t".into(),
+            expected_safe: true,
+        };
         assert!(format!("{}", rt).contains("1"));
     }
 
     #[test]
     fn test_chaos_display() {
-        let cs = NearMissChaosScenario { id: 1, near_miss_id: 2, name: "test".into(), failure_sequence: vec!["a".into()], expected_outcome: "safe".into() };
+        let cs = NearMissChaosScenario {
+            id: 1,
+            near_miss_id: 2,
+            name: "test".into(),
+            failure_sequence: vec!["a".into()],
+            expected_outcome: "safe".into(),
+        };
         assert!(format!("{}", cs).contains("1"));
     }
 }

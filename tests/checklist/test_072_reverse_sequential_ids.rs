@@ -19,7 +19,10 @@ fn brute_f64_reversed(vectors: &[f32], d: usize, q: &[f32], k: usize) -> Vec<(u3
         .collect();
     scored.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     scored.truncate(k.min(n));
-    scored.into_iter().map(|(dist, id)| (id, dist as f32)).collect()
+    scored
+        .into_iter()
+        .map(|(dist, id)| (id, dist as f32))
+        .collect()
 }
 
 #[test]
@@ -33,8 +36,17 @@ fn item_072_reversed_ids_map_and_search_correctly() {
 
     // The mapping is exact for EVERY row, not a sample.
     for i in 0..n {
-        assert_eq!(index.public_id(i as u32), Some((n - 1 - i) as u32), "public_id(row {i})");
-        assert_eq!(index.row_for_id((n - 1 - i) as u32), Some(i as u32), "row_for_id(id {})", n - 1 - i);
+        assert_eq!(
+            index.public_id(i as u32),
+            Some((n - 1 - i) as u32),
+            "public_id(row {i})"
+        );
+        assert_eq!(
+            index.row_for_id((n - 1 - i) as u32),
+            Some(i as u32),
+            "row_for_id(id {})",
+            n - 1 - i
+        );
     }
 
     // Search answers in the reversed id space match the f64 truth.
@@ -48,7 +60,10 @@ fn item_072_reversed_ids_map_and_search_correctly() {
         let truth = brute_f64_reversed(&vectors, d, &q, 10);
         let got: Vec<u32> = hits.iter().map(|h| h.0).collect();
         let want: Vec<u32> = truth.iter().map(|t| t.0).collect();
-        assert_eq!(got, want, "reversed-id answers must match the f64 truth (query {qi})");
+        assert_eq!(
+            got, want,
+            "reversed-id answers must match the f64 truth (query {qi})"
+        );
     }
 }
 
@@ -63,8 +78,7 @@ fn item_072_reversed_vs_identity_builds_answer_identically() {
     let cfg = fast_cfg(n, d);
     let fwd = IvfIndex::build(&vectors, d, &cfg, RerankPrecision::F32).unwrap();
     let rev_ids: Vec<u32> = (0..n as u32).rev().collect();
-    let rev =
-        IvfIndex::build_with_ids(&vectors, d, &rev_ids, &cfg, RerankPrecision::F32).unwrap();
+    let rev = IvfIndex::build_with_ids(&vectors, d, &rev_ids, &cfg, RerankPrecision::F32).unwrap();
     let q = vectors[40 * d..41 * d].to_vec();
     let a = fwd.exact_search(&q, 10);
     let b = rev.exact_search(&q, 10);
@@ -74,8 +88,7 @@ fn item_072_reversed_vs_identity_builds_answer_identically() {
     for (ha, hb) in a.iter().zip(b.iter()) {
         assert_eq!(ha.1, hb.1, "same distance at the same rank");
     }
-    let translated: std::collections::HashSet<u32> =
-        a.iter().map(|h| n as u32 - 1 - h.0).collect();
+    let translated: std::collections::HashSet<u32> = a.iter().map(|h| n as u32 - 1 - h.0).collect();
     let got: std::collections::HashSet<u32> = b.iter().map(|h| h.0).collect();
     assert_eq!(translated, got, "same rows, translated ids");
 }

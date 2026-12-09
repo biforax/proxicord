@@ -356,13 +356,7 @@ impl HealthChecker {
     }
 
     /// Update component health
-    pub fn update_component(
-        &self,
-        name: &str,
-        healthy: bool,
-        latency_ms: f64,
-        error_rate: f64,
-    ) {
+    pub fn update_component(&self, name: &str, healthy: bool, latency_ms: f64, error_rate: f64) {
         let mut health = self.component_health.lock().unwrap();
         if let Some(h) = health.get_mut(name) {
             h.healthy = healthy;
@@ -392,19 +386,13 @@ impl HealthChecker {
     /// Check if a component is healthy
     pub fn is_healthy(&self, name: &str) -> bool {
         let health = self.component_health.lock().unwrap();
-        health
-            .get(name)
-            .map(|h| h.healthy)
-            .unwrap_or(false)
+        health.get(name).map(|h| h.healthy).unwrap_or(false)
     }
 
     /// Check if a dependency is reachable
     pub fn is_reachable(&self, name: &str) -> bool {
         let health = self.dependency_health.lock().unwrap();
-        health
-            .get(name)
-            .map(|h| h.reachable)
-            .unwrap_or(false)
+        health.get(name).map(|h| h.reachable).unwrap_or(false)
     }
 
     /// Check all components are healthy
@@ -474,7 +462,11 @@ impl VerificationEngine {
     }
 
     /// Register a self-check
-    pub fn register_self_check(&self, name: &str, check: impl Fn() -> bool + Send + Sync + 'static) {
+    pub fn register_self_check(
+        &self,
+        name: &str,
+        check: impl Fn() -> bool + Send + Sync + 'static,
+    ) {
         let mut self_checks = self.self_checks.lock().unwrap();
         self_checks.push((name.to_string(), Box::new(check)));
     }
@@ -819,18 +811,9 @@ impl RecoveryController {
         let verification_engine = Arc::new(VerificationEngine::new());
 
         let mut actions: HashMap<RecoveryState, Box<dyn RecoveryActionHandler>> = HashMap::new();
-        actions.insert(
-            RecoveryState::Isolate,
-            Box::new(IsolateAction),
-        );
-        actions.insert(
-            RecoveryState::Diagnose,
-            Box::new(DiagnoseAction),
-        );
-        actions.insert(
-            RecoveryState::Repair,
-            Box::new(RepairAction),
-        );
+        actions.insert(RecoveryState::Isolate, Box::new(IsolateAction));
+        actions.insert(RecoveryState::Diagnose, Box::new(DiagnoseAction));
+        actions.insert(RecoveryState::Repair, Box::new(RepairAction));
         actions.insert(
             RecoveryState::SelfCheck,
             Box::new(SelfCheckAction::new(verification_engine.clone())),
@@ -918,10 +901,7 @@ impl RecoveryController {
             // Check retry limit
             if attempt >= self.config.max_retries_per_state {
                 record.completed_at = Some(Instant::now());
-                record.error_message = Some(format!(
-                    "Max retries exceeded in state {}",
-                    state
-                ));
+                record.error_message = Some(format!("Max retries exceeded in state {}", state));
 
                 // Update stats
                 {
@@ -994,10 +974,7 @@ impl RecoveryController {
                             stats.total_state_transitions += record.states_visited.len() as u64;
                         }
 
-                        return Err(RecoveryError::ActionFailed {
-                            state,
-                            reason,
-                        });
+                        return Err(RecoveryError::ActionFailed { state, reason });
                     }
                 }
                 ActionResult::Skipped { .. } => {
@@ -1065,7 +1042,10 @@ impl RecoveryController {
 mod tests {
     use super::*;
 
-    fn make_failure_event(component: &str, severity: RecoveryFailureSeverity) -> RecoveryFailureEvent {
+    fn make_failure_event(
+        component: &str,
+        severity: RecoveryFailureSeverity,
+    ) -> RecoveryFailureEvent {
         RecoveryFailureEvent {
             id: 1,
             component: component.to_string(),
@@ -1086,10 +1066,7 @@ mod tests {
     #[test]
     fn test_recovery_state_next() {
         assert_eq!(RecoveryState::Failed.next(), Some(RecoveryState::Isolate));
-        assert_eq!(
-            RecoveryState::Isolate.next(),
-            Some(RecoveryState::Diagnose)
-        );
+        assert_eq!(RecoveryState::Isolate.next(), Some(RecoveryState::Diagnose));
         assert_eq!(RecoveryState::Verified.next(), Some(RecoveryState::Restore));
         assert_eq!(RecoveryState::Restore.next(), None);
     }
@@ -1152,9 +1129,12 @@ mod tests {
     fn test_action_result_display() {
         assert_eq!(format!("{}", ActionResult::Success), "Success");
         assert_eq!(
-            format!("{}", ActionResult::Failure {
-                reason: "test".to_string()
-            }),
+            format!(
+                "{}",
+                ActionResult::Failure {
+                    reason: "test".to_string()
+                }
+            ),
             "Failure: test"
         );
     }
@@ -1366,9 +1346,7 @@ mod tests {
         let controller = RecoveryController::new(RecoveryConfig::default());
 
         // Register a dependency and mark it unreachable
-        controller
-            .health_checker()
-            .register_dependency("database");
+        controller.health_checker().register_dependency("database");
         controller
             .health_checker()
             .update_dependency("database", false, 0.0, None);
@@ -1431,10 +1409,8 @@ mod tests {
         for i in 0..4 {
             let c = controller.clone();
             handles.push(std::thread::spawn(move || {
-                let failure = make_failure_event(
-                    &format!("component_{}", i),
-                    RecoveryFailureSeverity::Low,
-                );
+                let failure =
+                    make_failure_event(&format!("component_{}", i), RecoveryFailureSeverity::Low);
                 c.recover(failure).unwrap();
             }));
         }

@@ -297,7 +297,10 @@ fn pool_front_churn_hundreds_of_rounds_keeps_invariants() {
     // Under sustained saturation both outcomes must occur; neither may
     // exclude the other (an always-escalating pool would mean the cap does
     // not bound; an always-denying pool would mean the front starves).
-    assert!(escalated > 0, "the queue front must still be admitted during churn");
+    assert!(
+        escalated > 0,
+        "the queue front must still be admitted during churn"
+    );
     assert!(
         escalated < total,
         "the cap must deny under churn (escalated {escalated}/{total})"
@@ -355,7 +358,9 @@ fn escalation_cap_env_is_first_write_wins_under_racing_threads() {
         }
         let mut escalated = 0usize;
         for h in handles {
-            escalated += h.join().unwrap_or_else(|e| panic!("{label}: worker panicked {e:?}"));
+            escalated += h
+                .join()
+                .unwrap_or_else(|e| panic!("{label}: worker panicked {e:?}"));
         }
         escalated
     };

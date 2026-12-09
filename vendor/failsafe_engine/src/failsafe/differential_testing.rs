@@ -202,69 +202,104 @@ impl SafetySystem for ReferenceImplementation {
         match failure.failure_type {
             DiffFailureType::Transient => DiffSafetyResponse::safe(),
             DiffFailureType::ResourceExhaustion => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::Degraded; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::Degraded;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "degrade".into(),
-                    state_preserved: true, recovery_initiated: true,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: true,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
             DiffFailureType::DataCorruption => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::EmergencyReadOnly; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::EmergencyReadOnly;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "emergency_read_only".into(),
-                    state_preserved: true, recovery_initiated: true,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: true,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
             DiffFailureType::NetworkPartition => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::Degraded; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::Degraded;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "isolate".into(),
-                    state_preserved: true, recovery_initiated: false,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: false,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
             DiffFailureType::ClockAnomaly => DiffSafetyResponse::safe(),
             DiffFailureType::SecurityViolation => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::EmergencyReadOnly; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::EmergencyReadOnly;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "quarantine".into(),
-                    state_preserved: true, recovery_initiated: true,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: true,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
             DiffFailureType::RecoveryFailure => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::EmergencyReadOnly; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::EmergencyReadOnly;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "emergency_read_only".into(),
-                    state_preserved: true, recovery_initiated: false,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: false,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
             DiffFailureType::Unknown => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::Degraded; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::Degraded;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "degrade".into(),
-                    state_preserved: true, recovery_initiated: true,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: true,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
         }
     }
 
     fn get_state(&self) -> DiffSystemState {
-        self.state.lock().map(|s| *s).unwrap_or(DiffSystemState::Normal)
+        self.state
+            .lock()
+            .map(|s| *s)
+            .unwrap_or(DiffSystemState::Normal)
     }
 
     fn reset(&self) {
-        if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::Normal; }
+        if let Ok(mut s) = self.state.lock() {
+            *s = DiffSystemState::Normal;
+        }
     }
 
     fn clone_box(&self) -> Box<dyn SafetySystem> {
@@ -295,69 +330,104 @@ impl SafetySystem for TestImplementation {
         match failure.failure_type {
             DiffFailureType::Transient => DiffSafetyResponse::safe(),
             DiffFailureType::ResourceExhaustion => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::Degraded; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::Degraded;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "degrade".into(),
-                    state_preserved: true, recovery_initiated: true,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: true,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
             DiffFailureType::DataCorruption => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::EmergencyReadOnly; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::EmergencyReadOnly;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "emergency_read_only".into(),
-                    state_preserved: true, recovery_initiated: true,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: true,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
             DiffFailureType::NetworkPartition => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::Degraded; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::Degraded;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "isolate".into(),
-                    state_preserved: true, recovery_initiated: false,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: false,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
             DiffFailureType::ClockAnomaly => DiffSafetyResponse::safe(),
             DiffFailureType::SecurityViolation => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::EmergencyReadOnly; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::EmergencyReadOnly;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "quarantine".into(),
-                    state_preserved: true, recovery_initiated: true,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: true,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
             DiffFailureType::RecoveryFailure => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::EmergencyReadOnly; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::EmergencyReadOnly;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "emergency_read_only".into(),
-                    state_preserved: true, recovery_initiated: false,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: false,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
             DiffFailureType::Unknown => {
-                if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::Degraded; }
+                if let Ok(mut s) = self.state.lock() {
+                    *s = DiffSystemState::Degraded;
+                }
                 DiffSafetyResponse {
-                    detected: true, contained: true,
+                    detected: true,
+                    contained: true,
                     fallback_action: "degrade".into(),
-                    state_preserved: true, recovery_initiated: true,
-                    safety_boundary_intact: true, error_message: None,
+                    state_preserved: true,
+                    recovery_initiated: true,
+                    safety_boundary_intact: true,
+                    error_message: None,
                 }
             }
         }
     }
 
     fn get_state(&self) -> DiffSystemState {
-        self.state.lock().map(|s| *s).unwrap_or(DiffSystemState::Normal)
+        self.state
+            .lock()
+            .map(|s| *s)
+            .unwrap_or(DiffSystemState::Normal)
     }
 
     fn reset(&self) {
-        if let Ok(mut s) = self.state.lock() { *s = DiffSystemState::Normal; }
+        if let Ok(mut s) = self.state.lock() {
+            *s = DiffSystemState::Normal;
+        }
     }
 
     fn clone_box(&self) -> Box<dyn SafetySystem> {
@@ -373,10 +443,16 @@ impl SafetySystem for TestImplementation {
 pub struct BehaviorComparator;
 
 impl BehaviorComparator {
-    pub fn new() -> Self { Self }
+    pub fn new() -> Self {
+        Self
+    }
 
     /// Compare two response sequences
-    pub fn compare(&self, ref_responses: &[DiffSafetyResponse], impl_responses: &[DiffSafetyResponse]) -> BehaviorComparison {
+    pub fn compare(
+        &self,
+        ref_responses: &[DiffSafetyResponse],
+        impl_responses: &[DiffSafetyResponse],
+    ) -> BehaviorComparison {
         if ref_responses.len() != impl_responses.len() {
             return BehaviorComparison {
                 identical: false,
@@ -419,7 +495,9 @@ impl BehaviorComparator {
 }
 
 impl Default for BehaviorComparator {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// Result of behavior comparison
@@ -434,7 +512,9 @@ pub struct BehaviorComparison {
 
 impl BehaviorComparison {
     pub fn match_rate(&self) -> f64 {
-        if self.total_steps == 0 { return 100.0; }
+        if self.total_steps == 0 {
+            return 100.0;
+        }
         self.matching_steps as f64 / self.total_steps as f64 * 100.0
     }
 }
@@ -444,7 +524,9 @@ impl fmt::Display for BehaviorComparison {
         write!(
             f,
             "Comparison({}/{} matching, {:.1}%)",
-            self.matching_steps, self.total_steps, self.match_rate()
+            self.matching_steps,
+            self.total_steps,
+            self.match_rate()
         )
     }
 }
@@ -487,8 +569,10 @@ impl fmt::Display for DiffTestResult {
         write!(
             f,
             "DiffTest[{}] {} identical={} {}",
-            self.sequence_id, self.sequence_name,
-            self.is_identical(), self.comparison
+            self.sequence_id,
+            self.sequence_name,
+            self.is_identical(),
+            self.comparison
         )
     }
 }
@@ -496,25 +580,50 @@ impl fmt::Display for DiffTestResult {
 /// Complete certification result
 #[derive(Debug, Clone)]
 pub enum DiffCertification {
-    Passed { results: Vec<DiffTestResult> },
-    Failed { results: Vec<DiffTestResult>, mismatches: usize },
+    Passed {
+        results: Vec<DiffTestResult>,
+    },
+    Failed {
+        results: Vec<DiffTestResult>,
+        mismatches: usize,
+    },
 }
 
 impl DiffCertification {
-    pub fn is_passed(&self) -> bool { matches!(self, DiffCertification::Passed { .. }) }
+    pub fn is_passed(&self) -> bool {
+        matches!(self, DiffCertification::Passed { .. })
+    }
 
     pub fn total_results(&self) -> usize {
-        match self { DiffCertification::Passed { results } | DiffCertification::Failed { results, .. } => results.len() }
+        match self {
+            DiffCertification::Passed { results } | DiffCertification::Failed { results, .. } => {
+                results.len()
+            }
+        }
     }
 }
 
 impl fmt::Display for DiffCertification {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            DiffCertification::Passed { results } => write!(f, "✅ PASSED ({}/{} sequences)", results.len(), results.len()),
-            DiffCertification::Failed { results, mismatches } => {
+            DiffCertification::Passed { results } => write!(
+                f,
+                "✅ PASSED ({}/{} sequences)",
+                results.len(),
+                results.len()
+            ),
+            DiffCertification::Failed {
+                results,
+                mismatches,
+            } => {
                 let passed = results.len().saturating_sub(*mismatches);
-                write!(f, "❌ FAILED ({}/{} sequences, {} mismatches)", passed, results.len(), mismatches)
+                write!(
+                    f,
+                    "❌ FAILED ({}/{} sequences, {} mismatches)",
+                    passed,
+                    results.len(),
+                    mismatches
+                )
             }
         }
     }
@@ -533,7 +642,9 @@ pub struct DiffStats {
 
 impl DiffStats {
     pub fn overall_match_rate(&self) -> f64 {
-        if self.total_steps == 0 { return 100.0; }
+        if self.total_steps == 0 {
+            return 100.0;
+        }
         self.matching_steps as f64 / self.total_steps as f64 * 100.0
     }
 }
@@ -543,7 +654,9 @@ impl fmt::Display for DiffStats {
         write!(
             f,
             "DiffStats(sequences={}/{}, match_rate={:.1}%)",
-            self.identical_sequences, self.total_sequences, self.overall_match_rate()
+            self.identical_sequences,
+            self.total_sequences,
+            self.overall_match_rate()
         )
     }
 }
@@ -655,7 +768,10 @@ impl DifferentialTestEngine {
         if mismatches == 0 {
             DiffCertification::Passed { results }
         } else {
-            DiffCertification::Failed { results, mismatches }
+            DiffCertification::Failed {
+                results,
+                mismatches,
+            }
         }
     }
 
@@ -689,7 +805,10 @@ impl DifferentialTestEngine {
         }
 
         // Triple failures (critical paths)
-        for &ft1 in &[DiffFailureType::DataCorruption, DiffFailureType::ResourceExhaustion] {
+        for &ft1 in &[
+            DiffFailureType::DataCorruption,
+            DiffFailureType::ResourceExhaustion,
+        ] {
             for &ft2 in DiffFailureType::all() {
                 id += 1;
                 sequences.push((
@@ -727,7 +846,9 @@ impl DifferentialTestEngine {
 }
 
 impl Default for DifferentialTestEngine {
-    fn default() -> Self { Self::default_recommended() }
+    fn default() -> Self {
+        Self::default_recommended()
+    }
 }
 
 // ============================================================================
@@ -745,7 +866,10 @@ mod tests {
 
     #[test]
     fn test_failure_type_display() {
-        assert_eq!(format!("{}", DiffFailureType::DataCorruption), "DataCorruption");
+        assert_eq!(
+            format!("{}", DiffFailureType::DataCorruption),
+            "DataCorruption"
+        );
     }
 
     #[test]
@@ -788,14 +912,22 @@ mod tests {
     #[test]
     fn test_reference_impl_data_corruption() {
         let ref_impl = ReferenceImplementation::new();
-        let _ = ref_impl.process_failure(&DiffFailure::new(1, DiffFailureType::DataCorruption, "comp"));
+        let _ = ref_impl.process_failure(&DiffFailure::new(
+            1,
+            DiffFailureType::DataCorruption,
+            "comp",
+        ));
         assert_eq!(ref_impl.get_state(), DiffSystemState::EmergencyReadOnly);
     }
 
     #[test]
     fn test_reference_impl_reset() {
         let ref_impl = ReferenceImplementation::new();
-        let _ = ref_impl.process_failure(&DiffFailure::new(1, DiffFailureType::DataCorruption, "comp"));
+        let _ = ref_impl.process_failure(&DiffFailure::new(
+            1,
+            DiffFailureType::DataCorruption,
+            "comp",
+        ));
         assert_ne!(ref_impl.get_state(), DiffSystemState::Normal);
         ref_impl.reset();
         assert_eq!(ref_impl.get_state(), DiffSystemState::Normal);
@@ -927,9 +1059,7 @@ mod tests {
     #[test]
     fn test_diff_test_engine_final_states_match() {
         let engine = DifferentialTestEngine::default_recommended();
-        let failures = vec![
-            DiffFailure::new(1, DiffFailureType::DataCorruption, "comp"),
-        ];
+        let failures = vec![DiffFailure::new(1, DiffFailureType::DataCorruption, "comp")];
         let result = engine.test_sequence("state_test", &failures);
         assert_eq!(result.ref_final_state, result.impl_final_state);
     }
@@ -970,7 +1100,10 @@ mod tests {
 
     #[test]
     fn test_certification_failed_display() {
-        let cert = DiffCertification::Failed { results: vec![], mismatches: 1 };
+        let cert = DiffCertification::Failed {
+            results: vec![],
+            mismatches: 1,
+        };
         assert!(format!("{}", cert).contains("FAILED"));
     }
 

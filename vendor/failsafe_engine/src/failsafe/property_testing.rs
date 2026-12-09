@@ -84,12 +84,11 @@ impl XorShift64 {
     /// Generate a random string
     pub fn string(&mut self, max_len: usize) -> String {
         let len = self.range(0, max_len as i64) as usize;
-        let chars: Vec<char> = "abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;':\",./<>?`~"
-            .chars()
-            .collect();
-        (0..len)
-            .map(|_| *self.pick(&chars))
-            .collect()
+        let chars: Vec<char> =
+            "abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;':\",./<>?`~"
+                .chars()
+                .collect();
+        (0..len).map(|_| *self.pick(&chars)).collect()
     }
 
     /// Generate random bytes
@@ -140,7 +139,11 @@ impl MalformedInput {
             0 => MalformedInput::Empty,
             1 => MalformedInput::NullBytes(rng.string(100)),
             2 => MalformedInput::Oversized(rng.bytes(1_000_000)),
-            3 => MalformedInput::Unicode(format!("{}\u{200B}{}\u{FEFF}", rng.string(50), rng.string(50))),
+            3 => MalformedInput::Unicode(format!(
+                "{}\u{200B}{}\u{FEFF}",
+                rng.string(50),
+                rng.string(50)
+            )),
             4 => MalformedInput::NumericOverflow(format!("{}", u64::MAX)),
             5 => MalformedInput::NegativeTimestamp(rng.range(-1000, -1)),
             6 => MalformedInput::EmptyKey,
@@ -285,9 +288,7 @@ impl PropertySystemState {
     }
 
     pub fn is_safe(&self) -> bool {
-        self.error_rate < 1.0
-            && self.memory_usage <= 1.0
-            && self.node_count <= 1_000_000
+        self.error_rate < 1.0 && self.memory_usage <= 1.0 && self.node_count <= 1_000_000
     }
 }
 
@@ -675,7 +676,8 @@ impl FuzzTestRunner {
                 4 => {
                     // Block duplication
                     let block_size = rng.range(1, 32) as usize;
-                    let start = rng.range(0, (data.len() as i64 - block_size as i64).max(0)) as usize;
+                    let start =
+                        rng.range(0, (data.len() as i64 - block_size as i64).max(0)) as usize;
                     let block = data[start..start + block_size.min(data.len() - start)].to_vec();
                     let insert_pos = rng.range(0, data.len() as i64) as usize;
                     for (i, byte) in block.into_iter().enumerate() {
@@ -797,7 +799,10 @@ pub fn property_no_invariant_violation(state: &PropertySystemState) -> Result<()
         return Err(format!("Error rate out of bounds: {}", state.error_rate));
     }
     if state.memory_usage > 1.0 {
-        return Err(format!("Memory usage out of bounds: {}", state.memory_usage));
+        return Err(format!(
+            "Memory usage out of bounds: {}",
+            state.memory_usage
+        ));
     }
     if state.node_count > 1_000_000 {
         return Err(format!("Node count exceeds limit: {}", state.node_count));
@@ -1129,9 +1134,7 @@ mod tests {
         let runner = PropertyTestRunner::new(PropertyTestConfig::quick());
 
         // A property that always fails
-        let stats = runner.run_malformed_input_property(|_| {
-            Err("always fails".to_string())
-        });
+        let stats = runner.run_malformed_input_property(|_| Err("always fails".to_string()));
 
         assert!(stats.failed > 0);
         assert!(stats.failure_seed.is_some());

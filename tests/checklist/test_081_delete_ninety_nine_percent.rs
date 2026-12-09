@@ -47,8 +47,14 @@ fn item_081_ninety_nine_percent_flood_terminates_quickly() {
             r.hits.iter().all(|h| !purged_set.contains(&h.id)),
             "a tombstoned id resurfaced through the pipeline at 99% purge"
         );
-        assert!(!r.hits.is_empty(), "the live self row must still be reachable");
-        assert!(r.hits.iter().any(|h| h.id == qi as u32), "self id reachable at 99% purge");
+        assert!(
+            !r.hits.is_empty(),
+            "the live self row must still be reachable"
+        );
+        assert!(
+            r.hits.iter().any(|h| h.id == qi as u32),
+            "self id reachable at 99% purge"
+        );
     }
     let elapsed = t.elapsed();
     assert!(

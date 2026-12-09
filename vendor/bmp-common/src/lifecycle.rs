@@ -73,10 +73,7 @@ impl LifecycleState {
 
     /// Whether the engine is in an error state.
     pub fn is_error(&self) -> bool {
-        matches!(
-            self,
-            LifecycleState::Failed | LifecycleState::Quarantined
-        )
+        matches!(self, LifecycleState::Failed | LifecycleState::Quarantined)
     }
 
     /// Whether the engine is transitioning (not stable).

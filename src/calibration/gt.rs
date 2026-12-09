@@ -50,8 +50,7 @@ fn insert_bounded(best: &mut Vec<(u32, f64)>, id: u32, d: f64, k: usize) {
     if best.len() == k && (d > best[k - 1].1 || (d == best[k - 1].1 && id > best[k - 1].0)) {
         return;
     }
-    let pos = best
-        .partition_point(|&(bid, bd)| bd < d || (bd == d && bid < id));
+    let pos = best.partition_point(|&(bid, bd)| bd < d || (bd == d && bid < id));
     best.insert(pos, (id, d));
     if best.len() > k {
         best.pop();

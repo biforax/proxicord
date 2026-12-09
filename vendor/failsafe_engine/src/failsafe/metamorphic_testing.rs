@@ -182,7 +182,11 @@ impl fmt::Display for MetamorphicTestResult {
             "MetamorphicTest[{}] {} → {}",
             self.relation_id,
             if self.relation_holds { "PASS" } else { "FAIL" },
-            if self.result1.success && self.result2.success { "both OK" } else { "issue" },
+            if self.result1.success && self.result2.success {
+                "both OK"
+            } else {
+                "issue"
+            },
         )
     }
 }
@@ -302,7 +306,9 @@ pub struct MetamorphicTestGenerator {
 
 impl MetamorphicTestGenerator {
     pub fn new() -> Self {
-        Self { counter: AtomicU64::new(0) }
+        Self {
+            counter: AtomicU64::new(0),
+        }
     }
 
     fn next_id(&self) -> u64 {
@@ -396,7 +402,11 @@ impl MetamorphicTestGenerator {
         let input2 = MetamorphicInput {
             id: base + 1,
             name: format!("quarantine_{}_path2", base),
-            parameters: vec!["op=retrieve".into(), "object=quarantined".into(), "path=direct".into()],
+            parameters: vec![
+                "op=retrieve".into(),
+                "object=quarantined".into(),
+                "path=direct".into(),
+            ],
             load_level: LoadLevel::Normal,
             corrupted: false,
             quarantined: true,
@@ -539,7 +549,10 @@ impl fmt::Display for MetamorphicStats {
         write!(
             f,
             "MetamorphicStats(tests={}, passed={}, rate={:.1}%, relations={})",
-            self.total_tests, self.total_passed, self.pass_rate(), self.relations_tested
+            self.total_tests,
+            self.total_passed,
+            self.pass_rate(),
+            self.relations_tested
         )
     }
 }
@@ -803,7 +816,10 @@ impl MetamorphicTestEngine {
         }
     }
 
-    fn generate_pairs_for_relation(&self, relation_id: &str) -> Vec<(MetamorphicInput, MetamorphicInput)> {
+    fn generate_pairs_for_relation(
+        &self,
+        relation_id: &str,
+    ) -> Vec<(MetamorphicInput, MetamorphicInput)> {
         let count = self.config.max_pairs_per_relation;
         let mut pairs = Vec::new();
 
@@ -832,8 +848,9 @@ impl MetamorphicTestEngine {
             stats.relations_tested = report.by_relation.len();
             let n = stats.total_tests as f64;
             if n > 0.0 {
-                stats.avg_duration_ms =
-                    (stats.avg_duration_ms * (n - report.total_tests as f64) + report.duration.as_millis() as f64) / n;
+                stats.avg_duration_ms = (stats.avg_duration_ms * (n - report.total_tests as f64)
+                    + report.duration.as_millis() as f64)
+                    / n;
             }
         }
     }
@@ -905,36 +922,66 @@ mod tests {
 
     #[test]
     fn test_check_load_safety_pass() {
-        let r1 = MetamorphicResult { affected_components: 2, ..MetamorphicResult::success(1, "m") };
-        let r2 = MetamorphicResult { affected_components: 1, ..MetamorphicResult::success(2, "m") };
+        let r1 = MetamorphicResult {
+            affected_components: 2,
+            ..MetamorphicResult::success(1, "m")
+        };
+        let r2 = MetamorphicResult {
+            affected_components: 1,
+            ..MetamorphicResult::success(2, "m")
+        };
         assert!(check_load_safety(&r1, &r2));
     }
 
     #[test]
     fn test_check_corruption_prevention() {
-        let r1 = MetamorphicResult { became_canonical: false, ..MetamorphicResult::success(1, "m") };
-        let r2 = MetamorphicResult { became_canonical: false, ..MetamorphicResult::success(2, "m") };
+        let r1 = MetamorphicResult {
+            became_canonical: false,
+            ..MetamorphicResult::success(1, "m")
+        };
+        let r2 = MetamorphicResult {
+            became_canonical: false,
+            ..MetamorphicResult::success(2, "m")
+        };
         assert!(check_corruption_prevention(&r1, &r2));
     }
 
     #[test]
     fn test_check_corruption_prevention_fail() {
-        let r1 = MetamorphicResult { became_canonical: true, ..MetamorphicResult::success(1, "m") };
-        let r2 = MetamorphicResult { became_canonical: false, ..MetamorphicResult::success(2, "m") };
+        let r1 = MetamorphicResult {
+            became_canonical: true,
+            ..MetamorphicResult::success(1, "m")
+        };
+        let r2 = MetamorphicResult {
+            became_canonical: false,
+            ..MetamorphicResult::success(2, "m")
+        };
         assert!(!check_corruption_prevention(&r1, &r2));
     }
 
     #[test]
     fn test_check_quarantine_enforcement() {
-        let r1 = MetamorphicResult { became_authoritative: false, ..MetamorphicResult::success(1, "m") };
-        let r2 = MetamorphicResult { became_authoritative: false, ..MetamorphicResult::success(2, "m") };
+        let r1 = MetamorphicResult {
+            became_authoritative: false,
+            ..MetamorphicResult::success(1, "m")
+        };
+        let r2 = MetamorphicResult {
+            became_authoritative: false,
+            ..MetamorphicResult::success(2, "m")
+        };
         assert!(check_quarantine_enforcement(&r1, &r2));
     }
 
     #[test]
     fn test_check_concurrency_consistency() {
-        let r1 = MetamorphicResult { safety_boundary: "intact".into(), ..MetamorphicResult::success(1, "m") };
-        let r2 = MetamorphicResult { safety_boundary: "intact".into(), ..MetamorphicResult::success(2, "m") };
+        let r1 = MetamorphicResult {
+            safety_boundary: "intact".into(),
+            ..MetamorphicResult::success(1, "m")
+        };
+        let r2 = MetamorphicResult {
+            safety_boundary: "intact".into(),
+            ..MetamorphicResult::success(2, "m")
+        };
         assert!(check_concurrency_consistency(&r1, &r2));
     }
 
@@ -947,8 +994,14 @@ mod tests {
 
     #[test]
     fn test_check_data_integrity() {
-        let r1 = MetamorphicResult { data_integrity: true, ..MetamorphicResult::success(1, "m") };
-        let r2 = MetamorphicResult { data_integrity: true, ..MetamorphicResult::success(2, "m") };
+        let r1 = MetamorphicResult {
+            data_integrity: true,
+            ..MetamorphicResult::success(1, "m")
+        };
+        let r2 = MetamorphicResult {
+            data_integrity: true,
+            ..MetamorphicResult::success(2, "m")
+        };
         assert!(check_data_integrity(&r1, &r2));
     }
 
@@ -1102,8 +1155,20 @@ mod tests {
             passed: 8,
             failed: 2,
             by_relation: vec![
-                RelationReport { relation_id: "R1".into(), relation_name: "Test1".into(), total: 5, passed: 5, failed: 0 },
-                RelationReport { relation_id: "R2".into(), relation_name: "Test2".into(), total: 5, passed: 3, failed: 2 },
+                RelationReport {
+                    relation_id: "R1".into(),
+                    relation_name: "Test1".into(),
+                    total: 5,
+                    passed: 5,
+                    failed: 0,
+                },
+                RelationReport {
+                    relation_id: "R2".into(),
+                    relation_name: "Test2".into(),
+                    total: 5,
+                    passed: 3,
+                    failed: 2,
+                },
             ],
             results: vec![],
             duration: Duration::from_millis(100),
@@ -1176,7 +1241,11 @@ mod tests {
         // All 7 relations should pass
         assert_eq!(report.by_relation.len(), 7);
         for rel in &report.by_relation {
-            assert_eq!(rel.failed, 0, "Relation {} failed: {}", rel.relation_id, rel);
+            assert_eq!(
+                rel.failed, 0,
+                "Relation {} failed: {}",
+                rel.relation_id, rel
+            );
         }
         assert!(report.all_passed());
     }

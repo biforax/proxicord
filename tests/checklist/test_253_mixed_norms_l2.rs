@@ -19,14 +19,22 @@ fn item_253_mixed_norms_l2() {
         let mut v: Vec<f32> = (0..dim).map(|_| lcg(&mut s)).collect();
         if i % 2 == 0 {
             // Unit-normalize.
-            let norm: f64 = v.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>().sqrt();
+            let norm: f64 = v
+                .iter()
+                .map(|x| (*x as f64) * (*x as f64))
+                .sum::<f64>()
+                .sqrt();
             for x in &mut v {
                 *x = (*x as f64 / norm) as f32;
             }
         } else {
             // Scale to a random norm in [0.1, 100].
             let target = 0.1f64.powf(1.0) + (lcg(&mut s) as f64 + 0.5) * 99.9;
-            let norm: f64 = v.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>().sqrt();
+            let norm: f64 = v
+                .iter()
+                .map(|x| (*x as f64) * (*x as f64))
+                .sum::<f64>()
+                .sqrt();
             for x in &mut v {
                 *x = (*x as f64 / norm * target) as f32;
             }

@@ -70,10 +70,7 @@ pub enum BmpError {
     },
 
     #[error("DEPENDENCY_FAILURE: {message}")]
-    DependencyFailure {
-        message: String,
-        dependency: String,
-    },
+    DependencyFailure { message: String, dependency: String },
 
     #[error("STORAGE_FAILURE: {message}")]
     StorageFailure { message: String },
@@ -158,13 +155,12 @@ impl BmpError {
     pub fn details(&self) -> HashMap<String, String> {
         let mut map = HashMap::new();
         match self {
-            BmpError::UnsupportedOperation {
-                operation_code, ..
-            }
-            | BmpError::InvalidOperation {
-                operation_code, ..
-            } => {
-                map.insert("operation_code".to_string(), format!("0x{:04x}", operation_code));
+            BmpError::UnsupportedOperation { operation_code, .. }
+            | BmpError::InvalidOperation { operation_code, .. } => {
+                map.insert(
+                    "operation_code".to_string(),
+                    format!("0x{:04x}", operation_code),
+                );
             }
             BmpError::DependencyFailure { dependency, .. } => {
                 map.insert("dependency".to_string(), dependency.clone());

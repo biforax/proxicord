@@ -14,7 +14,6 @@
 /// The length-mismatch guard is a debug_assert (a caller programming
 /// contract), documented rather than exercised (it is profile-dependent).
 /// Status: ADAPTED.
-
 use crate::cx34::*;
 
 #[test]
@@ -53,7 +52,11 @@ fn item_123_caller_buffer_contract() {
     let mut part = vec![0.0f32; 4];
     store.dist_partial_batch(&ids[..4], &q, d / 2, &mut part);
     for (i, &id) in ids.iter().take(4).enumerate() {
-        assert_eq!(part[i], store.dist(id, &q), "F32 partial must equal the full distance");
+        assert_eq!(
+            part[i],
+            store.dist(id, &q),
+            "F32 partial must equal the full distance"
+        );
     }
 }
 

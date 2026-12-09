@@ -23,8 +23,14 @@ fn item_284_unknown_mode_name_refusal() {
         );
     }
     // The known names parse (aliases included).
-    assert_eq!(RetrievalMode::parse("production").unwrap(), RetrievalMode::Production);
-    assert_eq!(RetrievalMode::parse("high-recall").unwrap(), RetrievalMode::HighRecall);
+    assert_eq!(
+        RetrievalMode::parse("production").unwrap(),
+        RetrievalMode::Production
+    );
+    assert_eq!(
+        RetrievalMode::parse("high-recall").unwrap(),
+        RetrievalMode::HighRecall
+    );
     assert_eq!(RetrievalMode::parse("").unwrap(), RetrievalMode::Production);
 
     // The engine-constructor contract (RA-001): a bad env value must NOT

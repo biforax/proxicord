@@ -95,7 +95,14 @@ pub struct SafetyBudget {
 }
 
 impl SafetyBudget {
-    pub fn new(id: &str, name: &str, category: BudgetCategory, limit: f64, unit: BudgetUnit, critical: bool) -> Self {
+    pub fn new(
+        id: &str,
+        name: &str,
+        category: BudgetCategory,
+        limit: f64,
+        unit: BudgetUnit,
+        critical: bool,
+    ) -> Self {
         Self {
             id: id.to_string(),
             name: name.to_string(),
@@ -214,8 +221,12 @@ impl fmt::Display for BudgetViolation {
         write!(
             f,
             "[{}] {} exceeded: {:.2} / {:.2} (overshoot: {:.2}, {}%)",
-            severity, self.budget_name, self.actual, self.limit,
-            self.overshoot, (self.overshoot / self.limit * 100.0) as u64,
+            severity,
+            self.budget_name,
+            self.actual,
+            self.limit,
+            self.overshoot,
+            (self.overshoot / self.limit * 100.0) as u64,
         )
     }
 }
@@ -251,28 +262,49 @@ impl BudgetCertification {
     }
 
     pub fn is_ok(&self) -> bool {
-        matches!(self, BudgetCertification::Passed { .. } | BudgetCertification::Warning { .. })
+        matches!(
+            self,
+            BudgetCertification::Passed { .. } | BudgetCertification::Warning { .. }
+        )
     }
 }
 
 impl fmt::Display for BudgetCertification {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            BudgetCertification::Passed { total, within, warnings } => {
+            BudgetCertification::Passed {
+                total,
+                within,
+                warnings,
+            } => {
                 write!(
                     f,
                     "✅ BUDGET CERTIFIED: {}/{} within budget, {} warnings",
                     within, total, warnings
                 )
             }
-            BudgetCertification::Warning { total, within, warnings, warning_budgets } => {
+            BudgetCertification::Warning {
+                total,
+                within,
+                warnings,
+                warning_budgets,
+            } => {
                 write!(
                     f,
                     "⚠️ BUDGET WARNING: {}/{} within budget, {} warnings ({})",
-                    within, total, warnings, warning_budgets.join(", ")
+                    within,
+                    total,
+                    warnings,
+                    warning_budgets.join(", ")
                 )
             }
-            BudgetCertification::Failed { total, within, violations, critical_violations, failed_budgets } => {
+            BudgetCertification::Failed {
+                total,
+                within,
+                violations,
+                critical_violations,
+                failed_budgets,
+            } => {
                 write!(
                     f,
                     "❌ BUDGET FAILED: {}/{} within budget, {} violations ({} critical), failed: [{}]",
@@ -297,11 +329,19 @@ pub struct BudgetStats {
 
 impl BudgetStats {
     pub fn compliance_rate(&self) -> f64 {
-        if self.total_checks == 0 { 1.0 } else { self.within_budget as f64 / self.total_checks as f64 }
+        if self.total_checks == 0 {
+            1.0
+        } else {
+            self.within_budget as f64 / self.total_checks as f64
+        }
     }
 
     pub fn violation_rate(&self) -> f64 {
-        if self.total_checks == 0 { 0.0 } else { self.violations as f64 / self.total_checks as f64 }
+        if self.total_checks == 0 {
+            0.0
+        } else {
+            self.violations as f64 / self.total_checks as f64
+        }
     }
 }
 
@@ -346,51 +386,92 @@ impl SafetyBudgetEnforcer {
     pub fn define_standard_budgets(&mut self) {
         // B1: Containment Latency
         self.add_budget(SafetyBudget::new(
-            "B1", "Containment Latency", BudgetCategory::Latency,
-            5000.0, BudgetUnit::Milliseconds, true,
+            "B1",
+            "Containment Latency",
+            BudgetCategory::Latency,
+            5000.0,
+            BudgetUnit::Milliseconds,
+            true,
         ));
 
         // B2: Recovery Uncertainty
-        self.add_budget(SafetyBudget::new(
-            "B2", "Recovery Uncertainty", BudgetCategory::Reliability,
-            0.1, BudgetUnit::Percent, true,
-        ).with_warning_threshold(0.7));
+        self.add_budget(
+            SafetyBudget::new(
+                "B2",
+                "Recovery Uncertainty",
+                BudgetCategory::Reliability,
+                0.1,
+                BudgetUnit::Percent,
+                true,
+            )
+            .with_warning_threshold(0.7),
+        );
 
         // B3: Affected Namespaces
         self.add_budget(SafetyBudget::new(
-            "B3", "Affected Namespaces", BudgetCategory::Containment,
-            1.0, BudgetUnit::Namespaces, true,
+            "B3",
+            "Affected Namespaces",
+            BudgetCategory::Containment,
+            1.0,
+            BudgetUnit::Namespaces,
+            true,
         ));
 
         // B4: Retry Amplification
         self.add_budget(SafetyBudget::new(
-            "B4", "Retry Amplification", BudgetCategory::Recovery,
-            2.0, BudgetUnit::Ratio, false,
+            "B4",
+            "Retry Amplification",
+            BudgetCategory::Recovery,
+            2.0,
+            BudgetUnit::Ratio,
+            false,
         ));
 
         // B5: Blast Radius
         self.add_budget(SafetyBudget::new(
-            "B5", "Blast Radius", BudgetCategory::Containment,
-            3.0, BudgetUnit::Count, true,
+            "B5",
+            "Blast Radius",
+            BudgetCategory::Containment,
+            3.0,
+            BudgetUnit::Count,
+            true,
         ));
 
         // B6: Detection Latency
         self.add_budget(SafetyBudget::new(
-            "B6", "Detection Latency", BudgetCategory::Latency,
-            1000.0, BudgetUnit::Milliseconds, true,
+            "B6",
+            "Detection Latency",
+            BudgetCategory::Latency,
+            1000.0,
+            BudgetUnit::Milliseconds,
+            true,
         ));
 
         // B7: Data Integrity Score
-        self.add_budget(SafetyBudget::new(
-            "B7", "Data Integrity Score", BudgetCategory::Reliability,
-            0.99, BudgetUnit::Ratio, true,
-        ).with_warning_threshold(0.95));
+        self.add_budget(
+            SafetyBudget::new(
+                "B7",
+                "Data Integrity Score",
+                BudgetCategory::Reliability,
+                0.99,
+                BudgetUnit::Ratio,
+                true,
+            )
+            .with_warning_threshold(0.95),
+        );
 
         // B8: Resource Utilization
-        self.add_budget(SafetyBudget::new(
-            "B8", "Resource Utilization", BudgetCategory::Resource,
-            0.9, BudgetUnit::Percent, false,
-        ).with_warning_threshold(0.75));
+        self.add_budget(
+            SafetyBudget::new(
+                "B8",
+                "Resource Utilization",
+                BudgetCategory::Resource,
+                0.9,
+                BudgetUnit::Percent,
+                false,
+            )
+            .with_warning_threshold(0.75),
+        );
     }
 
     /// Add a budget
@@ -440,7 +521,8 @@ impl SafetyBudgetEnforcer {
         }
 
         // Record violation if needed
-        if result == BudgetCheckResult::Violation || result == BudgetCheckResult::CriticalViolation {
+        if result == BudgetCheckResult::Violation || result == BudgetCheckResult::CriticalViolation
+        {
             let violation = BudgetViolation {
                 budget_id: budget.id.clone(),
                 budget_name: budget.name.clone(),
@@ -523,15 +605,21 @@ impl SafetyBudgetEnforcer {
 
     /// Get all budget statuses
     pub fn get_all_statuses(&self) -> Vec<(String, BudgetCheckResult, f64, f64)> {
-        self.budgets.values().map(|b| {
-            let result = b.check();
-            (b.id.clone(), result, b.get_current(), b.limit)
-        }).collect()
+        self.budgets
+            .values()
+            .map(|b| {
+                let result = b.check();
+                (b.id.clone(), result, b.get_current(), b.limit)
+            })
+            .collect()
     }
 
     /// Get all violations
     pub fn get_violations(&self) -> Vec<BudgetViolation> {
-        self.violations.lock().map(|v| v.clone()).unwrap_or_default()
+        self.violations
+            .lock()
+            .map(|v| v.clone())
+            .unwrap_or_default()
     }
 
     /// Get budget statistics
@@ -669,7 +757,14 @@ mod tests {
 
     #[test]
     fn test_budget_new() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         assert_eq!(b.id, "B1");
         assert_eq!(b.name, "Test");
         assert_eq!(b.limit, 100.0);
@@ -679,21 +774,42 @@ mod tests {
 
     #[test]
     fn test_budget_set_get_current() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         b.set_current(50.0);
         assert_eq!(b.get_current(), 50.0);
     }
 
     #[test]
     fn test_budget_utilization() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         b.set_current(50.0);
         assert_eq!(b.utilization(), 0.5);
     }
 
     #[test]
     fn test_budget_utilization_zero_limit() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 0.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            0.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         b.set_current(0.0);
         assert_eq!(b.utilization(), 0.0);
         b.set_current(1.0);
@@ -702,22 +818,43 @@ mod tests {
 
     #[test]
     fn test_budget_check_within() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         b.set_current(50.0);
         assert_eq!(b.check(), BudgetCheckResult::WithinBudget);
     }
 
     #[test]
     fn test_budget_check_warning() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true)
-            .with_warning_threshold(0.8);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        )
+        .with_warning_threshold(0.8);
         b.set_current(85.0);
         assert_eq!(b.check(), BudgetCheckResult::Warning);
     }
 
     #[test]
     fn test_budget_check_violation() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, false);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            false,
+        );
         b.set_current(120.0);
         assert_eq!(b.check(), BudgetCheckResult::Violation);
         assert_eq!(b.violation_count(), 1);
@@ -725,7 +862,14 @@ mod tests {
 
     #[test]
     fn test_budget_check_critical_violation() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         b.set_current(150.0);
         assert_eq!(b.check(), BudgetCheckResult::CriticalViolation);
         assert_eq!(b.violation_count(), 1);
@@ -733,21 +877,42 @@ mod tests {
 
     #[test]
     fn test_budget_remaining() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         b.set_current(30.0);
         assert_eq!(b.remaining(), 70.0);
     }
 
     #[test]
     fn test_budget_remaining_clamped() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         b.set_current(150.0);
         assert_eq!(b.remaining(), 0.0);
     }
 
     #[test]
     fn test_budget_is_exceeded() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         b.set_current(90.0);
         assert!(!b.is_exceeded());
         b.set_current(110.0);
@@ -756,7 +921,14 @@ mod tests {
 
     #[test]
     fn test_budget_reset() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         b.set_current(50.0);
         b.check(); // trigger a violation check
         b.reset();
@@ -766,7 +938,14 @@ mod tests {
 
     #[test]
     fn test_budget_violation_count() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, false);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            false,
+        );
         b.set_current(120.0);
         b.check();
         b.check();
@@ -776,7 +955,14 @@ mod tests {
 
     #[test]
     fn test_budget_debug() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        );
         let debug = format!("{:?}", b);
         assert!(debug.contains("B1"));
         assert!(debug.contains("Test"));
@@ -784,8 +970,15 @@ mod tests {
 
     #[test]
     fn test_budget_with_warning_threshold() {
-        let b = SafetyBudget::new("B1", "Test", BudgetCategory::Latency, 100.0, BudgetUnit::Milliseconds, true)
-            .with_warning_threshold(0.5);
+        let b = SafetyBudget::new(
+            "B1",
+            "Test",
+            BudgetCategory::Latency,
+            100.0,
+            BudgetUnit::Milliseconds,
+            true,
+        )
+        .with_warning_threshold(0.5);
         b.set_current(55.0);
         assert_eq!(b.check(), BudgetCheckResult::Warning);
     }
@@ -828,7 +1021,11 @@ mod tests {
 
     #[test]
     fn test_certification_passed() {
-        let cert = BudgetCertification::Passed { total: 5, within: 5, warnings: 0 };
+        let cert = BudgetCertification::Passed {
+            total: 5,
+            within: 5,
+            warnings: 0,
+        };
         assert!(cert.is_passed());
         assert!(cert.is_ok());
         let display = format!("{}", cert);
@@ -838,7 +1035,9 @@ mod tests {
     #[test]
     fn test_certification_warning() {
         let cert = BudgetCertification::Warning {
-            total: 5, within: 4, warnings: 1,
+            total: 5,
+            within: 4,
+            warnings: 1,
             warning_budgets: vec!["Test".to_string()],
         };
         assert!(!cert.is_passed());
@@ -850,7 +1049,10 @@ mod tests {
     #[test]
     fn test_certification_failed() {
         let cert = BudgetCertification::Failed {
-            total: 5, within: 3, violations: 1, critical_violations: 1,
+            total: 5,
+            within: 3,
+            violations: 1,
+            critical_violations: 1,
             failed_budgets: vec!["B1".to_string(), "B5 (CRITICAL)".to_string()],
         };
         assert!(!cert.is_passed());
@@ -914,7 +1116,14 @@ mod tests {
     #[test]
     fn test_enforcer_add_budget() {
         let mut enforcer = SafetyBudgetEnforcer::new();
-        let b = SafetyBudget::new("custom", "Custom", BudgetCategory::Security, 1.0, BudgetUnit::Ratio, true);
+        let b = SafetyBudget::new(
+            "custom",
+            "Custom",
+            BudgetCategory::Security,
+            1.0,
+            BudgetUnit::Ratio,
+            true,
+        );
         enforcer.add_budget(b);
         assert_eq!(enforcer.budget_count(), 1);
         assert!(enforcer.get_budget("custom").is_some());
@@ -1022,10 +1231,17 @@ mod tests {
     fn test_enforcer_certify_with_warning() {
         let mut enforcer = SafetyBudgetEnforcer::new();
         // Add a budget with low limit
-        enforcer.add_budget(SafetyBudget::new(
-            "test", "Test Budget", BudgetCategory::Resource,
-            100.0, BudgetUnit::Count, false,
-        ).with_warning_threshold(0.8));
+        enforcer.add_budget(
+            SafetyBudget::new(
+                "test",
+                "Test Budget",
+                BudgetCategory::Resource,
+                100.0,
+                BudgetUnit::Count,
+                false,
+            )
+            .with_warning_threshold(0.8),
+        );
         enforcer.update_budget("test", 90.0);
         let cert = enforcer.certify();
         assert!(!cert.is_passed());
@@ -1099,10 +1315,17 @@ mod tests {
             fired_clone.store(true, Ordering::Relaxed);
         }));
 
-        enforcer.add_budget(SafetyBudget::new(
-            "B1", "Test", BudgetCategory::Latency,
-            100.0, BudgetUnit::Milliseconds, true,
-        ).with_warning_threshold(0.8));
+        enforcer.add_budget(
+            SafetyBudget::new(
+                "B1",
+                "Test",
+                BudgetCategory::Latency,
+                100.0,
+                BudgetUnit::Milliseconds,
+                true,
+            )
+            .with_warning_threshold(0.8),
+        );
 
         enforcer.update_budget("B1", 85.0);
         assert!(fired.load(Ordering::Relaxed));
@@ -1114,9 +1337,8 @@ mod tests {
         enforcer.define_standard_budgets();
 
         let statuses = enforcer.get_all_statuses();
-        let categories: std::collections::HashSet<BudgetCategory> = enforcer.budgets.values()
-            .map(|b| b.category)
-            .collect();
+        let categories: std::collections::HashSet<BudgetCategory> =
+            enforcer.budgets.values().map(|b| b.category).collect();
         assert!(categories.contains(&BudgetCategory::Latency));
         assert!(categories.contains(&BudgetCategory::Reliability));
         assert!(categories.contains(&BudgetCategory::Containment));

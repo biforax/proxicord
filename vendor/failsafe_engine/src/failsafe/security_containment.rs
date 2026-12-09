@@ -200,10 +200,7 @@ impl AuthAnomalyDetector {
                 failed_count: info.count,
                 locked: false,
                 lockout_remaining: None,
-                message: format!(
-                    "Failed attempt {} for '{}'",
-                    info.count, identity,
-                ),
+                message: format!("Failed attempt {} for '{}'", info.count, identity,),
             }
         }
     }
@@ -300,11 +297,20 @@ impl AuthorizationEnforcer {
     }
 
     /// Check if a credential has a permission
-    pub fn check_permission(&self, credential: &str, permission: &str) -> SecurityAuthorizationResult {
+    pub fn check_permission(
+        &self,
+        credential: &str,
+        permission: &str,
+    ) -> SecurityAuthorizationResult {
         self.enforcement_count.fetch_add(1, Ordering::SeqCst);
 
         // Check if credential is blocked
-        if self.blocked_credentials.lock().unwrap().contains(credential) {
+        if self
+            .blocked_credentials
+            .lock()
+            .unwrap()
+            .contains(credential)
+        {
             return SecurityAuthorizationResult {
                 authorized: false,
                 reason: format!("Credential '{}' is blocked", credential),
@@ -350,7 +356,10 @@ impl AuthorizationEnforcer {
 
     /// Check if credential is blocked
     pub fn is_blocked(&self, credential: &str) -> bool {
-        self.blocked_credentials.lock().unwrap().contains(credential)
+        self.blocked_credentials
+            .lock()
+            .unwrap()
+            .contains(credential)
     }
 
     pub fn enforcement_count(&self) -> u64 {
@@ -509,12 +518,7 @@ impl SecuritySignatureVerifier {
     }
 
     /// Verify a signature (simplified - checks signer is trusted)
-    pub fn verify(
-        &self,
-        data: &[u8],
-        signature: &[u8],
-        signer_id: &str,
-    ) -> SignatureVerifyResult {
+    pub fn verify(&self, data: &[u8], signature: &[u8], signer_id: &str) -> SignatureVerifyResult {
         self.verification_count.fetch_add(1, Ordering::SeqCst);
 
         let signers = self.trusted_signers.lock().unwrap();
@@ -620,11 +624,7 @@ impl NamespaceBoundaryEnforcer {
     }
 
     /// Check if a namespace transition is allowed
-    pub fn check_transition(
-        &self,
-        from: &str,
-        to: &str,
-    ) -> NamespaceTransitionResult {
+    pub fn check_transition(&self, from: &str, to: &str) -> NamespaceTransitionResult {
         self.enforcement_count.fetch_add(1, Ordering::SeqCst);
 
         // Check if either namespace is isolated
@@ -632,10 +632,7 @@ impl NamespaceBoundaryEnforcer {
         if isolated.contains(from) || isolated.contains(to) {
             return NamespaceTransitionResult {
                 allowed: false,
-                reason: format!(
-                    "Namespace '{}' or '{}' is isolated",
-                    from, to,
-                ),
+                reason: format!("Namespace '{}' or '{}' is isolated", from, to,),
             };
         }
         drop(isolated);
@@ -650,10 +647,7 @@ impl NamespaceBoundaryEnforcer {
             } else {
                 NamespaceTransitionResult {
                     allowed: false,
-                    reason: format!(
-                        "Transition '{}' -> '{}' not in allowed set",
-                        from, to,
-                    ),
+                    reason: format!("Transition '{}' -> '{}' not in allowed set", from, to,),
                 }
             }
         } else {
@@ -803,10 +797,7 @@ impl RateLimiter {
 
     /// Block an identity
     pub fn block_identity(&self, identity: &str) {
-        self.blocking
-            .lock()
-            .unwrap()
-            .insert(identity.to_string());
+        self.blocking.lock().unwrap().insert(identity.to_string());
     }
 
     /// Unblock an identity
@@ -993,7 +984,11 @@ impl SecurityFailureContainment {
     }
 
     /// Check authorization
-    pub fn check_authorization(&self, credential: &str, permission: &str) -> SecurityAuthorizationResult {
+    pub fn check_authorization(
+        &self,
+        credential: &str,
+        permission: &str,
+    ) -> SecurityAuthorizationResult {
         self.authz_enforcer.check_permission(credential, permission)
     }
 
@@ -1014,8 +1009,7 @@ impl SecurityFailureContainment {
         signature: &[u8],
         signer_id: &str,
     ) -> SignatureVerifyResult {
-        self.signature_verifier
-            .verify(data, signature, signer_id)
+        self.signature_verifier.verify(data, signature, signer_id)
     }
 
     /// Add trusted signer
@@ -1025,11 +1019,7 @@ impl SecurityFailureContainment {
     }
 
     /// Check namespace transition
-    pub fn check_namespace_transition(
-        &self,
-        from: &str,
-        to: &str,
-    ) -> NamespaceTransitionResult {
+    pub fn check_namespace_transition(&self, from: &str, to: &str) -> NamespaceTransitionResult {
         self.namespace_enforcer.check_transition(from, to)
     }
 
@@ -1123,7 +1113,10 @@ mod tests {
             format!("{}", ContainmentSafetyAction::CredentialQuarantine),
             "CredentialQuarantine"
         );
-        assert_eq!(format!("{}", ContainmentSafetyAction::RequestBlock), "RequestBlock");
+        assert_eq!(
+            format!("{}", ContainmentSafetyAction::RequestBlock),
+            "RequestBlock"
+        );
         assert_eq!(
             format!("{}", ContainmentSafetyAction::DataQuarantine),
             "DataQuarantine"
@@ -1337,7 +1330,10 @@ mod tests {
 
         let result = containment.handle_security_failure(&failure);
         assert!(result.success);
-        assert_eq!(result.action_taken, ContainmentSafetyAction::RequestQuarantine);
+        assert_eq!(
+            result.action_taken,
+            ContainmentSafetyAction::RequestQuarantine
+        );
     }
 
     #[test]
@@ -1354,7 +1350,10 @@ mod tests {
         };
 
         let result = containment.handle_security_failure(&failure);
-        assert_eq!(result.action_taken, ContainmentSafetyAction::CredentialQuarantine);
+        assert_eq!(
+            result.action_taken,
+            ContainmentSafetyAction::CredentialQuarantine
+        );
     }
 
     #[test]
@@ -1405,7 +1404,10 @@ mod tests {
         };
 
         let result = containment.handle_security_failure(&failure);
-        assert_eq!(result.action_taken, ContainmentSafetyAction::NamespaceIsolation);
+        assert_eq!(
+            result.action_taken,
+            ContainmentSafetyAction::NamespaceIsolation
+        );
     }
 
     #[test]
@@ -1439,7 +1441,10 @@ mod tests {
         };
 
         let result = containment.handle_security_failure(&failure);
-        assert_eq!(result.action_taken, ContainmentSafetyAction::MemoryQuarantine);
+        assert_eq!(
+            result.action_taken,
+            ContainmentSafetyAction::MemoryQuarantine
+        );
     }
 
     #[test]

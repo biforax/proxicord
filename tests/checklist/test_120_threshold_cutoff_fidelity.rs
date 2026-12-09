@@ -10,7 +10,6 @@
 /// the cutoff selects the same members); for T below the nearest distance,
 /// the cutoff yields empty; for T = +Inf, everything. Status: ADAPTED
 /// (threshold N/A; cutoff accuracy pinned through the enumeration surface).
-
 use crate::cx34::*;
 
 #[test]
@@ -40,15 +39,26 @@ fn item_120_threshold_cutoff_selects_the_exact_set() {
         // f64 top-12, f64 top-9 inside the cutoff set).
         let truth = brute_f64(&vectors, d, &q, 10);
         let t10 = truth[9].1 as f64;
-        let within: Vec<u32> = all.iter().filter(|(_, dist)| (*dist as f64) <= t10).map(|(id, _)| *id).collect();
+        let within: Vec<u32> = all
+            .iter()
+            .filter(|(_, dist)| (*dist as f64) <= t10)
+            .map(|(id, _)| *id)
+            .collect();
         let want: Vec<u32> = truth.iter().map(|t| t.0).collect();
-        let top12: std::collections::HashSet<u32> = truth[..12.min(truth.len())].iter().map(|t| t.0).collect();
+        let top12: std::collections::HashSet<u32> =
+            truth[..12.min(truth.len())].iter().map(|t| t.0).collect();
         let top9: std::collections::HashSet<u32> = truth[..9].iter().map(|t| t.0).collect();
         for id in &within {
-            assert!(top12.contains(id), "cutoff member {id} is outside the f64 top-12 (query {qi})");
+            assert!(
+                top12.contains(id),
+                "cutoff member {id} is outside the f64 top-12 (query {qi})"
+            );
         }
         for id in &top9 {
-            assert!(within.contains(id), "f64 top-9 member {id} missed by the cutoff (query {qi})");
+            assert!(
+                within.contains(id),
+                "f64 top-9 member {id} missed by the cutoff (query {qi})"
+            );
         }
         assert!(
             within.len() >= 8 && within.len() <= 11,
@@ -62,11 +72,21 @@ fn item_120_threshold_cutoff_selects_the_exact_set() {
             all.iter().all(|(_, dist)| (*dist as f64) > below),
             "nothing can be nearer than the nearest"
         );
-        let empty: Vec<(u32, f32)> = all.iter().copied().filter(|(_, dist)| (*dist as f64) <= below).collect();
-        assert!(empty.is_empty(), "a sub-nearest threshold must yield an empty cutoff");
+        let empty: Vec<(u32, f32)> = all
+            .iter()
+            .copied()
+            .filter(|(_, dist)| (*dist as f64) <= below)
+            .collect();
+        assert!(
+            empty.is_empty(),
+            "a sub-nearest threshold must yield an empty cutoff"
+        );
 
         // T = +Inf: everything qualifies (the bounded full set).
         let inf_count = all.iter().filter(|(_, dist)| dist.is_finite()).count();
-        assert_eq!(inf_count, n, "a +Inf threshold keeps the whole finite corpus");
+        assert_eq!(
+            inf_count, n,
+            "a +Inf threshold keeps the whole finite corpus"
+        );
     }
 }

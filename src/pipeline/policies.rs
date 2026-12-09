@@ -29,8 +29,7 @@ use crate::engines::config::L2Config;
 use serde::{Deserialize, Serialize};
 
 /// The three retrieval modes (audit contract: named semantics).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[derive(Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum RetrievalMode {
     /// Latency/throughput/recall@10 focus. The certified operating points
     /// (DEEP1M np192/rr4000, SIFT1M np96/rr2000+spill2) are Production points.
@@ -71,7 +70,6 @@ impl RetrievalMode {
         }
     }
 }
-
 
 /// Process-level mode resolution (`L2_MODE`), cached read-once like every
 /// house env knob (`L2_CONSUME_SIMD`, `L2_SPILL`, ...).
@@ -392,11 +390,23 @@ mod tests {
 
     #[test]
     fn mode_parse_accepts_names_and_rejects_unknown() {
-        assert_eq!(RetrievalMode::parse("production"), Ok(RetrievalMode::Production));
+        assert_eq!(
+            RetrievalMode::parse("production"),
+            Ok(RetrievalMode::Production)
+        );
         assert_eq!(RetrievalMode::parse(""), Ok(RetrievalMode::Production));
-        assert_eq!(RetrievalMode::parse("high_recall"), Ok(RetrievalMode::HighRecall));
-        assert_eq!(RetrievalMode::parse("high-recall"), Ok(RetrievalMode::HighRecall));
-        assert_eq!(RetrievalMode::parse("DIAGNOSTIC"), Ok(RetrievalMode::Diagnostic));
+        assert_eq!(
+            RetrievalMode::parse("high_recall"),
+            Ok(RetrievalMode::HighRecall)
+        );
+        assert_eq!(
+            RetrievalMode::parse("high-recall"),
+            Ok(RetrievalMode::HighRecall)
+        );
+        assert_eq!(
+            RetrievalMode::parse("DIAGNOSTIC"),
+            Ok(RetrievalMode::Diagnostic)
+        );
         assert!(RetrievalMode::parse("turbo").is_err());
         // The error must name the valid modes (callers print it verbatim).
         let e = RetrievalMode::parse("turbo").unwrap_err();
@@ -414,7 +424,10 @@ mod tests {
             assert_eq!(after.paths.fast_nprobe, before.paths.fast_nprobe);
             assert_eq!(after.paths.balanced_nprobe, before.paths.balanced_nprobe);
             assert_eq!(after.paths.balanced_rerank, before.paths.balanced_rerank);
-            assert_eq!(after.pipeline.exact_rerank_top, before.pipeline.exact_rerank_top);
+            assert_eq!(
+                after.pipeline.exact_rerank_top,
+                before.pipeline.exact_rerank_top
+            );
             assert_eq!(after.predictive.max_nprobe, before.predictive.max_nprobe);
         }
     }
@@ -481,7 +494,10 @@ mod tests {
             RetrievalMode::Production => RetrievalMode::HighRecall,
             _ => RetrievalMode::Production,
         };
-        assert!(init_mode(other).is_err(), "conflicting re-init must be refused");
+        assert!(
+            init_mode(other).is_err(),
+            "conflicting re-init must be refused"
+        );
         assert_eq!(resolve_mode(), current);
         // Try-init parses and reports unknown names (no global mutation on a
         // parse failure).
@@ -504,7 +520,10 @@ mod tests {
         let init_handle = std::thread::spawn(|| init_mode(resolve_mode()));
         let resolved_a = handle.join().unwrap();
         let init_b = init_handle.join().unwrap();
-        assert!(init_b.is_ok(), "same-mode init under contention must stay Ok");
+        assert!(
+            init_b.is_ok(),
+            "same-mode init under contention must stay Ok"
+        );
         assert_eq!(resolved_a, current);
         assert_eq!(resolve_mode(), current);
     }
@@ -528,7 +547,10 @@ mod tests {
         apply_mode(&mut expected, claimed);
         assert_eq!(cfg.paths.balanced_nprobe, expected.paths.balanced_nprobe);
         assert_eq!(cfg.paths.balanced_rerank, expected.paths.balanced_rerank);
-        assert_eq!(cfg.pipeline.exact_rerank_top, expected.pipeline.exact_rerank_top);
+        assert_eq!(
+            cfg.pipeline.exact_rerank_top,
+            expected.pipeline.exact_rerank_top
+        );
     }
 
     #[test]

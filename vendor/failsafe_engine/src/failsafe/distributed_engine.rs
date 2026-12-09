@@ -101,7 +101,15 @@ impl fmt::Display for SafetyAction {
             SafetyAction::EmergencyReadOnly => write!(f, "EMERGENCY_READ_ONLY"),
             SafetyAction::FenceNode { node } => write!(f, "FENCE_NODE({})", node),
             SafetyAction::Reconcile { nodes } => {
-                write!(f, "RECONCILE({})", nodes.iter().map(|n| n.0.as_str()).collect::<Vec<_>>().join(","))
+                write!(
+                    f,
+                    "RECONCILE({})",
+                    nodes
+                        .iter()
+                        .map(|n| n.0.as_str())
+                        .collect::<Vec<_>>()
+                        .join(",")
+                )
             }
             SafetyAction::Halt => write!(f, "HALT"),
         }
@@ -378,7 +386,8 @@ impl PartitionDetector {
     /// Registers a node.
     pub fn register_node(&self, node_id: &str) {
         let mut nodes = self.nodes.lock().unwrap();
-        nodes.entry(node_id.to_string())
+        nodes
+            .entry(node_id.to_string())
             .or_insert_with(|| NodeHealth::new(NodeId::new(node_id)));
     }
 
@@ -419,7 +428,8 @@ impl PartitionDetector {
         }
 
         // Count unreachable nodes
-        let unreachable: Vec<&str> = nodes.values()
+        let unreachable: Vec<&str> = nodes
+            .values()
             .filter(|n| !n.is_alive(self.heartbeat_timeout))
             .map(|n| n.node_id.as_str())
             .collect();
@@ -438,8 +448,12 @@ impl PartitionDetector {
                     }
                 } else {
                     // Default: assume connected if both alive
-                    let a_alive = nodes.get(&node_ids[i]).map_or(false, |n| n.is_alive(self.heartbeat_timeout));
-                    let b_alive = nodes.get(&node_ids[j]).map_or(false, |n| n.is_alive(self.heartbeat_timeout));
+                    let a_alive = nodes
+                        .get(&node_ids[i])
+                        .map_or(false, |n| n.is_alive(self.heartbeat_timeout));
+                    let b_alive = nodes
+                        .get(&node_ids[j])
+                        .map_or(false, |n| n.is_alive(self.heartbeat_timeout));
                     if !a_alive || !b_alive {
                         disconnected_pairs += 1;
                     }
@@ -452,7 +466,8 @@ impl PartitionDetector {
             PartitionStatus::Normal
         } else if disconnected_pairs > 0 {
             // Check for split-brain: multiple leaders among reachable nodes
-            let leaders: Vec<&str> = nodes.values()
+            let leaders: Vec<&str> = nodes
+                .values()
                 .filter(|n| n.is_leader && n.is_alive(self.heartbeat_timeout))
                 .map(|n| n.node_id.as_str())
                 .collect();
@@ -472,7 +487,10 @@ impl PartitionDetector {
 
     /// Returns the number of unreachable nodes.
     pub fn unreachable_count(&self) -> usize {
-        self.nodes.lock().unwrap().values()
+        self.nodes
+            .lock()
+            .unwrap()
+            .values()
             .filter(|n| !n.is_alive(self.heartbeat_timeout))
             .count()
     }
@@ -527,7 +545,9 @@ impl StaleStateDetector {
     /// Records a state update from a node.
     pub fn record_state(&self, resource_id: &str, node_id: &str, clock: VectorClock) {
         let mut states = self.states.lock().unwrap();
-        let resource = states.entry(resource_id.to_string()).or_insert_with(HashMap::new);
+        let resource = states
+            .entry(resource_id.to_string())
+            .or_insert_with(HashMap::new);
         resource.insert(node_id.to_string(), (clock, Instant::now()));
     }
 
@@ -538,7 +558,8 @@ impl StaleStateDetector {
 
         for (resource_id, node_states) in states.iter() {
             // Find the latest clock across all nodes
-            let latest_clock = node_states.values()
+            let latest_clock = node_states
+                .values()
                 .map(|(clock, _)| clock)
                 .max_by_key(|c| c.max_timestamp())
                 .cloned();
@@ -653,7 +674,10 @@ impl QuorumPolicy {
 
     /// Records that a node has acknowledged.
     pub fn acknowledge(&self, node_id: &str) {
-        self.acknowledged.lock().unwrap().insert(node_id.to_string());
+        self.acknowledged
+            .lock()
+            .unwrap()
+            .insert(node_id.to_string());
     }
 
     /// Removes a node's acknowledgment.
@@ -734,10 +758,7 @@ impl ConflictResolver {
     }
 
     /// Resolves a conflict between two versioned states.
-    pub fn resolve<T: Clone>(
-        &self,
-        conflict: &Conflict<T>,
-    ) -> ResolutionResult<T> {
+    pub fn resolve<T: Clone>(&self, conflict: &Conflict<T>) -> ResolutionResult<T> {
         self.conflicts_detected.fetch_add(1, Ordering::Relaxed);
 
         let winner = match self.default_strategy {
@@ -756,9 +777,17 @@ impl ConflictResolver {
                 }
             }
             ConflictResolutionStrategy::CausalOrder => {
-                if conflict.version_a.clock.happened_before(&conflict.version_b.clock) {
+                if conflict
+                    .version_a
+                    .clock
+                    .happened_before(&conflict.version_b.clock)
+                {
                     conflict.version_b.clone()
-                } else if conflict.version_b.clock.happened_before(&conflict.version_a.clock) {
+                } else if conflict
+                    .version_b
+                    .clock
+                    .happened_before(&conflict.version_a.clock)
+                {
                     conflict.version_a.clone()
                 } else {
                     // Concurrent: use last-writer-wins as tiebreaker
@@ -876,13 +905,10 @@ impl ReconciliationEngine {
     }
 
     /// Records a divergent state for a resource.
-    pub fn record_divergence(
-        &self,
-        resource_id: &str,
-        node_states: Vec<DivergentState>,
-    ) {
+    pub fn record_divergence(&self, resource_id: &str, node_states: Vec<DivergentState>) {
         let count = node_states.len() as u64;
-        self.divergent_states_detected.fetch_add(count, Ordering::Relaxed);
+        self.divergent_states_detected
+            .fetch_add(count, Ordering::Relaxed);
 
         let mut resources = self.divergent_resources.lock().unwrap();
         resources.insert(resource_id.to_string(), node_states);
@@ -900,7 +926,12 @@ impl ReconciliationEngine {
 
     /// Returns all resources with divergent states.
     pub fn divergent_resources(&self) -> Vec<String> {
-        self.divergent_resources.lock().unwrap().keys().cloned().collect()
+        self.divergent_resources
+            .lock()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect()
     }
 
     /// Performs reconciliation for a resource using a strategy.
@@ -915,26 +946,29 @@ impl ReconciliationEngine {
         }
 
         let winner = match strategy {
-            ConflictResolutionStrategy::LastWriterWins => {
-                states.iter()
-                    .max_by_key(|s| s.timestamp)
-                    .cloned()
-                    .unwrap_or_else(|| states[0].clone())
-            }
-            ConflictResolutionStrategy::HighestNodeId => {
-                states.iter()
-                    .max_by_key(|s| s.modified_by.clone())
-                    .cloned()
-                    .unwrap_or_else(|| states[0].clone())
-            }
+            ConflictResolutionStrategy::LastWriterWins => states
+                .iter()
+                .max_by_key(|s| s.timestamp)
+                .cloned()
+                .unwrap_or_else(|| states[0].clone()),
+            ConflictResolutionStrategy::HighestNodeId => states
+                .iter()
+                .max_by_key(|s| s.modified_by.clone())
+                .cloned()
+                .unwrap_or_else(|| states[0].clone()),
             ConflictResolutionStrategy::CausalOrder => {
                 // Find the state that all others happened-before
                 let mut found = None;
                 for candidate in states {
-                    let is_winning = states.iter()
-                        .filter(|s| std::ptr::eq(*s, candidate))
-                        .all(|s| std::ptr::eq(s, candidate) || candidate.clock.happened_before(&s.clock)
-                            || candidate.clock == s.clock);
+                    let is_winning =
+                        states
+                            .iter()
+                            .filter(|s| std::ptr::eq(*s, candidate))
+                            .all(|s| {
+                                std::ptr::eq(s, candidate)
+                                    || candidate.clock.happened_before(&s.clock)
+                                    || candidate.clock == s.clock
+                            });
                     if is_winning {
                         found = Some(candidate.clone());
                         break;
@@ -947,7 +981,8 @@ impl ReconciliationEngine {
 
         // Clean up
         self.divergent_resources.lock().unwrap().remove(resource_id);
-        self.reconciliations_performed.fetch_add(1, Ordering::Relaxed);
+        self.reconciliations_performed
+            .fetch_add(1, Ordering::Relaxed);
 
         Some(winner)
     }
@@ -1018,7 +1053,10 @@ impl FencingManager {
     /// Issues a new fencing token for a node.
     pub fn issue_token(&self, node_id: &str) -> u64 {
         let token = self.last_token.fetch_add(1, Ordering::SeqCst);
-        self.tokens.lock().unwrap().insert(node_id.to_string(), token);
+        self.tokens
+            .lock()
+            .unwrap()
+            .insert(node_id.to_string(), token);
         token
     }
 
@@ -1030,7 +1068,10 @@ impl FencingManager {
 
     /// Fences a node (prevents it from acting as leader).
     pub fn fence_node(&self, node_id: &str) {
-        self.fenced_nodes.lock().unwrap().insert(node_id.to_string());
+        self.fenced_nodes
+            .lock()
+            .unwrap()
+            .insert(node_id.to_string());
     }
 
     /// Unfences a node.
@@ -1190,9 +1231,7 @@ impl DistributedFailureEngine {
     /// Resolves split-brain by fencing duplicate leaders.
     fn resolve_split_brain(&self) {
         let nodes = self.partition_detector.node_health();
-        let leaders: Vec<&NodeHealth> = nodes.iter()
-            .filter(|n| n.is_leader)
-            .collect();
+        let leaders: Vec<&NodeHealth> = nodes.iter().filter(|n| n.is_leader).collect();
 
         if leaders.len() > 1 {
             // Keep the leader with the highest fencing token, fence the rest
@@ -1217,10 +1256,7 @@ impl DistributedFailureEngine {
     }
 
     /// Resolves a conflict between two versions.
-    pub fn resolve_conflict<T: Clone>(
-        &self,
-        conflict: &Conflict<T>,
-    ) -> ResolutionResult<T> {
+    pub fn resolve_conflict<T: Clone>(&self, conflict: &Conflict<T>) -> ResolutionResult<T> {
         let result = self.conflict_resolver.resolve(conflict);
         if let Ok(mut stats) = self.stats.lock() {
             stats.conflicts_resolved += 1;
@@ -1279,7 +1315,10 @@ impl DistributedFailureEngine {
 
     /// Returns the current partition status.
     pub fn current_status(&self) -> PartitionStatus {
-        self.current_status.lock().map(|s| *s).unwrap_or(PartitionStatus::Normal)
+        self.current_status
+            .lock()
+            .map(|s| *s)
+            .unwrap_or(PartitionStatus::Normal)
     }
 
     /// Returns statistics.
@@ -1412,7 +1451,10 @@ mod tests {
         pd.update_connectivity("A", "B", false);
 
         let status = pd.detect_partition();
-        assert!(status == PartitionStatus::PartialPartition || status == PartitionStatus::NetworkPartition);
+        assert!(
+            status == PartitionStatus::PartialPartition
+                || status == PartitionStatus::NetworkPartition
+        );
     }
 
     #[test]
@@ -1759,20 +1801,19 @@ mod tests {
     #[test]
     fn test_reconciliation_engine_empty() {
         let re = ReconciliationEngine::new();
-        let result = re.reconcile::<String>("res1", &[], ConflictResolutionStrategy::LastWriterWins);
+        let result =
+            re.reconcile::<String>("res1", &[], ConflictResolutionStrategy::LastWriterWins);
         assert!(result.is_none());
     }
 
     #[test]
     fn test_reconciliation_engine_divergence_tracking() {
         let re = ReconciliationEngine::new();
-        let states = vec![
-            DivergentState {
-                node_id: "A".to_string(),
-                clock: VectorClock::new(),
-                last_modified: Instant::now(),
-            },
-        ];
+        let states = vec![DivergentState {
+            node_id: "A".to_string(),
+            clock: VectorClock::new(),
+            last_modified: Instant::now(),
+        }];
         re.record_divergence("res1", states);
         assert_eq!(re.divergent_resources().len(), 1);
         assert_eq!(re.total_divergent_states(), 1);
@@ -1929,7 +1970,9 @@ mod tests {
     fn test_concurrent_heartbeats() {
         let engine = Arc::new(DistributedFailureEngine::new(4));
         for i in 0..4 {
-            engine.partition_detector().register_node(&format!("N{}", i));
+            engine
+                .partition_detector()
+                .register_node(&format!("N{}", i));
         }
 
         let mut handles = vec![];
@@ -1937,7 +1980,8 @@ mod tests {
             let eng = engine.clone();
             handles.push(thread::spawn(move || {
                 for _ in 0..10 {
-                    eng.partition_detector().record_heartbeat(&format!("N{}", i));
+                    eng.partition_detector()
+                        .record_heartbeat(&format!("N{}", i));
                     thread::sleep(Duration::from_millis(1));
                 }
             }));
@@ -2013,8 +2057,14 @@ mod tests {
 
     #[test]
     fn test_conflict_resolution_strategy_display() {
-        assert_eq!(format!("{}", ConflictResolutionStrategy::LastWriterWins), "LAST_WRITER_WINS");
-        assert_eq!(format!("{}", ConflictResolutionStrategy::CausalOrder), "CAUSAL_ORDER");
+        assert_eq!(
+            format!("{}", ConflictResolutionStrategy::LastWriterWins),
+            "LAST_WRITER_WINS"
+        );
+        assert_eq!(
+            format!("{}", ConflictResolutionStrategy::CausalOrder),
+            "CAUSAL_ORDER"
+        );
     }
 
     #[test]

@@ -52,14 +52,20 @@ fn item_092_skew_both_sides_retrieve_exactly() {
             1.0,
             "dense-cluster recall@10 must be exact (query {qi})"
         );
-        assert!(hits.iter().all(|(id, _)| id % 100 != 99), "dense answers stay local");
+        assert!(
+            hits.iter().all(|(id, _)| id % 100 != 99),
+            "dense answers stay local"
+        );
     }
 
     // Sparse side: EVERY outlier self-retrieves at rank 1 (all 20).
     for qi in (99..n).step_by(100) {
         let q = vectors[qi * d..(qi + 1) * d].to_vec();
         let hits = search_exact(&index, &engine, &budget, &q, 5);
-        assert_eq!(hits[0].0, qi as u32, "outlier {qi} must self-retrieve at rank 1");
+        assert_eq!(
+            hits[0].0, qi as u32,
+            "outlier {qi} must self-retrieve at rank 1"
+        );
         assert!(hits[0].1.abs() < 1e-3, "outlier self distance ~0");
         assert!(
             hits.iter().take(3).all(|(id, _)| id % 100 == 99),
@@ -69,7 +75,10 @@ fn item_092_skew_both_sides_retrieve_exactly() {
 
     // REPORTED (not asserted): one-probe behavior on an outlier query — the
     // small-probe risk under extreme skew.
-    let b1 = PathBudget { nprobe: 1, ..budget };
+    let b1 = PathBudget {
+        nprobe: 1,
+        ..budget
+    };
     let qo = vectors[99 * d..100 * d].to_vec();
     let (hits1, st) = engine
         .search(&index, &qo, 5, &b1, ExecutionPath::Balanced)

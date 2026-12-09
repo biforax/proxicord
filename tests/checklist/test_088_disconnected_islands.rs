@@ -45,12 +45,11 @@ fn item_088_islands_are_reachable_by_construction() {
     let built = nlist_built(&index, d);
 
     // (a) Formal reachability: every row lives in exactly one list.
-    let total: u32 = index
-        .list_offsets()
-        .windows(2)
-        .map(|w| w[1] - w[0])
-        .sum();
-    assert_eq!(total as usize, n, "every row must be reachable through some list");
+    let total: u32 = index.list_offsets().windows(2).map(|w| w[1] - w[0]).sum();
+    assert_eq!(
+        total as usize, n,
+        "every row must be reachable through some list"
+    );
 
     let engine = RetrievalEngine::new(cfg.pipeline.clone());
     let budget = exact_budget(built, n);
@@ -83,10 +82,20 @@ fn item_088_islands_are_reachable_by_construction() {
     // selection at nprobe=1 and always scans list 0) — owned red by item
     // 103; the island routing contract is pinned at nprobe=2, the minimum
     // beam that actually consults the routing metric.
-    let b2 = PathBudget { nprobe: 2, ..budget };
+    let b2 = PathBudget {
+        nprobe: 2,
+        ..budget
+    };
     let hits2 = search_exact(&index, &engine, &b2, &qa, 5);
-    assert_eq!(hits2[0].0, 10, "minimum beam: the island-A row is still rank 1");
+    assert_eq!(
+        hits2[0].0, 10,
+        "minimum beam: the island-A row is still rank 1"
+    );
     let qb = vectors[(half + 10) * d..(half + 11) * d].to_vec();
     let hits2b = search_exact(&index, &engine, &b2, &qb, 5);
-    assert_eq!(hits2b[0].0, (half + 10) as u32, "minimum beam from island B lands on B");
+    assert_eq!(
+        hits2b[0].0,
+        (half + 10) as u32,
+        "minimum beam from island B lands on B"
+    );
 }

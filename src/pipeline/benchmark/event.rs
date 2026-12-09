@@ -120,10 +120,7 @@ pub enum BenchmarkEvent {
         total: Option<u64>,
     },
     /// The run ended. Emitted exactly once.
-    Completed {
-        run_dir: String,
-        status: RunStatus,
-    },
+    Completed { run_dir: String, status: RunStatus },
 }
 
 /// Role report for one inspected file (stage 02). The detected role is
@@ -195,15 +192,20 @@ pub struct TerminalSubscriber;
 impl BenchmarkSubscriber for TerminalSubscriber {
     fn on_event(&self, event: &BenchmarkEvent) {
         match event {
-            BenchmarkEvent::StageStarted {
-                stage, label, ..
-            } => println!("[{:>2}] {} — started", stage, label),
+            BenchmarkEvent::StageStarted { stage, label, .. } => {
+                println!("[{:>2}] {} — started", stage, label)
+            }
             BenchmarkEvent::StageCompleted {
                 stage,
                 status,
                 duration_ms,
                 ..
-            } => println!("[{:>2}] {} ({:.1} s)", stage, status_str(*status), *duration_ms as f64 / 1000.0),
+            } => println!(
+                "[{:>2}] {} ({:.1} s)",
+                stage,
+                status_str(*status),
+                *duration_ms as f64 / 1000.0
+            ),
             BenchmarkEvent::DatasetInspected {
                 dataset,
                 dim,
@@ -234,13 +236,9 @@ impl BenchmarkSubscriber for TerminalSubscriber {
             } => {
                 if progress_worthy(*completed, *total) {
                     match total {
-                        Some(t) => println!(
-                            "        {} {}/{} {}",
-                            stage,
-                            completed,
-                            t,
-                            unit_str(*unit)
-                        ),
+                        Some(t) => {
+                            println!("        {} {}/{} {}", stage, completed, t, unit_str(*unit))
+                        }
                         None => println!("        {} {} {}", stage, completed, unit_str(*unit)),
                     }
                 }
@@ -268,10 +266,7 @@ impl BenchmarkSubscriber for TerminalSubscriber {
                 name, value, unit, ..
             } => println!("        {} = {}{}", name, value, unit_suffix(*unit)),
             BenchmarkEvent::Warning { message } => println!("        WARNING: {message}"),
-            BenchmarkEvent::Failed {
-                stage,
-                message,
-            } => match stage {
+            BenchmarkEvent::Failed { stage, message } => match stage {
                 Some(s) => println!("        FAILED [{s}]: {message}"),
                 None => println!("        FAILED: {message}"),
             },
@@ -348,8 +343,7 @@ pub struct ExecutionLogSubscriber {
 
 impl ExecutionLogSubscriber {
     pub fn create(path: &std::path::Path) -> Result<Self, String> {
-        let f = std::fs::File::create(path)
-            .map_err(|e| format!("execution.log: {e}"))?;
+        let f = std::fs::File::create(path).map_err(|e| format!("execution.log: {e}"))?;
         Ok(Self {
             out: Mutex::new(std::io::BufWriter::new(f)),
             t0: Instant::now(),
@@ -359,7 +353,12 @@ impl ExecutionLogSubscriber {
 
 impl BenchmarkSubscriber for ExecutionLogSubscriber {
     fn on_event(&self, event: &BenchmarkEvent) {
-        let line = format!("{} {:>9.3} {}", log_level_of(event), self.t0.elapsed().as_secs_f64(), summarize(event));
+        let line = format!(
+            "{} {:>9.3} {}",
+            log_level_of(event),
+            self.t0.elapsed().as_secs_f64(),
+            summarize(event)
+        );
         if let Ok(mut out) = self.out.lock() {
             let _ = writeln!(out, "{line}");
             // Stage boundaries and errors flush (a crash keeps the tail);
@@ -401,7 +400,11 @@ impl RcBridge {
 impl crate::events::EventSink for RcBridge {
     fn emit(&self, envelope: &Envelope) {
         match &envelope.event {
-            Event::StageStarted { stage, label, total } => {
+            Event::StageStarted {
+                stage,
+                label,
+                total,
+            } => {
                 // Build phases from RC carry through as IndexProgress start
                 // markers (boundary honesty: RC performs these phases; the
                 // pipeline did not invent them). The engine's phase total
@@ -467,11 +470,11 @@ impl crate::events::EventSink for RcBridge {
                 let _ = technical;
                 self.hub.emit(BenchmarkEvent::Failed {
                     stage: stage.as_deref().and_then(|s| {
-                    STAGE_BY_RC_NAME
-                        .iter()
-                        .find(|(k, _)| *k == s)
-                        .map(|(_, v)| *v)
-                }),
+                        STAGE_BY_RC_NAME
+                            .iter()
+                            .find(|(k, _)| *k == s)
+                            .map(|(_, v)| *v)
+                    }),
                     message: message.clone(),
                 });
             }
@@ -553,11 +556,7 @@ fn progress_worthy(completed: u64, total: Option<u64>) -> bool {
     match total {
         None => completed % 25_000 == 0,
         Some(t) if t == 0 => true,
-        Some(t) => {
-            completed == 0
-                || completed >= t
-                || completed % ((t / 10).max(1)) == 0
-        }
+        Some(t) => completed == 0 || completed >= t || completed % ((t / 10).max(1)) == 0,
     }
 }
 
@@ -584,20 +583,48 @@ fn log_level_of(e: &BenchmarkEvent) -> &'static str {
 /// The one-line execution-log summary of an event.
 fn summarize(e: &BenchmarkEvent) -> String {
     match e {
-        BenchmarkEvent::StageStarted { stage, label, .. } => format!("stage {stage} started: {label}"),
-        BenchmarkEvent::StageCompleted { stage, status, duration_ms, .. } => {
+        BenchmarkEvent::StageStarted { stage, label, .. } => {
+            format!("stage {stage} started: {label}")
+        }
+        BenchmarkEvent::StageCompleted {
+            stage,
+            status,
+            duration_ms,
+            ..
+        } => {
             format!("stage {stage} {status:?} in {duration_ms} ms")
         }
-        BenchmarkEvent::DatasetInspected { dataset, dim, base_vectors, queries, gt_topk, roles } => {
+        BenchmarkEvent::DatasetInspected {
+            dataset,
+            dim,
+            base_vectors,
+            queries,
+            gt_topk,
+            roles,
+        } => {
             let _ = roles;
             format!(
                 "inspected {dataset}: dim={dim:?} base={base_vectors:?} queries={queries:?} gt_topk={gt_topk:?}"
             )
         }
-        BenchmarkEvent::Progress { stage, completed, total, unit } => {
-            format!("progress {stage}: {completed}/{} {}", total.map(|t| t.to_string()).unwrap_or_else(|| "?".into()), unit_str(*unit))
+        BenchmarkEvent::Progress {
+            stage,
+            completed,
+            total,
+            unit,
+        } => {
+            format!(
+                "progress {stage}: {completed}/{} {}",
+                total.map(|t| t.to_string()).unwrap_or_else(|| "?".into()),
+                unit_str(*unit)
+            )
         }
-        BenchmarkEvent::IndexProgress { phase, completed, total, .. } => match (completed, total) {
+        BenchmarkEvent::IndexProgress {
+            phase,
+            completed,
+            total,
+            ..
+        } => match (completed, total) {
             (Some(c), Some(t)) => format!("index[{phase}] {c}/{t}"),
             (Some(c), None) => format!("index[{phase}] {c}"),
             (None, _) => format!("index[{phase}] begin"),
@@ -605,7 +632,12 @@ fn summarize(e: &BenchmarkEvent) -> String {
         BenchmarkEvent::QueryProgress { completed, total } => {
             format!("queries processed {completed}/{total}")
         }
-        BenchmarkEvent::MetricUpdated { name, value, unit, kind } => {
+        BenchmarkEvent::MetricUpdated {
+            name,
+            value,
+            unit,
+            kind,
+        } => {
             format!("metric {name} = {value}{} ({kind:?})", unit_suffix(*unit))
         }
         BenchmarkEvent::Warning { message } => format!("warning: {message}"),
@@ -698,10 +730,7 @@ mod tests {
 
     #[test]
     fn json_lines_round_trip_has_stable_tag() {
-        let path = std::env::temp_dir().join(format!(
-            "px_jsonl_test_{}.jsonl",
-            std::process::id()
-        ));
+        let path = std::env::temp_dir().join(format!("px_jsonl_test_{}.jsonl", std::process::id()));
         {
             let sub = JsonLinesSubscriber::to_file(&path).unwrap();
             sub.on_event(&BenchmarkEvent::Warning {
@@ -729,10 +758,7 @@ mod tests {
         let rec = Arc::new(Recorder::default());
         hub.add(rec.clone());
         let bridge = RcBridge { hub };
-        let env = |e: Event| Envelope {
-            ts_ms: 0,
-            event: e,
-        };
+        let env = |e: Event| Envelope { ts_ms: 0, event: e };
         bridge.emit(&env(Event::Progress {
             stage: "kmeans".into(),
             completed: 7,
@@ -758,11 +784,17 @@ mod tests {
         }));
         let got = rec.0.lock().unwrap();
         assert_eq!(got.len(), 5);
-        assert!(matches!(&got[0], BenchmarkEvent::IndexProgress { phase, completed: Some(7), .. } if phase == "kmeans"));
+        assert!(
+            matches!(&got[0], BenchmarkEvent::IndexProgress { phase, completed: Some(7), .. } if phase == "kmeans")
+        );
         assert!(matches!(&got[1], BenchmarkEvent::Warning { message } if message == "mem"));
-        assert!(matches!(&got[2], BenchmarkEvent::Failed { stage: Some(s), message } if *s == "06-construction" && message == "boom"));
+        assert!(
+            matches!(&got[2], BenchmarkEvent::Failed { stage: Some(s), message } if *s == "06-construction" && message == "boom")
+        );
         assert!(matches!(&got[3], BenchmarkEvent::RcLog { message, .. } if message == "hello"));
-        assert!(matches!(&got[4], BenchmarkEvent::IndexProgress { phase, completed: None, .. } if phase == "encode"));
+        assert!(
+            matches!(&got[4], BenchmarkEvent::IndexProgress { phase, completed: None, .. } if phase == "encode")
+        );
     }
 
     #[test]

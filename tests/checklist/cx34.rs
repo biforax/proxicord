@@ -12,8 +12,8 @@
 
 // The house retrieval-level fixtures (corpora, budgets, references).
 pub use crate::px_common::{
-    assert_self_rank1, assert_wellformed, brute_f64, build, corpus, exact_budget, fast_cfg, lcg,
-    l2sq_f32_seq, l2sq_f64, nlist_built, normalized, recall_at, row, search_exact, uniform,
+    assert_self_rank1, assert_wellformed, brute_f64, build, corpus, exact_budget, fast_cfg,
+    l2sq_f32_seq, l2sq_f64, lcg, nlist_built, normalized, recall_at, row, search_exact, uniform,
     ExecutionPath, IvfIndex, L2Config, PathBudget, Query, RerankPrecision, RetrievalEngine,
 };
 

@@ -28,7 +28,11 @@ fn item_277_no_orphans_after_purge() {
     let purged: std::collections::HashSet<u32> = to_purge.iter().copied().collect();
     assert_eq!(got.len(), live);
     for h in &x.hits {
-        assert!(!purged.contains(&h.id), "purged id {} resurfaced (orphan audit)", h.id);
+        assert!(
+            !purged.contains(&h.id),
+            "purged id {} resurfaced (orphan audit)",
+            h.id
+        );
     }
     // No live id missing from the answer (k = live, all unique).
     assert_eq!(got.len(), x.hits.len(), "duplicate ids in the live sweep");
@@ -36,6 +40,10 @@ fn item_277_no_orphans_after_purge() {
     // The pipeline lane agrees: a full k=live search never returns a purged id.
     let r = e.search(&q, live).expect("pipeline sweep");
     for h in &r.hits {
-        assert!(!purged.contains(&h.id), "pipeline surfaced purged id {}", h.id);
+        assert!(
+            !purged.contains(&h.id),
+            "pipeline surfaced purged id {}",
+            h.id
+        );
     }
 }

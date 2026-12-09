@@ -73,7 +73,10 @@ fn qstr(v: &[f32]) -> String {
         .join(",")
 }
 
-fn call(engine: &ProxicordEngine, req: EngineRequest) -> proxicord::engine_interface::EngineResponse {
+fn call(
+    engine: &ProxicordEngine,
+    req: EngineRequest,
+) -> proxicord::engine_interface::EngineResponse {
     block_on(engine.execute(&req))
 }
 

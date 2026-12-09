@@ -24,10 +24,16 @@ fn item_104_nprobe_below_k_stays_wellformed() {
     cfg.index.kmeans_iters = 6;
     let index = build(&vectors, d, &cfg);
     let built = nlist_built(&index, d);
-    assert!(built >= 16, "the corpus must really be partitioned (built {built})");
+    assert!(
+        built >= 16,
+        "the corpus must really be partitioned (built {built})"
+    );
     let engine = RetrievalEngine::new(cfg.pipeline.clone());
     let budget = exact_budget(built, n);
-    let b2 = PathBudget { nprobe: 2, ..budget };
+    let b2 = PathBudget {
+        nprobe: 2,
+        ..budget
+    };
     let k = 50usize;
 
     let mut min_hits = usize::MAX;
@@ -37,7 +43,10 @@ fn item_104_nprobe_below_k_stays_wellformed() {
         let (hits, st) = engine
             .search(&index, &q, k, &b2, ExecutionPath::Balanced)
             .expect("nprobe < K must answer gracefully");
-        assert!(st.cells_searched <= 2, "only the requested lists are searched");
+        assert!(
+            st.cells_searched <= 2,
+            "only the requested lists are searched"
+        );
         assert!(hits.len() <= k, "never more than K");
         assert_sorted_unique(&hits);
         for (id, dist) in &hits {

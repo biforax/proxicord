@@ -28,7 +28,9 @@ fn item_086_full_rebuild_is_the_compaction_pass() {
     let before = e.index_info().expect("info before");
 
     // Export the live rows (F32 store: bit-exact) with their explicit ids.
-    let live: Vec<u32> = (0..n as u32).filter(|id| !purged_set.contains(id)).collect();
+    let live: Vec<u32> = (0..n as u32)
+        .filter(|id| !purged_set.contains(id))
+        .collect();
     assert_eq!(live.len(), n / 2);
     let mut live_data = Vec::with_capacity(live.len() * d);
     for &id in &live {
@@ -48,7 +50,11 @@ fn item_086_full_rebuild_is_the_compaction_pass() {
     .unwrap_or_else(|err| panic!("compaction rebuild refused: {err}"));
 
     // Memory drops: half the rows, fewer index + rerank bytes.
-    assert_eq!(rebuilt.n, n / 2, "the compacted index physically drops the purged rows");
+    assert_eq!(
+        rebuilt.n,
+        n / 2,
+        "the compacted index physically drops the purged rows"
+    );
     let after_ann = rebuilt.ann_index_bytes();
     let after_rerank = rebuilt.rerank_store_bytes();
     assert!(
@@ -60,7 +66,11 @@ fn item_086_full_rebuild_is_the_compaction_pass() {
 
     // Purged ids are GONE (not tombstoned — physically absent).
     for &id in purged.iter().take(10) {
-        assert_eq!(rebuilt.row_for_id(id), None, "purged id {id} must not resolve");
+        assert_eq!(
+            rebuilt.row_for_id(id),
+            None,
+            "purged id {id} must not resolve"
+        );
     }
 
     // Recall stays intact: exact-budget pipeline over the rebuilt index
@@ -69,12 +79,18 @@ fn item_086_full_rebuild_is_the_compaction_pass() {
     let budget = exact_budget(nlist_built(&rebuilt, d), live.len());
     let truth_matrix = &live_data;
     for &qi in live.iter().take(50).step_by(10) {
-        let j = live.iter().position(|&id| id == qi).expect("live row position");
+        let j = live
+            .iter()
+            .position(|&id| id == qi)
+            .expect("live row position");
         let q = truth_matrix[j * d..(j + 1) * d].to_vec();
         let hits = search_exact(&rebuilt, &engine, &budget, &q, 10);
         // The rebuilt index carries the explicit LIVE ids (0, 2, 4, ... 398):
         // the answer domain is the original id space [0, n), not [0, live).
         assert_wellformed(&hits, 10, n);
-        assert_eq!(hits[0].0, qi, "self-retrieval keeps the same public id after compaction");
+        assert_eq!(
+            hits[0].0, qi,
+            "self-retrieval keeps the same public id after compaction"
+        );
     }
 }

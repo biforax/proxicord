@@ -1,5 +1,5 @@
-use biforax_failsafe_engine::failsafe::panic_hook;
 use biforax_failsafe_engine::failsafe::notification::NotificationEngine;
+use biforax_failsafe_engine::failsafe::panic_hook;
 use std::thread;
 
 fn main() {
@@ -9,17 +9,17 @@ fn main() {
 
     // Step 1: Install the global panic hook with email enabled
     println!("[1/4] Installing global panic hook with email...");
-    let engine = NotificationEngine::with_email(
-        &api_key,
-        "failsafe@biforax.com",
-        "Biforax FailSafe",
-    );
+    let engine =
+        NotificationEngine::with_email(&api_key, "failsafe@biforax.com", "Biforax FailSafe");
     panic_hook::install_hook(engine);
     println!("  ✅ Global panic hook installed\n");
 
     // Step 2: Verify the engine is stored globally
     println!("[2/4] Verifying global engine is accessible...");
-    assert!(panic_hook::get_engine().is_some(), "Global engine should be installed");
+    assert!(
+        panic_hook::get_engine().is_some(),
+        "Global engine should be installed"
+    );
     println!("  ✅ Global engine accessible\n");
 
     // Step 3: Test manual report_error! macro (should send email)

@@ -146,11 +146,18 @@ pub enum CacheError {
     /// Cache poisoning detected
     Poisoned { key: String, reason: String },
     /// Cache full
-    CacheFull { layer: CacheLayerType, capacity: usize },
+    CacheFull {
+        layer: CacheLayerType,
+        capacity: usize,
+    },
     /// Serialization error
     SerializationError(String),
     /// Checksum mismatch
-    ChecksumMismatch { key: String, expected: u64, actual: u64 },
+    ChecksumMismatch {
+        key: String,
+        expected: u64,
+        actual: u64,
+    },
 }
 
 impl fmt::Display for CacheError {
@@ -231,7 +238,12 @@ impl CacheLayer {
 
         // First, check existence and validity without holding a mutable borrow
         let entry_info = entries.get(key).map(|e| {
-            (e.is_expired(0), e.verify_checksum(), e.checksum, e.value.clone())
+            (
+                e.is_expired(0),
+                e.verify_checksum(),
+                e.checksum,
+                e.value.clone(),
+            )
         });
 
         if let Some((expired, checksum_ok, expected_checksum, value)) = entry_info {
@@ -393,9 +405,9 @@ impl StaleDetector {
 
     pub fn default_recommended() -> Self {
         Self::new(
-            Duration::from_secs(300),    // 5 minutes max age
-            Duration::from_secs(60),     // 1 minute max access gap
-            0.8,                          // 80% staleness threshold
+            Duration::from_secs(300), // 5 minutes max age
+            Duration::from_secs(60),  // 1 minute max access gap
+            0.8,                      // 80% staleness threshold
         )
     }
 
@@ -522,7 +534,11 @@ pub struct SizeValidator {
 impl ValueValidator for SizeValidator {
     fn validate(&self, _key: &str, value: &[u8]) -> Result<(), String> {
         if value.len() > self.max_size {
-            Err(format!("Value size {} exceeds max {}", value.len(), self.max_size))
+            Err(format!(
+                "Value size {} exceeds max {}",
+                value.len(),
+                self.max_size
+            ))
         } else {
             Ok(())
         }
@@ -883,7 +899,9 @@ impl StampedePrevention {
 /// Lock acquisition result
 #[derive(Debug, Clone)]
 pub enum StampedeLockResult {
-    Acquired { key: String },
+    Acquired {
+        key: String,
+    },
     WouldWait {
         key: String,
         current_holder: String,
@@ -1196,9 +1214,28 @@ mod tests {
     fn test_cache_result_display() {
         assert_eq!(format!("{}", CacheResult::Hit), "Hit");
         assert_eq!(format!("{}", CacheResult::Miss), "Miss");
-        assert!(format!("{}", CacheResult::Stale { key: "k".to_string() }).contains("Stale"));
-        assert!(format!("{}", CacheResult::Expired { key: "k".to_string() }).contains("Expired"));
-        assert!(format!("{}", CacheResult::Poisoned { key: "k".to_string(), reason: "bad".to_string() }).contains("Poisoned"));
+        assert!(format!(
+            "{}",
+            CacheResult::Stale {
+                key: "k".to_string()
+            }
+        )
+        .contains("Stale"));
+        assert!(format!(
+            "{}",
+            CacheResult::Expired {
+                key: "k".to_string()
+            }
+        )
+        .contains("Expired"));
+        assert!(format!(
+            "{}",
+            CacheResult::Poisoned {
+                key: "k".to_string(),
+                reason: "bad".to_string()
+            }
+        )
+        .contains("Poisoned"));
     }
 
     // ---- CacheError ----
@@ -1211,10 +1248,16 @@ mod tests {
         let err = CacheError::Expired("k".to_string());
         assert!(format!("{}", err).contains("Expired"));
 
-        let err = CacheError::Poisoned { key: "k".to_string(), reason: "bad".to_string() };
+        let err = CacheError::Poisoned {
+            key: "k".to_string(),
+            reason: "bad".to_string(),
+        };
         assert!(format!("{}", err).contains("Poisoned"));
 
-        let err = CacheError::CacheFull { layer: CacheLayerType::L1, capacity: 100 };
+        let err = CacheError::CacheFull {
+            layer: CacheLayerType::L1,
+            capacity: 100,
+        };
         assert!(format!("{}", err).contains("L1"));
     }
 
@@ -1331,11 +1374,8 @@ mod tests {
 
     #[test]
     fn test_stale_detector_stale() {
-        let detector = StaleDetector::new(
-            Duration::from_millis(100),
-            Duration::from_millis(100),
-            0.5,
-        );
+        let detector =
+            StaleDetector::new(Duration::from_millis(100), Duration::from_millis(100), 0.5);
         let mut entry = CacheEntry::new("k", b"v".to_vec(), None);
         entry.created_at = 0;
         entry.last_accessed = 0;
@@ -1434,7 +1474,9 @@ mod tests {
 
         let result = engine.invalidate("user:1", &layer);
         assert!(result.removed);
-        assert!(result.cascade_invalidated.contains(&"user:session:1".to_string()));
+        assert!(result
+            .cascade_invalidated
+            .contains(&"user:session:1".to_string()));
     }
 
     // ---- StampedePrevention ----
@@ -1455,7 +1497,11 @@ mod tests {
         let _ = prevention.try_lock("key1", "holder1");
         let result = prevention.try_lock("key1", "holder2");
         match result {
-            StampedeLockResult::WouldWait { key, current_holder, .. } => {
+            StampedeLockResult::WouldWait {
+                key,
+                current_holder,
+                ..
+            } => {
                 assert_eq!(key, "key1");
                 assert_eq!(current_holder, "holder1");
             }

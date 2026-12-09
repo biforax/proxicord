@@ -44,12 +44,10 @@ fn item_108_every_answer_ascending_on_every_surface() {
             assert_ascending(&search_exact(&index, &engine, &budget, &q, k));
             // Facade pipeline + exact.
             let r = facade.search(&q, k).expect("facade");
-            let as_tuples: Vec<(u32, f32)> =
-                r.hits.iter().map(|h| (h.id, h.distance)).collect();
+            let as_tuples: Vec<(u32, f32)> = r.hits.iter().map(|h| (h.id, h.distance)).collect();
             assert_ascending(&as_tuples);
             let re = facade.exact_search(&q, k).expect("facade exact");
-            let as_tuples: Vec<(u32, f32)> =
-                re.hits.iter().map(|h| (h.id, h.distance)).collect();
+            let as_tuples: Vec<(u32, f32)> = re.hits.iter().map(|h| (h.id, h.distance)).collect();
             assert_ascending(&as_tuples);
         }
     }

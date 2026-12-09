@@ -7,10 +7,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::engine::BmpEngine;
+use crate::error::BmpError;
+use crate::lifecycle::{is_valid_transition, LifecycleState};
 use crate::request::EngineRequest;
 use crate::response::EngineResponse;
-use crate::lifecycle::{LifecycleState, is_valid_transition};
-use crate::error::BmpError;
 
 /// Contract test result for a single test.
 #[derive(Debug, Clone)]
@@ -75,11 +75,27 @@ impl EngineContractHarness {
 
     /// Get summary statistics.
     pub fn summary(&self) -> ContractTestSummary {
-        let pass = self.results.iter().filter(|r| r.status == TestStatus::Pass).count();
-        let fail = self.results.iter().filter(|r| r.status == TestStatus::Fail).count();
-        let skip = self.results.iter().filter(|r| r.status == TestStatus::Skip).count();
-        let na = self.results.iter().filter(|r| r.status == TestStatus::Na).count();
-        
+        let pass = self
+            .results
+            .iter()
+            .filter(|r| r.status == TestStatus::Pass)
+            .count();
+        let fail = self
+            .results
+            .iter()
+            .filter(|r| r.status == TestStatus::Fail)
+            .count();
+        let skip = self
+            .results
+            .iter()
+            .filter(|r| r.status == TestStatus::Skip)
+            .count();
+        let na = self
+            .results
+            .iter()
+            .filter(|r| r.status == TestStatus::Na)
+            .count();
+
         ContractTestSummary {
             total: self.results.len(),
             pass,
@@ -93,7 +109,7 @@ impl EngineContractHarness {
 
     fn test_identity<E: BmpEngine>(&mut self, engine: &E) {
         let start = std::time::Instant::now();
-        
+
         // Test name is non-empty
         let name = engine.name();
         if name.is_empty() {
@@ -155,7 +171,7 @@ impl EngineContractHarness {
 
     fn test_capabilities<E: BmpEngine>(&mut self, engine: &E) {
         let start = std::time::Instant::now();
-        
+
         // Test capabilities is non-empty
         let capabilities = engine.capabilities();
         if capabilities.is_empty() {
@@ -226,7 +242,11 @@ impl EngineContractHarness {
             let resp = futures::executor::block_on(engine.execute(&req));
             self.results.push(ContractTestResult {
                 test_name: "operations/valid_request".to_string(),
-                status: if resp.success { TestStatus::Pass } else { TestStatus::Fail },
+                status: if resp.success {
+                    TestStatus::Pass
+                } else {
+                    TestStatus::Fail
+                },
                 message: format!("Valid request result: {}", resp.message),
                 duration_ms: start.elapsed().as_millis() as u64,
             });
@@ -293,7 +313,11 @@ impl EngineContractHarness {
         let diagnostics = engine.diagnostics();
         self.results.push(ContractTestResult {
             test_name: "diagnostics/nonempty".to_string(),
-            status: if !diagnostics.is_empty() { TestStatus::Pass } else { TestStatus::Fail },
+            status: if !diagnostics.is_empty() {
+                TestStatus::Pass
+            } else {
+                TestStatus::Fail
+            },
             message: format!("Diagnostics entries: {}", diagnostics.len()),
             duration_ms: start.elapsed().as_millis() as u64,
         });
@@ -321,8 +345,17 @@ impl EngineContractHarness {
             let valid = is_valid_transition(&from, &to);
             self.results.push(ContractTestResult {
                 test_name: format!("lifecycle/valid_{}_{}", from, to),
-                status: if valid { TestStatus::Pass } else { TestStatus::Fail },
-                message: format!("{} → {} is {}", from, to, if valid { "valid" } else { "invalid" }),
+                status: if valid {
+                    TestStatus::Pass
+                } else {
+                    TestStatus::Fail
+                },
+                message: format!(
+                    "{} → {} is {}",
+                    from,
+                    to,
+                    if valid { "valid" } else { "invalid" }
+                ),
                 duration_ms: start.elapsed().as_millis() as u64,
             });
         }
@@ -343,7 +376,11 @@ impl EngineContractHarness {
             let valid = is_valid_transition(&from, &to);
             self.results.push(ContractTestResult {
                 test_name: format!("lifecycle/invalid_{}_{}", from, to),
-                status: if !valid { TestStatus::Pass } else { TestStatus::Fail },
+                status: if !valid {
+                    TestStatus::Pass
+                } else {
+                    TestStatus::Fail
+                },
                 message: format!("{} → {} should be invalid", from, to),
                 duration_ms: start.elapsed().as_millis() as u64,
             });
@@ -354,15 +391,35 @@ impl EngineContractHarness {
 
     fn test_error_categories(&mut self) {
         let errors = vec![
-            BmpError::InvalidRequest { message: "test".to_string(), field: None },
-            BmpError::Unauthorized { message: "test".to_string() },
-            BmpError::Forbidden { message: "test".to_string() },
-            BmpError::UnsupportedOperation { message: "test".to_string(), operation_code: 0xFFFF },
-            BmpError::EngineUnavailable { message: "test".to_string() },
-            BmpError::EngineNotReady { message: "test".to_string() },
-            BmpError::Timeout { message: "test".to_string() },
-            BmpError::ResourceExhausted { message: "test".to_string() },
-            BmpError::InternalError { message: "test".to_string() },
+            BmpError::InvalidRequest {
+                message: "test".to_string(),
+                field: None,
+            },
+            BmpError::Unauthorized {
+                message: "test".to_string(),
+            },
+            BmpError::Forbidden {
+                message: "test".to_string(),
+            },
+            BmpError::UnsupportedOperation {
+                message: "test".to_string(),
+                operation_code: 0xFFFF,
+            },
+            BmpError::EngineUnavailable {
+                message: "test".to_string(),
+            },
+            BmpError::EngineNotReady {
+                message: "test".to_string(),
+            },
+            BmpError::Timeout {
+                message: "test".to_string(),
+            },
+            BmpError::ResourceExhausted {
+                message: "test".to_string(),
+            },
+            BmpError::InternalError {
+                message: "test".to_string(),
+            },
         ];
 
         for error in errors {
@@ -370,11 +427,14 @@ impl EngineContractHarness {
             let code = error.code();
             let severity = error.severity();
             let retryable = error.is_retryable();
-            
+
             self.results.push(ContractTestResult {
                 test_name: format!("errors/{}_code", code),
                 status: TestStatus::Pass,
-                message: format!("Code: {}, Severity: {}, Retryable: {}", code, severity, retryable),
+                message: format!(
+                    "Code: {}, Severity: {}, Retryable: {}",
+                    code, severity, retryable
+                ),
                 duration_ms: start.elapsed().as_millis() as u64,
             });
         }
@@ -389,7 +449,11 @@ impl EngineContractHarness {
         let result = req.validate_tenant_context();
         self.results.push(ContractTestResult {
             test_name: "security/missing_tenant_context".to_string(),
-            status: if result.is_err() { TestStatus::Pass } else { TestStatus::Fail },
+            status: if result.is_err() {
+                TestStatus::Pass
+            } else {
+                TestStatus::Fail
+            },
             message: format!("Missing context: {:?}", result),
             duration_ms: start.elapsed().as_millis() as u64,
         });
@@ -402,7 +466,11 @@ impl EngineContractHarness {
         let result = req.validate_tenant_context();
         self.results.push(ContractTestResult {
             test_name: "security/valid_tenant_context".to_string(),
-            status: if result.is_ok() { TestStatus::Pass } else { TestStatus::Fail },
+            status: if result.is_ok() {
+                TestStatus::Pass
+            } else {
+                TestStatus::Fail
+            },
             message: format!("Valid context: {:?}", result),
             duration_ms: start.elapsed().as_millis() as u64,
         });
@@ -450,11 +518,21 @@ mod tests {
 
     #[async_trait::async_trait]
     impl BmpEngine for TestEngine {
-        fn name(&self) -> String { "test_engine".to_string() }
-        fn description(&self) -> String { "Test engine for framework".to_string() }
-        fn version(&self) -> String { "0.1.0".to_string() }
-        async fn initialize(&self) -> Result<bool, String> { Ok(true) }
-        async fn shutdown(&self) -> Result<(), String> { Ok(()) }
+        fn name(&self) -> String {
+            "test_engine".to_string()
+        }
+        fn description(&self) -> String {
+            "Test engine for framework".to_string()
+        }
+        fn version(&self) -> String {
+            "0.1.0".to_string()
+        }
+        async fn initialize(&self) -> Result<bool, String> {
+            Ok(true)
+        }
+        async fn shutdown(&self) -> Result<(), String> {
+            Ok(())
+        }
         async fn execute(&self, _request: &EngineRequest) -> EngineResponse {
             EngineResponse::ok("executed")
         }
@@ -470,12 +548,24 @@ mod tests {
         async fn benchmark(&self, _request: &EngineRequest) -> EngineResponse {
             EngineResponse::ok("benchmarked")
         }
-        fn health(&self) -> bool { true }
-        fn metrics(&self) -> HashMap<String, String> { HashMap::new() }
-        fn diagnostics(&self) -> Vec<String> { vec!["ok".to_string()] }
-        fn capabilities(&self) -> Vec<String> { vec!["test".to_string()] }
-        fn configuration(&self) -> HashMap<String, String> { HashMap::new() }
-        fn supported_operations(&self) -> Vec<u16> { vec![0x1000, 0x1001] }
+        fn health(&self) -> bool {
+            true
+        }
+        fn metrics(&self) -> HashMap<String, String> {
+            HashMap::new()
+        }
+        fn diagnostics(&self) -> Vec<String> {
+            vec!["ok".to_string()]
+        }
+        fn capabilities(&self) -> Vec<String> {
+            vec!["test".to_string()]
+        }
+        fn configuration(&self) -> HashMap<String, String> {
+            HashMap::new()
+        }
+        fn supported_operations(&self) -> Vec<u16> {
+            vec![0x1000, 0x1001]
+        }
     }
 
     #[test]
@@ -486,10 +576,17 @@ mod tests {
 
         let summary = harness.summary();
         println!("Summary: {}", summary);
-        
+
         // All tests should pass for a valid engine
-        assert!(summary.all_pass(), "Some tests failed: {:?}", 
-            harness.results().iter().filter(|r| r.status == TestStatus::Fail).collect::<Vec<_>>());
+        assert!(
+            summary.all_pass(),
+            "Some tests failed: {:?}",
+            harness
+                .results()
+                .iter()
+                .filter(|r| r.status == TestStatus::Fail)
+                .collect::<Vec<_>>()
+        );
         assert!(summary.total > 0, "No tests were run");
     }
 
@@ -501,13 +598,19 @@ mod tests {
 
         let results = harness.results();
         assert!(!results.is_empty());
-        
+
         // Check that we have identity tests
         assert!(results.iter().any(|r| r.test_name.starts_with("identity/")));
-        assert!(results.iter().any(|r| r.test_name.starts_with("capabilities/")));
-        assert!(results.iter().any(|r| r.test_name.starts_with("operations/")));
+        assert!(results
+            .iter()
+            .any(|r| r.test_name.starts_with("capabilities/")));
+        assert!(results
+            .iter()
+            .any(|r| r.test_name.starts_with("operations/")));
         assert!(results.iter().any(|r| r.test_name.starts_with("health/")));
-        assert!(results.iter().any(|r| r.test_name.starts_with("lifecycle/")));
+        assert!(results
+            .iter()
+            .any(|r| r.test_name.starts_with("lifecycle/")));
         assert!(results.iter().any(|r| r.test_name.starts_with("errors/")));
         assert!(results.iter().any(|r| r.test_name.starts_with("security/")));
     }

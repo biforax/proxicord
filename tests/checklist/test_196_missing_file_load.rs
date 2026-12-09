@@ -18,5 +18,8 @@ fn item_196_missing_file_load() {
         "the load path must wrap the OS error, got: {err}"
     );
     // The engine is untouched.
-    assert!(e.index_info().is_some(), "refused load must not clobber the engine");
+    assert!(
+        e.index_info().is_some(),
+        "refused load must not clobber the engine"
+    );
 }

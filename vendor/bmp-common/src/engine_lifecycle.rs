@@ -8,8 +8,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 
 use super::engine::BmpEngine;
-use super::lifecycle_manager::LifecycleManager;
 use super::lifecycle::LifecycleState;
+use super::lifecycle_manager::LifecycleManager;
 use super::request::EngineRequest;
 use super::response::EngineResponse;
 
@@ -61,7 +61,11 @@ impl<E: BmpEngine> LifecycleAwareEngine<E> {
     }
 
     /// Transition to a new lifecycle state.
-    pub fn transition_to(&self, to: LifecycleState, reason: impl Into<String>) -> Result<(), String> {
+    pub fn transition_to(
+        &self,
+        to: LifecycleState,
+        reason: impl Into<String>,
+    ) -> Result<(), String> {
         self.lifecycle.transition(to, reason)
     }
 
@@ -140,7 +144,8 @@ impl<E: BmpEngine> BmpEngine for LifecycleAwareEngine<E> {
             let state = self.state();
             return EngineResponse::error(format!(
                 "Engine {} not ready for operations (state: {})",
-                self.name(), state
+                self.name(),
+                state
             ));
         }
 
@@ -153,7 +158,8 @@ impl<E: BmpEngine> BmpEngine for LifecycleAwareEngine<E> {
             let state = self.state();
             return EngineResponse::error(format!(
                 "Engine {} not ready for operations (state: {})",
-                self.name(), state
+                self.name(),
+                state
             ));
         }
         self.inner.plan(request).await
@@ -172,7 +178,8 @@ impl<E: BmpEngine> BmpEngine for LifecycleAwareEngine<E> {
             let state = self.state();
             return EngineResponse::error(format!(
                 "Engine {} not ready for operations (state: {})",
-                self.name(), state
+                self.name(),
+                state
             ));
         }
         self.inner.benchmark(request).await
@@ -183,7 +190,8 @@ impl<E: BmpEngine> BmpEngine for LifecycleAwareEngine<E> {
             let state = self.state();
             return EngineResponse::error(format!(
                 "Engine {} not ready for operations (state: {})",
-                self.name(), state
+                self.name(),
+                state
             ));
         }
         self.inner.optimize(request).await
@@ -194,7 +202,8 @@ impl<E: BmpEngine> BmpEngine for LifecycleAwareEngine<E> {
             let state = self.state();
             return EngineResponse::error(format!(
                 "Engine {} not ready for operations (state: {})",
-                self.name(), state
+                self.name(),
+                state
             ));
         }
         self.inner.learn(request).await
@@ -205,7 +214,8 @@ impl<E: BmpEngine> BmpEngine for LifecycleAwareEngine<E> {
             let state = self.state();
             return EngineResponse::error(format!(
                 "Engine {} not ready for operations (state: {})",
-                self.name(), state
+                self.name(),
+                state
             ));
         }
         self.inner.adapt(request).await
@@ -259,25 +269,38 @@ impl<E: BmpEngine> BmpEngine for LifecycleAwareEngine<E> {
 }
 
 /// Create a lifecycle-aware engine.
-pub fn lifecycle_wrap<E: BmpEngine>(engine_id: impl Into<String>, inner: E) -> LifecycleAwareEngine<E> {
+pub fn lifecycle_wrap<E: BmpEngine>(
+    engine_id: impl Into<String>,
+    inner: E,
+) -> LifecycleAwareEngine<E> {
     LifecycleAwareEngine::new(engine_id, inner)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::operation;
+    use super::*;
 
     // A minimal test engine
     struct TestEngine;
 
     #[async_trait]
     impl BmpEngine for TestEngine {
-        fn name(&self) -> String { "test_engine".to_string() }
-        fn description(&self) -> String { "Test engine".to_string() }
-        fn version(&self) -> String { "0.1.0".to_string() }
-        async fn initialize(&self) -> Result<bool, String> { Ok(true) }
-        async fn shutdown(&self) -> Result<(), String> { Ok(()) }
+        fn name(&self) -> String {
+            "test_engine".to_string()
+        }
+        fn description(&self) -> String {
+            "Test engine".to_string()
+        }
+        fn version(&self) -> String {
+            "0.1.0".to_string()
+        }
+        async fn initialize(&self) -> Result<bool, String> {
+            Ok(true)
+        }
+        async fn shutdown(&self) -> Result<(), String> {
+            Ok(())
+        }
         async fn execute(&self, _request: &EngineRequest) -> EngineResponse {
             EngineResponse::ok("executed")
         }
@@ -293,12 +316,24 @@ mod tests {
         async fn benchmark(&self, _request: &EngineRequest) -> EngineResponse {
             EngineResponse::ok("benchmarked")
         }
-        fn health(&self) -> bool { true }
-        fn metrics(&self) -> HashMap<String, String> { HashMap::new() }
-        fn diagnostics(&self) -> Vec<String> { vec!["ok".to_string()] }
-        fn capabilities(&self) -> Vec<String> { vec!["test".to_string()] }
-        fn configuration(&self) -> HashMap<String, String> { HashMap::new() }
-        fn supported_operations(&self) -> Vec<u16> { vec![0x1000] }
+        fn health(&self) -> bool {
+            true
+        }
+        fn metrics(&self) -> HashMap<String, String> {
+            HashMap::new()
+        }
+        fn diagnostics(&self) -> Vec<String> {
+            vec!["ok".to_string()]
+        }
+        fn capabilities(&self) -> Vec<String> {
+            vec!["test".to_string()]
+        }
+        fn configuration(&self) -> HashMap<String, String> {
+            HashMap::new()
+        }
+        fn supported_operations(&self) -> Vec<u16> {
+            vec![0x1000]
+        }
     }
 
     #[test]
@@ -319,9 +354,15 @@ mod tests {
         let engine = LifecycleAwareEngine::new("test", TestEngine);
 
         // Normal lifecycle flow
-        engine.transition_to(LifecycleState::Registered, "reg").unwrap();
-        engine.transition_to(LifecycleState::Validating, "val").unwrap();
-        engine.transition_to(LifecycleState::Initializing, "init").unwrap();
+        engine
+            .transition_to(LifecycleState::Registered, "reg")
+            .unwrap();
+        engine
+            .transition_to(LifecycleState::Validating, "val")
+            .unwrap();
+        engine
+            .transition_to(LifecycleState::Initializing, "init")
+            .unwrap();
 
         // Initialize
         let result = futures::executor::block_on(engine.initialize());

@@ -45,11 +45,7 @@ impl fmt::Display for InvariantResult {
                 message,
                 severity,
             } => {
-                write!(
-                    f,
-                    "FAILED[{}] ({}): {}",
-                    invariant_id, severity, message
-                )
+                write!(f, "FAILED[{}] ({}): {}", invariant_id, severity, message)
             }
             InvariantResult::Unknown {
                 invariant_id,
@@ -178,7 +174,10 @@ pub struct InvariantCheck {
 impl InvariantCheck {
     /// Creates a new invariant check.
     pub fn new(invariant: SafetyInvariant, check_fn: Arc<InvariantCheckFn>) -> Self {
-        Self { invariant, check_fn }
+        Self {
+            invariant,
+            check_fn,
+        }
     }
 
     /// Checks the invariant against the given system state.
@@ -250,10 +249,7 @@ impl InvariantRegistry {
                     if !seen.insert(key.clone()) {
                         return InvariantResult::Failed {
                             invariant_id: "SAFETY-002".to_string(),
-                            message: format!(
-                                "Duplicate idempotency key detected: {}",
-                                key
-                            ),
+                            message: format!("Duplicate idempotency key detected: {}", key),
                             severity: SafetySeverity::Error,
                         };
                     }

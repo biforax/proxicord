@@ -1,6 +1,6 @@
 {
   "name": "proxicord",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Proxicord 2.0: CPU-first semantic retrieval engine (IVF-PQ + dynamic precision quantization, verified loading, and CLI).",
   "main": "index.js",
   "types": "index.d.ts",
@@ -8,9 +8,10 @@
     "proxicord": "bin/proxicord.js"
   },
   "scripts": {
-    "build": "node scripts/build_native.js",
-    "install": "node scripts/build_native.js",
-    "test": "node --test test/proxicord.test.js"
+    "build:native": "node scripts/build_native.js",
+    "prepack": "node scripts/prepare_package.js",
+    "test": "node --test test/proxicord.test.js test/prepare_package.test.js",
+    "test:wasm": "node --test test/wasm.test.js"
   },
   "keywords": [
     "vector-search",
@@ -43,13 +44,8 @@
     "embed.js",
     "index.d.ts",
     "bin/",
-    "scripts/build_native.js",
-    "src/",
-    "vendor/",
-    "include/",
-    "Cargo.toml",
-    "Cargo.lock",
-    "build.rs",
+    "native-prebuilds/",
+    "wasm/",
     "LICENSE",
     "README.md",
     "SECURITY.md"

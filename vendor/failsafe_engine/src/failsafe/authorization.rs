@@ -88,7 +88,10 @@ pub enum AccessPermission {
 impl AccessPermission {
     /// Returns true if this permission includes read access.
     pub fn includes_read(&self) -> bool {
-        matches!(self, AccessPermission::Read | AccessPermission::ReadWrite | AccessPermission::Admin)
+        matches!(
+            self,
+            AccessPermission::Read | AccessPermission::ReadWrite | AccessPermission::Admin
+        )
     }
 
     /// Returns true if this permission includes write access.
@@ -168,7 +171,11 @@ impl fmt::Display for DenialReason {
         match self {
             DenialReason::NoPolicy => write!(f, "NO_POLICY"),
             DenialReason::InsufficientPermission { required, granted } => {
-                write!(f, "INSUFFICIENT_PERMISSION(required={}, granted={})", required, granted)
+                write!(
+                    f,
+                    "INSUFFICIENT_PERMISSION(required={}, granted={})",
+                    required, granted
+                )
             }
             DenialReason::ComponentQuarantined => write!(f, "COMPONENT_QUARANTINED"),
             DenialReason::ComponentNotRegistered => write!(f, "COMPONENT_NOT_REGISTERED"),
@@ -205,7 +212,9 @@ impl AuthorizationBoundary {
 
     /// Registers a component.
     pub fn register_component(&self, component: Component) -> Result<(), String> {
-        let mut components = self.registered_components.write()
+        let mut components = self
+            .registered_components
+            .write()
             .map_err(|e| format!("Lock poisoned: {}", e))?;
         components.insert(component);
         Ok(())
@@ -215,14 +224,18 @@ impl AuthorizationBoundary {
     pub fn add_policy(&self, policy: AuthorizationPolicy) -> Result<(), String> {
         // Verify component is registered
         {
-            let components = self.registered_components.read()
+            let components = self
+                .registered_components
+                .read()
                 .map_err(|e| format!("Lock poisoned: {}", e))?;
             if !components.contains(&policy.component) {
                 return Err(format!("Component {} is not registered", policy.component));
             }
         }
 
-        let mut policies = self.policies.write()
+        let mut policies = self
+            .policies
+            .write()
             .map_err(|e| format!("Lock poisoned: {}", e))?;
         policies
             .entry(policy.component)
@@ -303,7 +316,9 @@ impl AuthorizationBoundary {
 
     /// Quarantines a component, blocking all namespace access.
     pub fn quarantine_component(&self, component: Component) -> Result<(), String> {
-        let mut quarantined = self.quarantined_components.write()
+        let mut quarantined = self
+            .quarantined_components
+            .write()
             .map_err(|e| format!("Lock poisoned: {}", e))?;
         quarantined.insert(component);
         Ok(())
@@ -311,7 +326,9 @@ impl AuthorizationBoundary {
 
     /// Releases a component from quarantine.
     pub fn release_component(&self, component: Component) -> Result<(), String> {
-        let mut quarantined = self.quarantined_components.write()
+        let mut quarantined = self
+            .quarantined_components
+            .write()
             .map_err(|e| format!("Lock poisoned: {}", e))?;
         quarantined.remove(&component);
         Ok(())
@@ -398,12 +415,14 @@ mod tests {
         boundary.register_component(comp.clone()).unwrap();
 
         // Add policy
-        boundary.add_policy(AuthorizationPolicy {
-            component: comp.clone(),
-            namespace: ns.clone(),
-            permission: AccessPermission::ReadWrite,
-            created_at: std::time::Instant::now(),
-        }).unwrap();
+        boundary
+            .add_policy(AuthorizationPolicy {
+                component: comp.clone(),
+                namespace: ns.clone(),
+                permission: AccessPermission::ReadWrite,
+                created_at: std::time::Instant::now(),
+            })
+            .unwrap();
 
         // Check authorization
         let result = boundary.check_authorization(&comp, &ns, AccessPermission::Read);
@@ -438,12 +457,14 @@ mod tests {
         let ns = Namespace::new("memory");
 
         boundary.register_component(comp.clone()).unwrap();
-        boundary.add_policy(AuthorizationPolicy {
-            component: comp.clone(),
-            namespace: ns.clone(),
-            permission: AccessPermission::Read,
-            created_at: std::time::Instant::now(),
-        }).unwrap();
+        boundary
+            .add_policy(AuthorizationPolicy {
+                component: comp.clone(),
+                namespace: ns.clone(),
+                permission: AccessPermission::Read,
+                created_at: std::time::Instant::now(),
+            })
+            .unwrap();
 
         // Try to write with read-only permission
         let result = boundary.check_authorization(&comp, &ns, AccessPermission::ReadWrite);
@@ -463,12 +484,14 @@ mod tests {
         let ns = Namespace::new("memory");
 
         boundary.register_component(comp.clone()).unwrap();
-        boundary.add_policy(AuthorizationPolicy {
-            component: comp.clone(),
-            namespace: ns.clone(),
-            permission: AccessPermission::ReadWrite,
-            created_at: std::time::Instant::now(),
-        }).unwrap();
+        boundary
+            .add_policy(AuthorizationPolicy {
+                component: comp.clone(),
+                namespace: ns.clone(),
+                permission: AccessPermission::ReadWrite,
+                created_at: std::time::Instant::now(),
+            })
+            .unwrap();
 
         // Quarantine the component
         boundary.quarantine_component(comp.clone()).unwrap();
@@ -490,12 +513,14 @@ mod tests {
         let ns = Namespace::new("memory");
 
         boundary.register_component(comp.clone()).unwrap();
-        boundary.add_policy(AuthorizationPolicy {
-            component: comp.clone(),
-            namespace: ns.clone(),
-            permission: AccessPermission::ReadWrite,
-            created_at: std::time::Instant::now(),
-        }).unwrap();
+        boundary
+            .add_policy(AuthorizationPolicy {
+                component: comp.clone(),
+                namespace: ns.clone(),
+                permission: AccessPermission::ReadWrite,
+                created_at: std::time::Instant::now(),
+            })
+            .unwrap();
 
         boundary.quarantine_component(comp.clone()).unwrap();
         boundary.release_component(comp.clone()).unwrap();

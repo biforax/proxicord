@@ -9,7 +9,6 @@
 /// rank 1 in >= 99.9% of cases (the engine's own exact scan gives the same
 /// at 100%). This extends A1's dim_boundary_probe (3 rows) to the full
 /// corpus. Status: IMPLEMENTED (adapted scale).
-
 use crate::cx34::*;
 
 #[test]

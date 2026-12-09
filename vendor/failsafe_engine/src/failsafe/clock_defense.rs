@@ -32,10 +32,7 @@ pub type Timestamp = u64;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClockError {
     /// Time went backwards
-    TimeReversal {
-        last: Timestamp,
-        current: Timestamp,
-    },
+    TimeReversal { last: Timestamp, current: Timestamp },
     /// Timestamp too far in the future
     FutureTimestamp {
         timestamp: Timestamp,
@@ -71,31 +68,19 @@ impl fmt::Display for ClockError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ClockError::TimeReversal { last, current } => {
-                write!(
-                    f,
-                    "Time reversal: last={}, current={}",
-                    last, current
-                )
+                write!(f, "Time reversal: last={}, current={}", last, current)
             }
             ClockError::FutureTimestamp {
                 timestamp,
                 max_allowed,
             } => {
-                write!(
-                    f,
-                    "Future timestamp: {} > max {}",
-                    timestamp, max_allowed
-                )
+                write!(f, "Future timestamp: {} > max {}", timestamp, max_allowed)
             }
             ClockError::PastTimestamp {
                 timestamp,
                 min_allowed,
             } => {
-                write!(
-                    f,
-                    "Past timestamp: {} < min {}",
-                    timestamp, min_allowed
-                )
+                write!(f, "Past timestamp: {} < min {}", timestamp, min_allowed)
             }
             ClockError::LogicalOrderingViolation {
                 last_logical,
@@ -266,8 +251,7 @@ impl LogicalClock {
         let local = self.counter.load(Ordering::SeqCst);
         let new_counter = local.max(received_counter) + 1;
 
-        self.counter
-            .store(new_counter, Ordering::SeqCst);
+        self.counter.store(new_counter, Ordering::SeqCst);
 
         if let Ok(mut vector) = self.vector_clock.lock() {
             // Update own entry
@@ -290,7 +274,10 @@ impl LogicalClock {
 
     /// Get vector clock snapshot
     pub fn get_vector(&self) -> HashMap<String, u64> {
-        self.vector_clock.lock().map(|v| v.clone()).unwrap_or_default()
+        self.vector_clock
+            .lock()
+            .map(|v| v.clone())
+            .unwrap_or_default()
     }
 
     /// Check if event A happened before event B
@@ -335,8 +322,7 @@ impl LogicalClock {
         a_vector: &HashMap<String, u64>,
         b_vector: &HashMap<String, u64>,
     ) -> bool {
-        !self.happened_before(a_vector, b_vector)
-            && !self.happened_before(b_vector, a_vector)
+        !self.happened_before(a_vector, b_vector) && !self.happened_before(b_vector, a_vector)
     }
 
     pub fn node_id(&self) -> &str {
@@ -370,9 +356,9 @@ impl TimestampValidator {
 
     pub fn default_recommended() -> Self {
         Self::new(
-            Duration::from_secs(300),   // 5 minutes max future
-            Duration::from_secs(3600),  // 1 hour max past
-            1000,                        // 1 second max skew
+            Duration::from_secs(300),  // 5 minutes max future
+            Duration::from_secs(3600), // 1 hour max past
+            1000,                      // 1 second max skew
         )
     }
 
@@ -460,18 +446,34 @@ impl fmt::Display for ClockValidationResult {
 /// Types of validation violations
 #[derive(Debug, Clone)]
 pub enum ValidationViolation {
-    FutureTimestamp { timestamp: Timestamp, max_allowed: Timestamp },
-    PastTimestamp { timestamp: Timestamp, min_allowed: Timestamp },
-    ClockSkew { expected: Timestamp, actual: Timestamp, skew_ms: i64 },
+    FutureTimestamp {
+        timestamp: Timestamp,
+        max_allowed: Timestamp,
+    },
+    PastTimestamp {
+        timestamp: Timestamp,
+        min_allowed: Timestamp,
+    },
+    ClockSkew {
+        expected: Timestamp,
+        actual: Timestamp,
+        skew_ms: i64,
+    },
 }
 
 impl fmt::Display for ValidationViolation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ValidationViolation::FutureTimestamp { timestamp, max_allowed } => {
+            ValidationViolation::FutureTimestamp {
+                timestamp,
+                max_allowed,
+            } => {
                 write!(f, "Future: {} > {}", timestamp, max_allowed)
             }
-            ValidationViolation::PastTimestamp { timestamp, min_allowed } => {
+            ValidationViolation::PastTimestamp {
+                timestamp,
+                min_allowed,
+            } => {
                 write!(f, "Past: {} < {}", timestamp, min_allowed)
             }
             ValidationViolation::ClockSkew { skew_ms, .. } => {
@@ -506,9 +508,9 @@ impl ClockSanityBounds {
 
     pub fn default_recommended() -> Self {
         Self::new(
-            Duration::from_secs(300),   // 5 minutes future
-            Duration::from_secs(3600),  // 1 hour past
-            Duration::from_secs(1),     // 1 second skew
+            Duration::from_secs(300),  // 5 minutes future
+            Duration::from_secs(3600), // 1 hour past
+            Duration::from_secs(1),    // 1 second skew
         )
     }
 
@@ -681,7 +683,10 @@ impl CausalOrdering {
 
     /// Get all observed orderings
     pub fn get_observed(&self) -> Vec<(String, String, bool)> {
-        self.observed_order.lock().map(|o| o.clone()).unwrap_or_default()
+        self.observed_order
+            .lock()
+            .map(|o| o.clone())
+            .unwrap_or_default()
     }
 }
 
@@ -841,7 +846,8 @@ impl ClockDefense {
             self.stats.lock().unwrap().timestamps_rejected += 1;
             return Err(ClockError::PastTimestamp {
                 timestamp,
-                min_allowed: monotonic.saturating_sub(self.config.max_past_drift.as_millis() as u64),
+                min_allowed: monotonic
+                    .saturating_sub(self.config.max_past_drift.as_millis() as u64),
             });
         }
 
@@ -982,16 +988,28 @@ mod tests {
 
     #[test]
     fn test_clock_error_display() {
-        let err = ClockError::TimeReversal { last: 100, current: 50 };
+        let err = ClockError::TimeReversal {
+            last: 100,
+            current: 50,
+        };
         assert!(format!("{}", err).contains("Time reversal"));
 
-        let err = ClockError::FutureTimestamp { timestamp: 999, max_allowed: 100 };
+        let err = ClockError::FutureTimestamp {
+            timestamp: 999,
+            max_allowed: 100,
+        };
         assert!(format!("{}", err).contains("Future timestamp"));
 
-        let err = ClockError::PastTimestamp { timestamp: 1, min_allowed: 50 };
+        let err = ClockError::PastTimestamp {
+            timestamp: 1,
+            min_allowed: 50,
+        };
         assert!(format!("{}", err).contains("Past timestamp"));
 
-        let err = ClockError::LogicalOrderingViolation { last_logical: 10, current_logical: 5 };
+        let err = ClockError::LogicalOrderingViolation {
+            last_logical: 10,
+            current_logical: 5,
+        };
         assert!(format!("{}", err).contains("Logical ordering violation"));
 
         let err = ClockError::CausalOrderingViolation {
@@ -1001,10 +1019,16 @@ mod tests {
         };
         assert!(format!("{}", err).contains("Causal ordering violation"));
 
-        let err = ClockError::ClockSkew { expected: 100, actual: 200, skew_ms: 100 };
+        let err = ClockError::ClockSkew {
+            expected: 100,
+            actual: 200,
+            skew_ms: 100,
+        };
         assert!(format!("{}", err).contains("Clock skew"));
 
-        let err = ClockError::NtpSyncFailure { reason: "timeout".to_string() };
+        let err = ClockError::NtpSyncFailure {
+            reason: "timeout".to_string(),
+        };
         assert!(format!("{}", err).contains("NTP sync failure"));
     }
 
@@ -1174,11 +1198,8 @@ mod tests {
 
     #[test]
     fn test_validator_future_timestamp() {
-        let validator = TimestampValidator::new(
-            Duration::from_secs(1),
-            Duration::from_secs(60),
-            1000,
-        );
+        let validator =
+            TimestampValidator::new(Duration::from_secs(1), Duration::from_secs(60), 1000);
         let result = validator.validate(5000, 1000); // 4 seconds in future
         assert!(!result.valid);
         assert!(!result.violations.is_empty());
@@ -1186,11 +1207,8 @@ mod tests {
 
     #[test]
     fn test_validator_past_timestamp() {
-        let validator = TimestampValidator::new(
-            Duration::from_secs(60),
-            Duration::from_millis(500),
-            1000,
-        );
+        let validator =
+            TimestampValidator::new(Duration::from_secs(60), Duration::from_millis(500), 1000);
         let result = validator.validate(100, 1000); // 900ms in past (> 500ms)
         assert!(!result.valid);
     }
@@ -1351,13 +1369,23 @@ mod tests {
 
     #[test]
     fn test_validation_violation_display() {
-        let v = ValidationViolation::FutureTimestamp { timestamp: 500, max_allowed: 100 };
+        let v = ValidationViolation::FutureTimestamp {
+            timestamp: 500,
+            max_allowed: 100,
+        };
         assert!(format!("{}", v).contains("Future"));
 
-        let v = ValidationViolation::PastTimestamp { timestamp: 10, min_allowed: 50 };
+        let v = ValidationViolation::PastTimestamp {
+            timestamp: 10,
+            min_allowed: 50,
+        };
         assert!(format!("{}", v).contains("Past"));
 
-        let v = ValidationViolation::ClockSkew { expected: 100, actual: 200, skew_ms: 100 };
+        let v = ValidationViolation::ClockSkew {
+            expected: 100,
+            actual: 200,
+            skew_ms: 100,
+        };
         assert!(format!("{}", v).contains("Skew"));
     }
 

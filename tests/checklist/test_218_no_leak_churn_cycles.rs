@@ -53,7 +53,10 @@ fn item_218_no_leak_churn_cycles() {
         &[],
         180,
     );
-    assert!(ok, "item 218: the RSS-ledger child leg failed to run cleanly");
+    assert!(
+        ok,
+        "item 218: the RSS-ledger child leg failed to run cleanly"
+    );
 
     let samples: Vec<f64> = std::fs::read_to_string(&out)
         .expect("ledger file")

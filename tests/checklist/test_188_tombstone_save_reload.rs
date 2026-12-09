@@ -34,7 +34,9 @@ fn item_188_tombstone_save_reload() {
     // A clean save writes NO sidecar.
     let clean_path = dir.path().join("idx188_clean.bin");
     let clean = build_engine(1000, dim, 1188);
-    clean.save_index(Some(clean_path.to_str().unwrap())).expect("save clean");
+    clean
+        .save_index(Some(clean_path.to_str().unwrap()))
+        .expect("save clean");
     assert!(
         !clean_path.with_extension("bin.tomb").exists()
             && !dir.path().join("idx188_clean.bin.tomb").exists(),
@@ -61,7 +63,9 @@ fn item_188_tombstone_save_reload() {
     // A deleted vector's own query: its exact nearest neighbor is itself, so
     // the top hit must now be a LIVE id.
     let dq = &corpus[5 * dim..6 * dim];
-    let r = e2.exact_search(dq, 1).expect("exact self-query on deleted row");
+    let r = e2
+        .exact_search(dq, 1)
+        .expect("exact self-query on deleted row");
     assert_eq!(r.hits.len(), 1);
     assert!(
         !deleted_set.contains(&r.hits[0].id),

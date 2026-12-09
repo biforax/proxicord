@@ -5,7 +5,7 @@
 
 use std::sync::RwLock;
 
-use super::{LifecycleState, LifecycleEvent, is_valid_transition};
+use super::{is_valid_transition, LifecycleEvent, LifecycleState};
 
 /// Lifecycle manager that tracks engine state with transition validation.
 ///
@@ -46,11 +46,7 @@ impl LifecycleManager {
     /// Attempt a lifecycle transition.
     ///
     /// Returns Ok(()) on success, Err(message) on invalid transition.
-    pub fn transition(
-        &self,
-        to: LifecycleState,
-        reason: impl Into<String>,
-    ) -> Result<(), String> {
+    pub fn transition(&self, to: LifecycleState, reason: impl Into<String>) -> Result<(), String> {
         let from = self.state.read().unwrap().clone();
 
         if !is_valid_transition(&from, &to) {
@@ -184,13 +180,16 @@ mod tests {
     fn test_valid_transitions() {
         let lm = LifecycleManager::new("test_engine");
 
-        lm.transition(LifecycleState::Registered, "registered").unwrap();
+        lm.transition(LifecycleState::Registered, "registered")
+            .unwrap();
         assert_eq!(lm.state(), LifecycleState::Registered);
 
-        lm.transition(LifecycleState::Validating, "validating").unwrap();
+        lm.transition(LifecycleState::Validating, "validating")
+            .unwrap();
         assert_eq!(lm.state(), LifecycleState::Validating);
 
-        lm.transition(LifecycleState::Initializing, "initializing").unwrap();
+        lm.transition(LifecycleState::Initializing, "initializing")
+            .unwrap();
         assert_eq!(lm.state(), LifecycleState::Initializing);
 
         lm.transition(LifecycleState::Ready, "ready").unwrap();
@@ -303,7 +302,8 @@ mod tests {
         lm.mark_failed("critical failure").unwrap();
         assert_eq!(lm.state(), LifecycleState::Failed);
 
-        lm.transition(LifecycleState::Quarantined, "quarantine").unwrap();
+        lm.transition(LifecycleState::Quarantined, "quarantine")
+            .unwrap();
         assert_eq!(lm.state(), LifecycleState::Quarantined);
         assert!(lm.is_error());
     }
@@ -319,7 +319,8 @@ mod tests {
         // From Ready, must go to Degraded first, then Failed
         lm.transition(LifecycleState::Degraded, "degraded").unwrap();
         lm.mark_failed("failure").unwrap();
-        lm.transition(LifecycleState::Recovering, "recovering").unwrap();
+        lm.transition(LifecycleState::Recovering, "recovering")
+            .unwrap();
         assert_eq!(lm.state(), LifecycleState::Recovering);
 
         lm.mark_ready().unwrap();

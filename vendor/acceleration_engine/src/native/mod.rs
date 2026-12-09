@@ -50,18 +50,16 @@ pub mod topk;
 // Re-export the safe public API
 pub use dispatch::{Isacaps, KernelDispatcher, KernelLevel};
 pub use distance::{
-    cosine_similarity, dot_product, dot_product_batch, dot_product_safe,
-    l2_distance, l2_distance_batch, l2_distance_batch_safe,
-    l2_distance_batch_parallel, l2_distance_batch_parallel_safe,
-    l2_distance_batch_parallel_threads, l2_distance_safe,
-    cosine_similarity_f64, cosine_similarity_f64_safe,
-    dot_product_f64, dot_product_f64_safe,
-    weighted_dot_f64, weighted_dot_f64_safe,
+    cosine_similarity, cosine_similarity_f64, cosine_similarity_f64_safe, dot_product,
+    dot_product_batch, dot_product_f64, dot_product_f64_safe, dot_product_safe, l2_distance,
+    l2_distance_batch, l2_distance_batch_parallel, l2_distance_batch_parallel_safe,
+    l2_distance_batch_parallel_threads, l2_distance_batch_safe, l2_distance_safe, weighted_dot_f64,
+    weighted_dot_f64_safe,
 };
 pub use memory::{copy_f32, transpose_f32, zero_f32};
 pub use quantized::{
-    dequantize_int4_to_f32, dequantize_int8_to_f32, dot_product_int8,
-    extract_nibble, l2_distance_int8_fused,
+    dequantize_int4_to_f32, dequantize_int8_to_f32, dot_product_int8, extract_nibble,
+    l2_distance_int8_fused,
 };
 pub use topk::{argmin, top_k, top_k_fast, TopKEntry};
 

@@ -402,7 +402,10 @@ impl InvariantDependencyGraph {
 
     /// Returns all dependencies for an invariant.
     pub fn dependencies(&self, id: &str) -> Vec<&InvariantEdge> {
-        self.edges.get(id).map(|e| e.iter().collect()).unwrap_or_default()
+        self.edges
+            .get(id)
+            .map(|e| e.iter().collect())
+            .unwrap_or_default()
     }
 
     /// Returns all invariants that depend on the given invariant.
@@ -708,9 +711,7 @@ impl InvariantEngine {
             "UNCERTAIN status cannot become authoritative memory",
             SafetySeverity::Critical,
             ContainmentAction::Rollback,
-            Arc::new(|_op, state| {
-                state.uncertain_entries.is_empty()
-            }),
+            Arc::new(|_op, state| state.uncertain_entries.is_empty()),
         ));
 
         // SAFETY-005: Quarantined subsystem cannot perform writes
@@ -721,7 +722,11 @@ impl InvariantEngine {
             ContainmentAction::Halt,
             Arc::new(|op| {
                 // Check if the component is quarantined
-                !op.is_write || !op.initial_state.quarantined_components.contains(&op.component)
+                !op.is_write
+                    || !op
+                        .initial_state
+                        .quarantined_components
+                        .contains(&op.component)
             }),
         ));
 
@@ -742,8 +747,16 @@ impl InvariantEngine {
         self.add_state_validator(StateValidator::new(
             "SAFETY-007",
             "Recovery cannot bypass verification",
-            vec![SafetyState::Recovering, SafetyState::Quarantined, SafetyState::EmergencyReadOnly],
-            vec![SafetyState::Probation, SafetyState::Containing, SafetyState::Recovering],
+            vec![
+                SafetyState::Recovering,
+                SafetyState::Quarantined,
+                SafetyState::EmergencyReadOnly,
+            ],
+            vec![
+                SafetyState::Probation,
+                SafetyState::Containing,
+                SafetyState::Recovering,
+            ],
             Arc::new(|_from, to| {
                 // Recovery must go through Probation → Verified → Normal
                 to.safety_state != SafetyState::Normal
@@ -758,9 +771,10 @@ impl InvariantEngine {
             ContainmentAction::Rollback,
             Arc::new(|_op, state| {
                 // Check that no committed transaction is incomplete
-                state.active_transactions.iter().all(|t| {
-                    !t.is_committed || t.is_complete
-                })
+                state
+                    .active_transactions
+                    .iter()
+                    .all(|t| !t.is_committed || t.is_complete)
             }),
         ));
 
@@ -784,9 +798,10 @@ impl InvariantEngine {
             ContainmentAction::Degrade,
             Arc::new(|_op, state| {
                 // Check resource usage
-                state.resource_usage.values().all(|usage| {
-                    usage.cpu <= usage.cpu_limit && usage.ram_bytes <= usage.ram_limit
-                })
+                state
+                    .resource_usage
+                    .values()
+                    .all(|usage| usage.cpu <= usage.cpu_limit && usage.ram_bytes <= usage.ram_limit)
             }),
         ));
 
@@ -1014,7 +1029,10 @@ impl InvariantEngine {
 
     /// Returns all violations.
     pub fn violations(&self) -> Vec<ViolationRecord> {
-        self.violations.lock().map(|v| v.clone()).unwrap_or_default()
+        self.violations
+            .lock()
+            .map(|v| v.clone())
+            .unwrap_or_default()
     }
 
     /// Returns engine statistics.
@@ -1039,7 +1057,10 @@ impl InvariantEngine {
 
     /// Returns the number of temporal validators.
     pub fn temporal_validator_count(&self) -> usize {
-        self.temporal_validators.read().map(|v| v.len()).unwrap_or(0)
+        self.temporal_validators
+            .read()
+            .map(|v| v.len())
+            .unwrap_or(0)
     }
 
     /// Checks for cycles in the dependency graph.
@@ -1071,8 +1092,8 @@ impl Default for InvariantEngine {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::invariants::ResourceUsage;
+    use super::*;
 
     #[test]
     fn test_invariant_engine_creation() {
@@ -1112,7 +1133,9 @@ mod tests {
     fn test_validate_operation_quarantined_component() {
         let engine = InvariantEngine::standard();
         let mut state = SystemState::default();
-        state.quarantined_components.push("test_component".to_string());
+        state
+            .quarantined_components
+            .push("test_component".to_string());
 
         let op = Operation {
             id: "op1".to_string(),

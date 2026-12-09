@@ -284,11 +284,7 @@ pub trait CanaryObserver: Send + Sync {
     fn check_error_rate(&self, component: &str, percentage: u8) -> Result<f64, CanaryError>;
 
     /// Apply a traffic percentage to a component
-    fn apply_traffic_percentage(
-        &self,
-        component: &str,
-        percentage: u8,
-    ) -> Result<(), CanaryError>;
+    fn apply_traffic_percentage(&self, component: &str, percentage: u8) -> Result<(), CanaryError>;
 
     /// Rollback a component to zero traffic
     fn rollback(&self, component: &str) -> Result<(), CanaryError>;
@@ -359,10 +355,7 @@ impl DefaultCanaryObserver {
     }
 
     pub fn with_error_rate(self, percentage: u8, rate: f64) -> Self {
-        self.error_rates
-            .lock()
-            .unwrap()
-            .push((percentage, rate));
+        self.error_rates.lock().unwrap().push((percentage, rate));
         self
     }
 
@@ -437,11 +430,7 @@ impl CanaryObserver for DefaultCanaryObserver {
         ))
     }
 
-    fn apply_traffic_percentage(
-        &self,
-        component: &str,
-        percentage: u8,
-    ) -> Result<(), CanaryError> {
+    fn apply_traffic_percentage(&self, component: &str, percentage: u8) -> Result<(), CanaryError> {
         self.applied
             .lock()
             .unwrap()
@@ -696,7 +685,10 @@ impl CanaryRestoration {
                         health,
                         self.config.health_threshold,
                         if passed {
-                            format!("Health OK: {:.3} >= {:.3}", health, self.config.health_threshold)
+                            format!(
+                                "Health OK: {:.3} >= {:.3}",
+                                health, self.config.health_threshold
+                            )
                         } else {
                             format!(
                                 "Health degraded: {:.3} < {:.3}",
@@ -908,7 +900,10 @@ impl CanaryRestoration {
 
                 self.record_result(
                     false,
-                    step_results.iter().filter(|s| s.status == CanaryStepStatus::Passed).count(),
+                    step_results
+                        .iter()
+                        .filter(|s| s.status == CanaryStepStatus::Passed)
+                        .count(),
                     start.elapsed(),
                 );
                 self.in_progress.store(false, Ordering::SeqCst);
@@ -953,10 +948,9 @@ impl CanaryRestoration {
         let n = stats.total_restorations as f64;
         stats.average_steps_completed =
             (stats.average_steps_completed * (n - 1.0) + steps_completed as f64) / n;
-        stats.average_duration =
-            Duration::from_secs_f64((stats.average_duration.as_secs_f64() * (n - 1.0)
-                + duration.as_secs_f64())
-                / n);
+        stats.average_duration = Duration::from_secs_f64(
+            (stats.average_duration.as_secs_f64() * (n - 1.0) + duration.as_secs_f64()) / n,
+        );
     }
 }
 
@@ -989,10 +983,7 @@ mod tests {
 
     #[test]
     fn test_outcome_display() {
-        assert_eq!(
-            format!("{}", CanaryOutcome::FullyRestored),
-            "FullyRestored"
-        );
+        assert_eq!(format!("{}", CanaryOutcome::FullyRestored), "FullyRestored");
         assert_eq!(format!("{}", CanaryOutcome::RolledBack), "RolledBack");
         assert_eq!(
             format!("{}", CanaryOutcome::PartiallyRestored),
@@ -1171,7 +1162,13 @@ mod tests {
             status: CanaryStepStatus::Passed,
             check_results: vec![
                 CheckResult::new(CanaryCheckType::Health, true, 0.97, 0.95, "OK".to_string()),
-                CheckResult::new(CanaryCheckType::Correctness, true, 0.999, 0.99, "OK".to_string()),
+                CheckResult::new(
+                    CanaryCheckType::Correctness,
+                    true,
+                    0.999,
+                    0.99,
+                    "OK".to_string(),
+                ),
             ],
             duration: Duration::from_millis(50),
             timestamp: 0,
@@ -1205,7 +1202,10 @@ mod tests {
         assert!(!result.passed());
         assert!(!result.all_checks_passed());
         assert_eq!(result.failed_checks().len(), 1);
-        assert_eq!(result.failed_checks()[0].check_type, CanaryCheckType::ErrorRate);
+        assert_eq!(
+            result.failed_checks()[0].check_type,
+            CanaryCheckType::ErrorRate
+        );
     }
 
     #[test]

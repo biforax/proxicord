@@ -211,7 +211,11 @@ impl RetryBudget {
     /// Returns usage ratio (0.0 - 1.0+).
     pub fn usage_ratio(&self) -> f64 {
         if self.max_retries == 0 {
-            if self.used == 0 { 0.0 } else { f64::INFINITY }
+            if self.used == 0 {
+                0.0
+            } else {
+                f64::INFINITY
+            }
         } else {
             self.used as f64 / self.max_retries as f64
         }
@@ -303,7 +307,11 @@ impl CircuitBreaker {
 
     /// Checks if the circuit is open (requests should be blocked).
     pub fn is_open(&self) -> bool {
-        let state = self.state.lock().map(|s| *s).unwrap_or(CircuitBreakerState::Open);
+        let state = self
+            .state
+            .lock()
+            .map(|s| *s)
+            .unwrap_or(CircuitBreakerState::Open);
 
         if state == CircuitBreakerState::Open {
             // Check if we should transition to half-open
@@ -392,7 +400,10 @@ impl CircuitBreaker {
 
     /// Returns the current state.
     pub fn state(&self) -> CircuitBreakerState {
-        self.state.lock().map(|s| *s).unwrap_or(CircuitBreakerState::Open)
+        self.state
+            .lock()
+            .map(|s| *s)
+            .unwrap_or(CircuitBreakerState::Open)
     }
 
     /// Returns the failure count.
@@ -665,8 +676,16 @@ pub enum RetryDecision {
 impl fmt::Display for RetryDecision {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            RetryDecision::Retry { delay, attempt, max_attempts } => {
-                write!(f, "RETRY (delay={:?}, attempt={}/{})", delay, attempt, max_attempts)
+            RetryDecision::Retry {
+                delay,
+                attempt,
+                max_attempts,
+            } => {
+                write!(
+                    f,
+                    "RETRY (delay={:?}, attempt={}/{})",
+                    delay, attempt, max_attempts
+                )
             }
             RetryDecision::Reject { reason } => {
                 write!(f, "REJECT ({})", reason)
@@ -852,9 +871,10 @@ impl RetryStormProtection {
     /// Gets or creates a retry budget for an operation type.
     pub fn get_or_create_budget(&self, op_type: RetryOperationType) -> RetryBudget {
         if let Ok(mut budgets) = self.retry_budgets.lock() {
-            budgets.entry(op_type).or_insert_with(|| {
-                RetryBudget::new(5, Duration::from_secs(60))
-            }).clone()
+            budgets
+                .entry(op_type)
+                .or_insert_with(|| RetryBudget::new(5, Duration::from_secs(60)))
+                .clone()
         } else {
             RetryBudget::new(5, Duration::from_secs(60))
         }
@@ -863,7 +883,8 @@ impl RetryStormProtection {
     /// Gets or creates a circuit breaker for a destination.
     pub fn get_or_create_breaker(&self, destination: &str) -> Arc<CircuitBreaker> {
         let mut breakers = self.circuit_breakers.lock().unwrap();
-        breakers.entry(destination.to_string())
+        breakers
+            .entry(destination.to_string())
             .or_insert_with(|| Arc::new(CircuitBreaker::default_settings()))
             .clone()
     }
@@ -912,10 +933,7 @@ impl RetryStormProtection {
                 if breaker.is_open() {
                     self.record_reject("circuit_breaker");
                     return RetryDecision::Reject {
-                        reason: format!(
-                            "Circuit breaker open for {}",
-                            request.destination
-                        ),
+                        reason: format!("Circuit breaker open for {}", request.destination),
                     };
                 }
             }
@@ -924,7 +942,8 @@ impl RetryStormProtection {
         // 5. Check per-operation retry budget
         {
             let mut budgets = self.retry_budgets.lock().unwrap();
-            let budget = budgets.entry(request.operation_type)
+            let budget = budgets
+                .entry(request.operation_type)
                 .or_insert_with(|| RetryBudget::new(5, Duration::from_secs(60)));
 
             if budget.remaining() == 0 {
@@ -945,10 +964,7 @@ impl RetryStormProtection {
         if !self.backoff.can_retry(request.attempt) {
             self.record_reject("max_attempts");
             return RetryDecision::Reject {
-                reason: format!(
-                    "Max attempts ({}) reached",
-                    self.backoff.max_attempts
-                ),
+                reason: format!("Max attempts ({}) reached", self.backoff.max_attempts),
             };
         }
 
@@ -1125,7 +1141,10 @@ mod tests {
     fn test_jitter_deterministic() {
         let j1 = FullJitter::with_seed(42);
         let j2 = FullJitter::with_seed(42);
-        assert_eq!(j1.apply(Duration::from_millis(100)), j2.apply(Duration::from_millis(100)));
+        assert_eq!(
+            j1.apply(Duration::from_millis(100)),
+            j2.apply(Duration::from_millis(100))
+        );
     }
 
     #[test]
@@ -1465,12 +1484,12 @@ mod tests {
     fn test_protection_rejects_idempotency() {
         let protection = RetryStormProtection::new();
 
-        let req1 = RetryRequest::new("R1", RetryOperationType::Write, "dest")
-            .with_idempotency_key("key1");
+        let req1 =
+            RetryRequest::new("R1", RetryOperationType::Write, "dest").with_idempotency_key("key1");
         let _ = protection.handle_retry(&req1);
 
-        let req2 = RetryRequest::new("R2", RetryOperationType::Write, "dest")
-            .with_idempotency_key("key1");
+        let req2 =
+            RetryRequest::new("R2", RetryOperationType::Write, "dest").with_idempotency_key("key1");
         let decision = protection.handle_retry(&req2);
         assert!(matches!(decision, RetryDecision::Reject { .. }));
 
@@ -1482,12 +1501,12 @@ mod tests {
     fn test_protection_rejects_dedup() {
         let protection = RetryStormProtection::new();
 
-        let req1 = RetryRequest::new("R1", RetryOperationType::Read, "dest")
-            .with_content_hash(0x1234);
+        let req1 =
+            RetryRequest::new("R1", RetryOperationType::Read, "dest").with_content_hash(0x1234);
         let _ = protection.handle_retry(&req1);
 
-        let req2 = RetryRequest::new("R2", RetryOperationType::Read, "dest")
-            .with_content_hash(0x1234);
+        let req2 =
+            RetryRequest::new("R2", RetryOperationType::Read, "dest").with_content_hash(0x1234);
         let decision = protection.handle_retry(&req2);
         assert!(matches!(decision, RetryDecision::Reject { .. }));
 
@@ -1502,7 +1521,8 @@ mod tests {
         // Get the breaker and trip it
         {
             let mut breakers = protection.circuit_breakers.lock().unwrap();
-            let breaker = breakers.entry("dest".to_string())
+            let breaker = breakers
+                .entry("dest".to_string())
                 .or_insert_with(|| Arc::new(CircuitBreaker::new(2, 1, Duration::from_secs(30))));
             let b = breaker.clone();
             b.record_failure();
@@ -1520,7 +1540,10 @@ mod tests {
     #[test]
     fn test_protection_rejects_budget_exhaustion() {
         let protection = RetryStormProtection::new();
-        protection.set_retry_budget(RetryOperationType::Write, RetryBudget::new(2, Duration::from_secs(60)));
+        protection.set_retry_budget(
+            RetryOperationType::Write,
+            RetryBudget::new(2, Duration::from_secs(60)),
+        );
 
         let req1 = RetryRequest::new("R1", RetryOperationType::Write, "dest");
         let _ = protection.handle_retry(&req1);

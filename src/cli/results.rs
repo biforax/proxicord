@@ -23,8 +23,7 @@ pub fn user_results_root() -> Result<PathBuf, String> {
             .map(|d| d.join("results"))
             .unwrap_or_else(|_| PathBuf::from("results")),
     };
-    std::fs::create_dir_all(&root)
-        .map_err(|e| format!("create {}: {e}", root.display()))?;
+    std::fs::create_dir_all(&root).map_err(|e| format!("create {}: {e}", root.display()))?;
     Ok(root)
 }
 
@@ -113,7 +112,10 @@ pub fn write_boards(summary: &RunSummary) -> Result<PathBuf, String> {
     std::fs::create_dir_all(&dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
     let ts = board_timestamp();
 
-    let search = summary.search.as_ref().ok_or("no search results to board")?;
+    let search = summary
+        .search
+        .as_ref()
+        .ok_or("no search results to board")?;
     let recall = summary.recall.as_ref();
     let measured = recall.map(|r| r.measured).unwrap_or(false);
     let r1 = recall.filter(|_| measured).map(|r| r.recall1);
@@ -141,7 +143,11 @@ pub fn write_boards(summary: &RunSummary) -> Result<PathBuf, String> {
     } else {
         "sustained (the FULL query workload, one stream)".to_string()
     };
-    let build_profile = if cfg!(debug_assertions) { "debug" } else { "release" };
+    let build_profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
 
     let build = search.get("build_metrics").cloned().unwrap_or_default();
     let system = search.get("system_metrics").cloned().unwrap_or_default();
@@ -400,7 +406,11 @@ pub fn print_console_profile(summary: &RunSummary) {
     } else {
         "sustained (the FULL query workload, one stream)".to_string()
     };
-    let build_profile = if cfg!(debug_assertions) { "debug" } else { "release" };
+    let build_profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
     let build = search.get("build_metrics").cloned().unwrap_or_default();
     let system = search.get("system_metrics").cloned().unwrap_or_default();
     let passes = search
@@ -436,20 +446,56 @@ pub fn print_console_profile(summary: &RunSummary) {
     println!("Measurement Protocol  {}", protocol_line);
     println!();
     println!("INDEXING & GRAPH CONSTRUCTION METRICS");
-    println!("index_build_time_sec          {}", f(g(build.clone(), "index_build_time_sec"), 2));
-    println!("vectors_processed_per_sec     {}", f(g(build.clone(), "vectors_processed_per_sec"), 2));
-    println!("kmeans_training_iterations    {}", f(g(build.clone(), "kmeans_training_iterations"), 0));
-    println!("opq_rotation_time_sec         {}", f(g(build.clone(), "opq_rotation_time_sec"), 2));
-    println!("quantization_error_mse        {}", f(g(build.clone(), "quantization_error_mse"), 4));
-    println!("total_centroids_created       {}", f(g(build.clone(), "total_centroids_created"), 0));
+    println!(
+        "index_build_time_sec          {}",
+        f(g(build.clone(), "index_build_time_sec"), 2)
+    );
+    println!(
+        "vectors_processed_per_sec     {}",
+        f(g(build.clone(), "vectors_processed_per_sec"), 2)
+    );
+    println!(
+        "kmeans_training_iterations    {}",
+        f(g(build.clone(), "kmeans_training_iterations"), 0)
+    );
+    println!(
+        "opq_rotation_time_sec         {}",
+        f(g(build.clone(), "opq_rotation_time_sec"), 2)
+    );
+    println!(
+        "quantization_error_mse        {}",
+        f(g(build.clone(), "quantization_error_mse"), 4)
+    );
+    println!(
+        "total_centroids_created       {}",
+        f(g(build.clone(), "total_centroids_created"), 0)
+    );
     println!();
     println!("SYSTEM & MEMORY RESOURCE CONSUMPTION");
-    println!("rss_peak_mb                   {}", f(g(system.clone(), "rss_peak_mb"), 2));
-    println!("rss_final_mb                  {}", f(g(system.clone(), "rss_final_mb"), 2));
-    println!("raw_dataset_bytes             {}", f(g(system.clone(), "raw_dataset_bytes"), 0));
-    println!("resident_index_bytes          {}", f(g(system.clone(), "resident_index_bytes"), 0));
-    println!("effective_compression_ratio   {}", f(g(system.clone(), "effective_compression_ratio"), 2));
-    println!("cpu_utilization_pct_peak      {}", f(g(system.clone(), "cpu_utilization_pct_peak"), 2));
+    println!(
+        "rss_peak_mb                   {}",
+        f(g(system.clone(), "rss_peak_mb"), 2)
+    );
+    println!(
+        "rss_final_mb                  {}",
+        f(g(system.clone(), "rss_final_mb"), 2)
+    );
+    println!(
+        "raw_dataset_bytes             {}",
+        f(g(system.clone(), "raw_dataset_bytes"), 0)
+    );
+    println!(
+        "resident_index_bytes          {}",
+        f(g(system.clone(), "resident_index_bytes"), 0)
+    );
+    println!(
+        "effective_compression_ratio   {}",
+        f(g(system.clone(), "effective_compression_ratio"), 2)
+    );
+    println!(
+        "cpu_utilization_pct_peak      {}",
+        f(g(system.clone(), "cpu_utilization_pct_peak"), 2)
+    );
     println!();
     println!("QUERY TELEMETRY ITERATIONS");
     for p in &passes {
@@ -464,22 +510,52 @@ pub fn print_console_profile(summary: &RunSummary) {
     }
     println!();
     println!("SEARCH & RETRIEVAL LATENCY PROFILES (MEDIAN)");
-    println!("throughput_qps                {}", f(g(search.clone(), "qps"), 0));
-    println!("p50_latency_us                {}", f(g(search.clone(), "p50_us"), 0));
-    println!("p95_latency_us                {}", f(g(search.clone(), "p95_us"), 0));
-    println!("p99_latency_us                {}", f(g(search.clone(), "p99_us"), 0));
-    println!("min_latency_us                {}", f(g(search.clone(), "min_us"), 0));
-    println!("max_latency_us                {}", f(g(search.clone(), "max_us"), 0));
+    println!(
+        "throughput_qps                {}",
+        f(g(search.clone(), "qps"), 0)
+    );
+    println!(
+        "p50_latency_us                {}",
+        f(g(search.clone(), "p50_us"), 0)
+    );
+    println!(
+        "p95_latency_us                {}",
+        f(g(search.clone(), "p95_us"), 0)
+    );
+    println!(
+        "p99_latency_us                {}",
+        f(g(search.clone(), "p99_us"), 0)
+    );
+    println!(
+        "min_latency_us                {}",
+        f(g(search.clone(), "min_us"), 0)
+    );
+    println!(
+        "max_latency_us                {}",
+        f(g(search.clone(), "max_us"), 0)
+    );
     // The unit rides the value so an unmeasured split reads "n/a", never
     // "n/a us".
     let us = |v: Option<f64>| match v {
         Some(x) if x.is_finite() => format!("{} us", x as u64),
         _ => "n/a".to_string(),
     };
-    println!("average_distance_kernel_time  {}", us(g(search.clone(), "distance_kernel_us")));
-    println!("average_routing_time_us       {}", us(g(search.clone(), "routing_us")));
-    println!("average_reranking_time_us     {}", us(g(search.clone(), "rerank_us")));
-    println!("mean_visited_elements_query   {}", f(g(search.clone(), "visited_mean"), 0));
+    println!(
+        "average_distance_kernel_time  {}",
+        us(g(search.clone(), "distance_kernel_us"))
+    );
+    println!(
+        "average_routing_time_us       {}",
+        us(g(search.clone(), "routing_us"))
+    );
+    println!(
+        "average_reranking_time_us     {}",
+        us(g(search.clone(), "rerank_us"))
+    );
+    println!(
+        "mean_visited_elements_query   {}",
+        f(g(search.clone(), "visited_mean"), 0)
+    );
     println!("recall@1                      {}", f(r1, 4));
     println!("recall@10                     {}", f(r10, 4));
     println!("recall@100                    {}", f(r100, 4));
@@ -630,7 +706,10 @@ mod tests {
         assert!(!md.contains("certified"), "{md}");
         assert!(!md.contains("target"), "{md}");
         // The median row is the true across-pass median (RA-001 cells).
-        assert!(md.contains("| **MEDIAN** | **3580** | **3614** | **5155** | **6257**"), "{md}");
+        assert!(
+            md.contains("| **MEDIAN** | **3580** | **3614** | **5155** | **6257**"),
+            "{md}"
+        );
 
         let json: serde_json::Value = serde_json::from_str(
             &std::fs::read_to_string(dir.join("benchmark_result.json")).unwrap(),
@@ -644,7 +723,13 @@ mod tests {
         assert_eq!(json["environment"]["passes"], 3);
         assert!(json["indexing_and_graph_construction"]["index_build_time_sec"].is_number());
         assert!(json["system_and_memory_resource_consumption"]["rss_peak_mb"].is_number());
-        assert_eq!(json["search_and_retrieval_latency_profiles"]["passes"].as_array().unwrap().len(), 3);
+        assert_eq!(
+            json["search_and_retrieval_latency_profiles"]["passes"]
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
         assert_eq!(
             json["search_and_retrieval_latency_profiles"]["aggregated_median"]["throughput_qps"],
             3580.0
@@ -656,9 +741,16 @@ mod tests {
         let csv = std::fs::read_to_string(dir.join("benchmark_result.csv")).unwrap();
         // One row per pass, the flat template header, no median/cv rows.
         let header = csv.lines().next().unwrap();
-        assert!(header.starts_with("pass_id,index_build_time_sec"), "{header}");
+        assert!(
+            header.starts_with("pass_id,index_build_time_sec"),
+            "{header}"
+        );
         assert!(header.contains("recall_100"));
-        assert_eq!(csv.lines().count() - 1, 3, "one row per pass, nothing else:\n{csv}");
+        assert_eq!(
+            csv.lines().count() - 1,
+            3,
+            "one row per pass, nothing else:\n{csv}"
+        );
         assert!(!csv.contains("median"));
         assert!(!csv.contains("cv_pct"));
     }

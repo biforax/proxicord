@@ -12,8 +12,8 @@ use proxicord::core::types::{ExecutionPath, Query};
 
 #[path = "adaptive_wiring_env.rs"]
 mod env;
-use env::pin_lane_env;
 use env::build_fixture;
+use env::pin_lane_env;
 
 #[test]
 fn escalation_rr_drives_escalated_exact_despite_config_cap() {

@@ -30,7 +30,8 @@ fn item_197_readonly_target_save() {
     let e = build_engine(400, 16, 197);
     let dir = tempfile::tempdir().expect("tmp");
     let path = dir.path().join("idx197.bin");
-    e.save_index(Some(path.to_str().unwrap())).expect("save baseline");
+    e.save_index(Some(path.to_str().unwrap()))
+        .expect("save baseline");
     let original = std::fs::read(&path).expect("read original");
 
     // Make the existing artifact read-only and attempt the overwrite.

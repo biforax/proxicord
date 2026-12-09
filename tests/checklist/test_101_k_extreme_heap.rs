@@ -25,12 +25,22 @@ fn item_101_k10000_capped_at_n_without_blowup() {
     let t = Instant::now();
     let r = e.search(&q, 10_000).expect("extreme K must answer");
     let elapsed = t.elapsed();
-    assert_eq!(r.hits.len(), n, "K=10000 on N=800 returns exactly the whole corpus");
+    assert_eq!(
+        r.hits.len(),
+        n,
+        "K=10000 on N=800 returns exactly the whole corpus"
+    );
     assert_sorted_unique(
-        &r.hits.iter().map(|h| (h.id, h.distance)).collect::<Vec<_>>(),
+        &r.hits
+            .iter()
+            .map(|h| (h.id, h.distance))
+            .collect::<Vec<_>>(),
     );
     for h in &r.hits {
-        assert!(h.id < n as u32 && h.distance.is_finite(), "no garbage at extreme K");
+        assert!(
+            h.id < n as u32 && h.distance.is_finite(),
+            "no garbage at extreme K"
+        );
     }
     assert_eq!(r.hits[0].id, 40, "the self row is still rank 1");
     assert!(
@@ -45,7 +55,13 @@ fn item_101_k10000_capped_at_n_without_blowup() {
     let index = build(&vectors2, d, &cfg);
     let engine = RetrievalEngine::new(cfg.pipeline.clone());
     let budget = exact_budget(nlist_built(&index, d), n2);
-    let hits = search_exact(&index, &engine, &budget, &vectors2[600 * d..601 * d], 10_000);
+    let hits = search_exact(
+        &index,
+        &engine,
+        &budget,
+        &vectors2[600 * d..601 * d],
+        10_000,
+    );
     assert_eq!(hits.len(), n2, "exact budget K=10000 caps at N");
     assert_sorted_unique(&hits);
 }

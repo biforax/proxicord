@@ -118,7 +118,11 @@ pub enum TransactionError {
     /// Transaction already started.
     AlreadyStarted { tx_id: String },
     /// Transaction not in correct phase for operation.
-    InvalidPhase { tx_id: String, phase: String, operation: String },
+    InvalidPhase {
+        tx_id: String,
+        phase: String,
+        operation: String,
+    },
     /// Begin failed.
     BeginFailed { tx_id: String, reason: String },
     /// Prepare failed.
@@ -128,7 +132,11 @@ pub enum TransactionError {
     /// Commit failed.
     CommitFailed { tx_id: String, reason: String },
     /// Partial commit detected.
-    PartialCommit { tx_id: String, committed_parts: Vec<String>, failed_parts: Vec<String> },
+    PartialCommit {
+        tx_id: String,
+        committed_parts: Vec<String>,
+        failed_parts: Vec<String>,
+    },
     /// Verify failed.
     VerifyFailed { tx_id: String, reason: String },
     /// Rollback failed.
@@ -145,8 +153,16 @@ impl fmt::Display for TransactionError {
             TransactionError::AlreadyStarted { tx_id } => {
                 write!(f, "Transaction '{}' already started", tx_id)
             }
-            TransactionError::InvalidPhase { tx_id, phase, operation } => {
-                write!(f, "Transaction '{}' in phase {} cannot perform {}", tx_id, phase, operation)
+            TransactionError::InvalidPhase {
+                tx_id,
+                phase,
+                operation,
+            } => {
+                write!(
+                    f,
+                    "Transaction '{}' in phase {} cannot perform {}",
+                    tx_id, phase, operation
+                )
             }
             TransactionError::BeginFailed { tx_id, reason } => {
                 write!(f, "Transaction '{}' begin failed: {}", tx_id, reason)
@@ -160,9 +176,18 @@ impl fmt::Display for TransactionError {
             TransactionError::CommitFailed { tx_id, reason } => {
                 write!(f, "Transaction '{}' commit failed: {}", tx_id, reason)
             }
-            TransactionError::PartialCommit { tx_id, committed_parts, failed_parts } => {
-                write!(f, "Transaction '{}' partial commit: {} committed, {} failed",
-                    tx_id, committed_parts.len(), failed_parts.len())
+            TransactionError::PartialCommit {
+                tx_id,
+                committed_parts,
+                failed_parts,
+            } => {
+                write!(
+                    f,
+                    "Transaction '{}' partial commit: {} committed, {} failed",
+                    tx_id,
+                    committed_parts.len(),
+                    failed_parts.len()
+                )
             }
             TransactionError::VerifyFailed { tx_id, reason } => {
                 write!(f, "Transaction '{}' verify failed: {}", tx_id, reason)
@@ -462,8 +487,7 @@ impl fmt::Display for TxManagerStats {
         write!(
             f,
             "TxManagerStats[started={}, committed={}, rolled_back={}, partial={}, quarantined={}]",
-            self.started, self.committed, self.rolled_back,
-            self.partial_commits, self.quarantined
+            self.started, self.committed, self.rolled_back, self.partial_commits, self.quarantined
         )
     }
 }
@@ -507,11 +531,17 @@ impl TransactionManager {
     }
 
     /// Updates the phase of a transaction.
-    pub fn update_phase(&self, tx_id: &str, phase: TransactionPhase) -> Result<(), TransactionError> {
+    pub fn update_phase(
+        &self,
+        tx_id: &str,
+        phase: TransactionPhase,
+    ) -> Result<(), TransactionError> {
         let mut txns = self.transactions.lock().unwrap();
-        let record = txns.get_mut(tx_id).ok_or_else(|| TransactionError::NotFound {
-            tx_id: tx_id.to_string(),
-        })?;
+        let record = txns
+            .get_mut(tx_id)
+            .ok_or_else(|| TransactionError::NotFound {
+                tx_id: tx_id.to_string(),
+            })?;
 
         record.phase = phase;
         Ok(())
@@ -794,7 +824,13 @@ impl CompensatingTransactionStore {
     }
 
     /// Registers a compensating transaction.
-    pub fn register(&self, tx_id: &str, compensating_id: &str, description: &str, resources: Vec<String>) {
+    pub fn register(
+        &self,
+        tx_id: &str,
+        compensating_id: &str,
+        description: &str,
+        resources: Vec<String>,
+    ) {
         let ct = CompensatingTransaction {
             original_tx_id: tx_id.to_string(),
             compensating_tx_id: compensating_id.to_string(),
@@ -805,7 +841,10 @@ impl CompensatingTransactionStore {
             applied_at: None,
         };
 
-        self.transactions.lock().unwrap().insert(compensating_id.to_string(), ct);
+        self.transactions
+            .lock()
+            .unwrap()
+            .insert(compensating_id.to_string(), ct);
 
         if let Ok(mut stats) = self.stats.lock() {
             stats.registered += 1;
@@ -958,7 +997,8 @@ impl TransactionSafety {
         self.transaction_manager.start(tx_id)?;
 
         // PREPARE
-        self.transaction_manager.update_phase(tx_id, TransactionPhase::Preparing)?;
+        self.transaction_manager
+            .update_phase(tx_id, TransactionPhase::Preparing)?;
         let prepare_result = prepare_fn();
 
         if !prepare_result.is_ready() {
@@ -970,12 +1010,15 @@ impl TransactionSafety {
         }
 
         // VALIDATE
-        self.transaction_manager.update_phase(tx_id, TransactionPhase::Validating)?;
+        self.transaction_manager
+            .update_phase(tx_id, TransactionPhase::Validating)?;
         let validation = validate_fn();
 
         if !validation.is_valid() {
-            self.transaction_manager.update_phase(tx_id, TransactionPhase::RollingBack)?;
-            self.rollback_handler.rollback(tx_id, &resources, true, None);
+            self.transaction_manager
+                .update_phase(tx_id, TransactionPhase::RollingBack)?;
+            self.rollback_handler
+                .rollback(tx_id, &resources, true, None);
             self.transaction_manager.mark_rolled_back(tx_id);
 
             if let Ok(mut stats) = self.stats.lock() {
@@ -986,7 +1029,8 @@ impl TransactionSafety {
         }
 
         // COMMIT
-        self.transaction_manager.update_phase(tx_id, TransactionPhase::Committing)?;
+        self.transaction_manager
+            .update_phase(tx_id, TransactionPhase::Committing)?;
         let commit_result = commit_fn();
 
         if commit_result.is_partial() {
@@ -1003,12 +1047,8 @@ impl TransactionSafety {
             );
 
             // Try rollback of uncommitted parts
-            self.rollback_handler.rollback(
-                tx_id,
-                &commit_result.failed_parts,
-                true,
-                None,
-            );
+            self.rollback_handler
+                .rollback(tx_id, &commit_result.failed_parts, true, None);
 
             if let Ok(mut stats) = self.stats.lock() {
                 stats.partial_commits += 1;
@@ -1020,8 +1060,10 @@ impl TransactionSafety {
         }
 
         if !commit_result.is_successful() {
-            self.transaction_manager.update_phase(tx_id, TransactionPhase::RollingBack)?;
-            self.rollback_handler.rollback(tx_id, &resources, true, None);
+            self.transaction_manager
+                .update_phase(tx_id, TransactionPhase::RollingBack)?;
+            self.rollback_handler
+                .rollback(tx_id, &resources, true, None);
             self.transaction_manager.mark_rolled_back(tx_id);
 
             if let Ok(mut stats) = self.stats.lock() {
@@ -1032,7 +1074,8 @@ impl TransactionSafety {
         }
 
         // VERIFY
-        self.transaction_manager.update_phase(tx_id, TransactionPhase::Verifying)?;
+        self.transaction_manager
+            .update_phase(tx_id, TransactionPhase::Verifying)?;
         let verification = verify_fn();
 
         if !verification.is_successful() {
@@ -1125,7 +1168,10 @@ mod tests {
     #[test]
     fn test_transaction_status_display() {
         assert_eq!(format!("{}", TransactionStatus::Success), "SUCCESS");
-        assert_eq!(format!("{}", TransactionStatus::PartialRequiresRecovery), "PARTIAL_REQUIRES_RECOVERY");
+        assert_eq!(
+            format!("{}", TransactionStatus::PartialRequiresRecovery),
+            "PARTIAL_REQUIRES_RECOVERY"
+        );
     }
 
     // --- TransactionPhase Tests ---
@@ -1140,7 +1186,9 @@ mod tests {
 
     #[test]
     fn test_transaction_error_display() {
-        let err = TransactionError::AlreadyStarted { tx_id: "t1".to_string() };
+        let err = TransactionError::AlreadyStarted {
+            tx_id: "t1".to_string(),
+        };
         assert!(format!("{}", err).contains("t1"));
 
         let err = TransactionError::PartialCommit {
@@ -1155,7 +1203,11 @@ mod tests {
 
     #[test]
     fn test_prepare_result_ready() {
-        let pr = PrepareResult::ready(vec!["r1".to_string()], vec!["l1".to_string()], Duration::from_millis(10));
+        let pr = PrepareResult::ready(
+            vec!["r1".to_string()],
+            vec!["l1".to_string()],
+            Duration::from_millis(10),
+        );
         assert!(pr.is_ready());
         assert_eq!(pr.resources_reserved.len(), 1);
     }
@@ -1410,11 +1462,13 @@ mod tests {
             "t1",
             &|| PrepareResult::ready(vec![], vec![], Duration::from_millis(1)),
             &|| TxValidationResult::valid(),
-            &|| CommitResult::partial(
-                vec!["p1".to_string()],
-                vec!["p2".to_string()],
-                Duration::from_millis(1),
-            ),
+            &|| {
+                CommitResult::partial(
+                    vec!["p1".to_string()],
+                    vec!["p2".to_string()],
+                    Duration::from_millis(1),
+                )
+            },
             &|| VerifyResult::successful("ok"),
             vec!["r1".to_string()],
         );

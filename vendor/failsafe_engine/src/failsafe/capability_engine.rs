@@ -142,17 +142,9 @@ impl CapabilityLevel {
                 Feature::Mutations,
                 Feature::Transactions,
             ],
-            CapabilityLevel::Level2 => vec![
-                Feature::Semantic,
-                Feature::Writes,
-                Feature::Mutations,
-            ],
-            CapabilityLevel::Level1 => vec![
-                Feature::NamespaceFiltered,
-            ],
-            CapabilityLevel::Level0 => vec![
-                Feature::EmergencyRead,
-            ],
+            CapabilityLevel::Level2 => vec![Feature::Semantic, Feature::Writes, Feature::Mutations],
+            CapabilityLevel::Level1 => vec![Feature::NamespaceFiltered],
+            CapabilityLevel::Level0 => vec![Feature::EmergencyRead],
         }
     }
 
@@ -511,7 +503,10 @@ impl CapabilityDegradationEngine {
 
     /// Degrades to the next lower level.
     pub fn degrade(&self, reason: &str) -> Result<CapabilityLevel, DegradationError> {
-        let mut state = self.state.lock().map_err(|_| DegradationError::RestorationNotValid)?;
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| DegradationError::RestorationNotValid)?;
 
         // Check cooldown
         if let Some(last) = state.last_degradation {
@@ -562,7 +557,10 @@ impl CapabilityDegradationEngine {
         reason: &str,
     ) -> Result<CapabilityLevel, DegradationError> {
         let target_level = {
-            let rules = self.rules.lock().map_err(|_| DegradationError::RestorationNotValid)?;
+            let rules = self
+                .rules
+                .lock()
+                .map_err(|_| DegradationError::RestorationNotValid)?;
             rules
                 .iter()
                 .find(|r| r.id == rule_id)
@@ -570,7 +568,10 @@ impl CapabilityDegradationEngine {
                 .ok_or_else(|| DegradationError::RuleNotFound(rule_id.to_string()))?
         };
 
-        let mut state = self.state.lock().map_err(|_| DegradationError::RestorationNotValid)?;
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| DegradationError::RestorationNotValid)?;
 
         // Check cooldown
         if let Some(last) = state.last_degradation {
@@ -621,8 +622,14 @@ impl CapabilityDegradationEngine {
     }
 
     /// Restores to the next higher level after verification.
-    pub fn restore(&self, verification: &dyn Fn(CapabilityLevel) -> bool) -> Result<CapabilityLevel, DegradationError> {
-        let mut state = self.state.lock().map_err(|_| DegradationError::RestorationNotValid)?;
+    pub fn restore(
+        &self,
+        verification: &dyn Fn(CapabilityLevel) -> bool,
+    ) -> Result<CapabilityLevel, DegradationError> {
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| DegradationError::RestorationNotValid)?;
 
         let current = state.level;
         let next = current
@@ -662,8 +669,14 @@ impl CapabilityDegradationEngine {
     }
 
     /// Restores to full capability after all issues are resolved.
-    pub fn restore_to_full(&self, verification: &dyn Fn(CapabilityLevel) -> bool) -> Result<CapabilityLevel, DegradationError> {
-        let mut state = self.state.lock().map_err(|_| DegradationError::RestorationNotValid)?;
+    pub fn restore_to_full(
+        &self,
+        verification: &dyn Fn(CapabilityLevel) -> bool,
+    ) -> Result<CapabilityLevel, DegradationError> {
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| DegradationError::RestorationNotValid)?;
         let current = state.level;
 
         // Find the target level through validation
@@ -688,7 +701,11 @@ impl CapabilityDegradationEngine {
             from_level: current,
             to_level: target,
             is_degradation: false,
-            reason: format!("Restored from Level{} to Level{}", current.numeric(), target.numeric()),
+            reason: format!(
+                "Restored from Level{} to Level{}",
+                current.numeric(),
+                target.numeric()
+            ),
             rule_id: None,
         };
         state.record_event(event);
@@ -818,20 +835,32 @@ mod tests {
 
     #[test]
     fn test_capability_level_from_numeric() {
-        assert_eq!(CapabilityLevel::from_numeric(5), Some(CapabilityLevel::Level5));
-        assert_eq!(CapabilityLevel::from_numeric(0), Some(CapabilityLevel::Level0));
+        assert_eq!(
+            CapabilityLevel::from_numeric(5),
+            Some(CapabilityLevel::Level5)
+        );
+        assert_eq!(
+            CapabilityLevel::from_numeric(0),
+            Some(CapabilityLevel::Level0)
+        );
         assert_eq!(CapabilityLevel::from_numeric(6), None);
     }
 
     #[test]
     fn test_capability_level_degrade() {
-        assert_eq!(CapabilityLevel::Level5.degrade_level(), Some(CapabilityLevel::Level4));
+        assert_eq!(
+            CapabilityLevel::Level5.degrade_level(),
+            Some(CapabilityLevel::Level4)
+        );
         assert_eq!(CapabilityLevel::Level0.degrade_level(), None);
     }
 
     #[test]
     fn test_capability_level_restore() {
-        assert_eq!(CapabilityLevel::Level0.restore_level(), Some(CapabilityLevel::Level1));
+        assert_eq!(
+            CapabilityLevel::Level0.restore_level(),
+            Some(CapabilityLevel::Level1)
+        );
         assert_eq!(CapabilityLevel::Level5.restore_level(), None);
     }
 
@@ -1045,7 +1074,10 @@ mod tests {
         let engine = CapabilityDegradationEngine::new();
         let result = engine.degrade_with_rule("NONEXISTENT", "Test");
         assert!(result.is_err());
-        assert!(matches!(result.unwrap_err(), DegradationError::RuleNotFound(_)));
+        assert!(matches!(
+            result.unwrap_err(),
+            DegradationError::RuleNotFound(_)
+        ));
     }
 
     #[test]
@@ -1196,12 +1228,18 @@ mod tests {
         }
         // History is bounded: after 1000 events, drain to 500, then add up to 1000 more
         // So max is 1500, but with repeated draining it stays under 1000
-        assert!(state.history.len() < 1000, "History too large: {}", state.history.len());
+        assert!(
+            state.history.len() < 1000,
+            "History too large: {}",
+            state.history.len()
+        );
     }
 
     #[test]
     fn test_cross_thread_safety() {
-        let engine = Arc::new(CapabilityDegradationEngine::with_cooldown(Duration::from_millis(0)));
+        let engine = Arc::new(CapabilityDegradationEngine::with_cooldown(
+            Duration::from_millis(0),
+        ));
 
         let handles: Vec<_> = (0..4)
             .map(|i| {
@@ -1235,14 +1273,17 @@ mod tests {
         }
 
         // Should see each level in sequence
-        assert_eq!(levels_seen, vec![
-            CapabilityLevel::Level5,
-            CapabilityLevel::Level4,
-            CapabilityLevel::Level3,
-            CapabilityLevel::Level2,
-            CapabilityLevel::Level1,
-            CapabilityLevel::Level0,
-        ]);
+        assert_eq!(
+            levels_seen,
+            vec![
+                CapabilityLevel::Level5,
+                CapabilityLevel::Level4,
+                CapabilityLevel::Level3,
+                CapabilityLevel::Level2,
+                CapabilityLevel::Level1,
+                CapabilityLevel::Level0,
+            ]
+        );
     }
 
     #[test]
@@ -1266,8 +1307,14 @@ mod tests {
 
     #[test]
     fn test_level_description() {
-        assert_eq!(CapabilityLevel::Level5.description(), "Full retrieval with all signals");
-        assert_eq!(CapabilityLevel::Level0.description(), "Emergency reads only");
+        assert_eq!(
+            CapabilityLevel::Level5.description(),
+            "Full retrieval with all signals"
+        );
+        assert_eq!(
+            CapabilityLevel::Level0.description(),
+            "Emergency reads only"
+        );
     }
 
     #[test]

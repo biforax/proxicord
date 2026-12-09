@@ -57,8 +57,11 @@ fn item_178_burst_spike_first_100() {
                         .search(qq, 10)
                         .unwrap_or_else(|err| panic!("cold burst query errored: {err}"));
                     lat.push(ts.elapsed().as_secs_f64() * 1000.0);
-                    let got: Vec<(u32, u32)> =
-                        r.hits.iter().map(|h| (h.id, h.distance.to_bits())).collect();
+                    let got: Vec<(u32, u32)> = r
+                        .hits
+                        .iter()
+                        .map(|h| (h.id, h.distance.to_bits()))
+                        .collect();
                     assert_eq!(
                         got,
                         base[(t * 25 + i) % q.len()],
@@ -76,9 +79,7 @@ fn item_178_burst_spike_first_100() {
     lat.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let p50 = lat[lat.len() / 2];
     let p99 = lat[(lat.len() as f64 * 0.99) as usize];
-    println!(
-        "item 178: cold burst p50={p50:.2}ms p99={p99:.2}ms wall={wall:.2}s (n=100)"
-    );
+    println!("item 178: cold burst p50={p50:.2}ms p99={p99:.2}ms wall={wall:.2}s (n=100)");
     assert!(
         p99 < 2000.0,
         "cold-burst p99 {p99}ms — cold-path pathology (wake wedge / fault storm)"

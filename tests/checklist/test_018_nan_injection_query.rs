@@ -42,10 +42,7 @@ fn nan_query_is_refused_through_the_execution_funnel_and_index_stays_healthy() {
     let cfg = fast_cfg(4000, d);
     let index = build(&vectors, d, &cfg);
     let routing = RoutingEngine::new(cfg.routing.clone());
-    let execution = ExecutionEngine::new(
-        RetrievalEngine::new(cfg.pipeline.clone()),
-        cfg.clone(),
-    );
+    let execution = ExecutionEngine::new(RetrievalEngine::new(cfg.pipeline.clone()), cfg.clone());
 
     for pos in [0usize, d - 1] {
         let mut q = vectors[..d].to_vec();

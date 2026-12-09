@@ -316,13 +316,19 @@ impl KernelDispatcher {
     pub fn new() -> Self {
         let isa = Isacaps::detect();
         let best_cpu_level = KernelLevel::best_for(&isa);
-        Self { isa, best_cpu_level }
+        Self {
+            isa,
+            best_cpu_level,
+        }
     }
 
     /// Creates a dispatcher with explicit ISA capabilities (for testing).
     pub fn with_isa(isa: Isacaps) -> Self {
         let best_cpu_level = KernelLevel::best_for(&isa);
-        Self { isa, best_cpu_level }
+        Self {
+            isa,
+            best_cpu_level,
+        }
     }
 
     /// Returns a reference to the detected ISA capabilities.
@@ -344,7 +350,6 @@ impl KernelDispatcher {
             None
         }
     }
-
 
     /// Returns the recommended SIMD width in f32 elements (CPU only).
     pub fn f32_width(&self) -> usize {
@@ -407,10 +412,7 @@ mod tests {
             dispatcher.select_level(KernelLevel::Avx2Fma),
             Some(KernelLevel::Avx2Fma)
         );
-        assert_eq!(
-            dispatcher.select_level(KernelLevel::Avx512),
-            None
-        );
+        assert_eq!(dispatcher.select_level(KernelLevel::Avx512), None);
     }
 
     #[test]

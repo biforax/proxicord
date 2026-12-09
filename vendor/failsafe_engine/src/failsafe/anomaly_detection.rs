@@ -317,7 +317,11 @@ impl Detector for MadDetector {
         };
 
         // Compute confidence inline to avoid re-locking the window Mutex
-        let conf = if window.len() < self.window_size / 2 { 0.5 } else { 0.9 };
+        let conf = if window.len() < self.window_size / 2 {
+            0.5
+        } else {
+            0.9
+        };
 
         AnomalyScore::new(score, conf, "MAD")
     }
@@ -934,7 +938,11 @@ mod tests {
         }
         // The previous window has mean~10, current has mean~100
         let score = detector.detect(100.0);
-        assert!(score.score > 0.0, "Expected change point detected, got score={}", score.score);
+        assert!(
+            score.score > 0.0,
+            "Expected change point detected, got score={}",
+            score.score
+        );
     }
 
     #[test]

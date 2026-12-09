@@ -44,7 +44,16 @@ export class VerifiedIndex {
   close(): void;
 }
 
+export class WasmIndex {
+  constructor(indexPath: string);
+  search(query: Float32Array | ArrayLike<number>, k?: number): SearchHit[];
+  searchBatch(queries: Array<Float32Array | ArrayLike<number>>, k?: number): SearchHit[][];
+  searchText(text: string, k?: number, embedder?: Embedder | null): Promise<SearchHit[]>;
+  close(): void;
+}
+
 export function open(indexPath: string): Index;
+export function openWasm(indexPath: string): WasmIndex;
 export function openVerified(indexPath: string): VerifiedIndex;
 export function configureEmbedding(options?: EmbedderOptions): Embedder;
 export function getEmbedder(): Embedder;

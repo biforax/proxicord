@@ -13,7 +13,6 @@
 //! - **Escalation chains**: Primary → Secondary → Tertiary fallback
 //! - **Partial recovery**: Recovery succeeds partially, then fails
 
-
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -233,7 +232,11 @@ impl fmt::Display for RecoveryFailure {
         write!(
             f,
             "RecoveryFailure[{}] {} at {} level on {} ({})",
-            self.id, self.failure_class, self.recovery_level, self.target_component, self.description,
+            self.id,
+            self.failure_class,
+            self.recovery_level,
+            self.target_component,
+            self.description,
         )
     }
 }
@@ -290,7 +293,9 @@ impl fmt::Display for RecoveryAttempt {
         write!(
             f,
             "RecoveryAttempt[{}] status={} actions={}",
-            self.level, self.status, self.actions_taken.len(),
+            self.level,
+            self.status,
+            self.actions_taken.len(),
         )
     }
 }
@@ -346,7 +351,10 @@ impl RecoveryChain {
     }
 
     pub fn failed_attempts(&self) -> usize {
-        self.attempts.iter().filter(|a| a.status == RecoveryStatus::Failed).count()
+        self.attempts
+            .iter()
+            .filter(|a| a.status == RecoveryStatus::Failed)
+            .count()
     }
 
     pub fn deepest_level(&self) -> &RecoveryLevel {
@@ -533,7 +541,6 @@ impl Default for RecoveryFallbackChain {
 pub struct StatePreserver {
     last_valid_state: Mutex<Option<PreservedState>>,
     preservation_count: AtomicU64,
-    
 }
 
 #[derive(Debug, Clone)]
@@ -851,8 +858,15 @@ impl RecoveryOnRecoveryEngine {
     }
 
     /// Preserve state before recovery attempt
-    pub fn preserve_state(&self, state_id: &str, data: &[u8], timestamp: u64, version: u64) -> bool {
-        self.state_preserver.preserve(state_id, data, timestamp, version)
+    pub fn preserve_state(
+        &self,
+        state_id: &str,
+        data: &[u8],
+        timestamp: u64,
+        version: u64,
+    ) -> bool {
+        self.state_preserver
+            .preserve(state_id, data, timestamp, version)
     }
 
     /// Get last preserved state
@@ -877,11 +891,8 @@ impl RecoveryOnRecoveryEngine {
         for (i, &failure_class) in recovery_failures.iter().enumerate() {
             // Check loop detection
             if self.config.enable_loop_detection {
-                self.loop_detector.record_attempt(
-                    current_level,
-                    Some(failure_class),
-                    i as u64,
-                );
+                self.loop_detector
+                    .record_attempt(current_level, Some(failure_class), i as u64);
                 if self.loop_detector.is_loop_detected() {
                     chain.loop_detected = true;
                     chain.set_final_status(RecoveryStatus::Blocked);
@@ -909,18 +920,17 @@ impl RecoveryOnRecoveryEngine {
             );
 
             // Simulate the attempt
-            attempt.actions_taken.push(format!("attempt-{}-{}", current_level, i));
+            attempt
+                .actions_taken
+                .push(format!("attempt-{}-{}", current_level, i));
 
             // Apply failure
             attempt.fail(failure);
 
             // Record loop detection
             if self.config.enable_loop_detection {
-                self.loop_detector.record_attempt(
-                    current_level,
-                    Some(failure_class),
-                    i as u64 + 1,
-                );
+                self.loop_detector
+                    .record_attempt(current_level, Some(failure_class), i as u64 + 1);
             }
 
             // Preserve state if configured
@@ -938,7 +948,10 @@ impl RecoveryOnRecoveryEngine {
             chain.add_attempt(attempt);
 
             // Determine next action
-            let action = self.fallback_chain.handle_failure(&chain, &chain.attempts.last().unwrap().failure.as_ref().unwrap());
+            let action = self.fallback_chain.handle_failure(
+                &chain,
+                &chain.attempts.last().unwrap().failure.as_ref().unwrap(),
+            );
 
             match action {
                 FallbackAction::EmergencyReadOnly => {
@@ -1032,9 +1045,7 @@ impl RecoveryOnRecoveryEngine {
         // We simulate this by having only one failure that's recoverable
         self.simulate_recovery_chain(
             "ESCALATION-001",
-            &[
-                RecoveryFailureClass::StorageWriteFailure,
-            ],
+            &[RecoveryFailureClass::StorageWriteFailure],
         )
     }
 
@@ -1087,9 +1098,8 @@ impl RecoveryOnRecoveryEngine {
             if stats.total_chains == 1 {
                 stats.avg_depth = depth;
             } else {
-                stats.avg_depth =
-                    (stats.avg_depth * (stats.total_chains - 1) as f64 + depth)
-                        / stats.total_chains as f64;
+                stats.avg_depth = (stats.avg_depth * (stats.total_chains - 1) as f64 + depth)
+                    / stats.total_chains as f64;
             }
 
             // Update max depth
@@ -1154,7 +1164,10 @@ mod tests {
 
     #[test]
     fn test_level_next() {
-        assert_eq!(RecoveryLevel::Primary.next(), Some(RecoveryLevel::Secondary));
+        assert_eq!(
+            RecoveryLevel::Primary.next(),
+            Some(RecoveryLevel::Secondary)
+        );
         assert_eq!(
             RecoveryLevel::Secondary.next(),
             Some(RecoveryLevel::Tertiary)
@@ -1327,14 +1340,20 @@ mod tests {
 
     #[test]
     fn test_fallback_action_display() {
-        assert_eq!(format!("{}", FallbackAction::PreserveState), "PreserveState");
+        assert_eq!(
+            format!("{}", FallbackAction::PreserveState),
+            "PreserveState"
+        );
         assert_eq!(
             format!("{}", FallbackAction::EmergencyReadOnly),
             "EmergencyReadOnly"
         );
         assert_eq!(format!("{}", FallbackAction::BlockWrites), "BlockWrites");
         assert_eq!(
-            format!("{}", FallbackAction::QuarantineComponents(vec!["a".to_string()])),
+            format!(
+                "{}",
+                FallbackAction::QuarantineComponents(vec!["a".to_string()])
+            ),
             "Quarantine(a)"
         );
         assert_eq!(format!("{}", FallbackAction::HaltSystem), "HaltSystem");
@@ -1469,8 +1488,16 @@ mod tests {
     #[test]
     fn test_loop_detector_record() {
         let d = RecoveryLoopDetector::new();
-        d.record_attempt(RecoveryLevel::Primary, Some(RecoveryFailureClass::Timeout), 0);
-        d.record_attempt(RecoveryLevel::Primary, Some(RecoveryFailureClass::Timeout), 1);
+        d.record_attempt(
+            RecoveryLevel::Primary,
+            Some(RecoveryFailureClass::Timeout),
+            0,
+        );
+        d.record_attempt(
+            RecoveryLevel::Primary,
+            Some(RecoveryFailureClass::Timeout),
+            1,
+        );
         assert_eq!(d.cycle_count(), 2);
     }
 
@@ -1493,7 +1520,11 @@ mod tests {
         let d = RecoveryLoopDetector::new();
         // Need at least max_cycles * 2 = 6 entries for detection
         for i in 0..6 {
-            d.record_attempt(RecoveryLevel::Primary, Some(RecoveryFailureClass::Timeout), i);
+            d.record_attempt(
+                RecoveryLevel::Primary,
+                Some(RecoveryFailureClass::Timeout),
+                i,
+            );
         }
         assert!(d.is_loop_detected());
         d.reset();
@@ -1593,7 +1624,11 @@ mod tests {
         // or StorageWriteFailure escalates → 2 attempts
         assert!(chain.total_attempts() >= 1);
         // Should escalate or reach emergency
-        assert!(chain.reached_emergency() || chain.escalated || chain.final_status == RecoveryStatus::Emergency);
+        assert!(
+            chain.reached_emergency()
+                || chain.escalated
+                || chain.final_status == RecoveryStatus::Emergency
+        );
         // State should be preserved
         assert!(chain.state_preserved);
     }
@@ -1611,7 +1646,12 @@ mod tests {
         let engine = RecoveryOnRecoveryEngine::default_recommended();
         let chain = engine.simulate_triple_failure();
         // Triple failure should reach emergency, block, or fail
-        assert!(chain.reached_emergency() || chain.final_status == RecoveryStatus::Emergency || chain.final_status == RecoveryStatus::Blocked || chain.final_status == RecoveryStatus::Failed);
+        assert!(
+            chain.reached_emergency()
+                || chain.final_status == RecoveryStatus::Emergency
+                || chain.final_status == RecoveryStatus::Blocked
+                || chain.final_status == RecoveryStatus::Failed
+        );
     }
 
     #[test]
@@ -1656,7 +1696,11 @@ mod tests {
         assert!(!engine.is_loop_detected());
         let chain = engine.simulate_loop_scenario();
         // Loop should be detected OR chain reaches emergency (levels change)
-        assert!(chain.loop_detected || chain.reached_emergency() || chain.final_status == RecoveryStatus::Emergency);
+        assert!(
+            chain.loop_detected
+                || chain.reached_emergency()
+                || chain.final_status == RecoveryStatus::Emergency
+        );
     }
 
     #[test]
@@ -1703,7 +1747,9 @@ mod tests {
         for _ in 0..5 {
             let chain = engine.simulate_loop_scenario();
             // Each chain should terminate (not infinite)
-            assert!(chain.final_status.is_terminal() || chain.final_status == RecoveryStatus::Failed);
+            assert!(
+                chain.final_status.is_terminal() || chain.final_status == RecoveryStatus::Failed
+            );
         }
         let stats = engine.stats();
         // All chains should have terminated

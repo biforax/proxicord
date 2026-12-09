@@ -141,11 +141,7 @@ pub struct TelemetryPoint {
 
 impl TelemetryPoint {
     /// Creates a new telemetry point.
-    pub fn new(
-        metric_name: impl Into<String>,
-        value: f64,
-        source: TelemetrySource,
-    ) -> Self {
+    pub fn new(metric_name: impl Into<String>, value: f64, source: TelemetrySource) -> Self {
         Self {
             timestamp: Instant::now(),
             trace_id: Self::generate_trace_id(),
@@ -689,9 +685,8 @@ impl IntegrityChecker {
     /// Verifies a telemetry point and updates the chain.
     pub fn verify(&self, point: &TelemetryPoint) -> bool {
         if let Ok(mut chain) = self.chain.lock() {
-            let expected_hash = chain.append(
-                format!("{}:{}", point.trace_id, point.metric_name).as_bytes(),
-            );
+            let expected_hash =
+                chain.append(format!("{}:{}", point.trace_id, point.metric_name).as_bytes());
             // Always accept points (hash is for audit trail, not blocking)
             let _ = expected_hash;
             true
@@ -961,7 +956,10 @@ impl TelemetryFabric {
 
     /// Returns aggregated metrics.
     pub fn aggregations(&self) -> Vec<TelemetryAggregation> {
-        self.aggregations.lock().map(|a| a.clone()).unwrap_or_default()
+        self.aggregations
+            .lock()
+            .map(|a| a.clone())
+            .unwrap_or_default()
     }
 
     /// Returns the integrity checker.

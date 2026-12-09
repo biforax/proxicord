@@ -26,12 +26,19 @@ fn item_287_empty_batch_noop() {
     req.params.insert("dim".to_string(), dim.to_string());
     let resp = futures::executor::block_on(e.execute(&req));
     assert!(!resp.success, "empty OP_ADD payload must refuse: {resp:?}");
-    assert!(resp.message.contains("empty query vector"), "got: {}", resp.message);
+    assert!(
+        resp.message.contains("empty query vector"),
+        "got: {}",
+        resp.message
+    );
     assert_eq!(e.shadow_len(), 0, "refused add must not mutate the shadow");
 
     // And a REAL single-request batch still works (order preserved).
     let _q = vec![0.5f32; dim];
-    let mut req = EngineRequest::with_payload(OP_SEARCH, "0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5");
+    let mut req = EngineRequest::with_payload(
+        OP_SEARCH,
+        "0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5",
+    );
     req.params = HashMap::new();
     let out = futures::executor::block_on(e.execute_batch(std::slice::from_ref(&req)));
     assert_eq!(out.len(), 1);

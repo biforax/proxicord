@@ -11,7 +11,6 @@
 /// printed), the latency tail is bounded (max <= 10x the p50 over the hub
 /// set, plus a hard wall-clock bound), and repeated hub queries are
 /// deterministic. Status: ADAPTED (hubs = cluster centroids).
-
 use crate::cx34::*;
 use std::time::Instant;
 
@@ -50,7 +49,10 @@ fn item_125_hub_queries_stay_bounded_and_exact_enough() {
             .search(&index, hub, 10, &budget, ExecutionPath::Balanced)
             .unwrap_or_else(|e| panic!("hub query {hi} refused: {e}"));
         lats.push(t.elapsed().as_micros() as f64);
-        assert!(!hits.is_empty() && hits.len() <= 10, "hub answers stay bounded by k");
+        assert!(
+            !hits.is_empty() && hits.len() <= 10,
+            "hub answers stay bounded by k"
+        );
         assert_sorted_unique(&hits);
         for (id, dist) in &hits {
             assert!(
@@ -59,7 +61,10 @@ fn item_125_hub_queries_stay_bounded_and_exact_enough() {
             );
         }
         let truth = brute_f64(&vectors, d, hub, 10);
-        recalls.push(recall_at(&hits, &truth.iter().map(|t| t.0).collect::<Vec<_>>()));
+        recalls.push(recall_at(
+            &hits,
+            &truth.iter().map(|t| t.0).collect::<Vec<_>>(),
+        ));
     }
 
     // Determinism: a repeat hub query answers identically.
@@ -88,4 +93,3 @@ fn item_125_hub_queries_stay_bounded_and_exact_enough() {
         "hub recall@10 collapsed below the adversarial floor: {avg_recall}"
     );
 }
-

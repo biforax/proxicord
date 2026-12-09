@@ -23,7 +23,11 @@ fn negative_zero_distances_are_bit_identical_to_positive_zero() {
             s = s.wrapping_mul(6364136223846793005).wrapping_add(1);
             let r = lcg(&mut s) * 2.0;
             // ~30% of coordinates become +0.0 exactly.
-            if r.abs() < 0.3 { 0.0 } else { r }
+            if r.abs() < 0.3 {
+                0.0
+            } else {
+                r
+            }
         })
         .collect();
     // Twin corpus: every exact 0.0 becomes -0.0 (bit flip only).
@@ -54,7 +58,10 @@ fn negative_zero_distances_are_bit_identical_to_positive_zero() {
     for i in [0usize, n / 2, n - 1] {
         let d2 = index_neg.rerank().dist(i as u32, row(&twin, d, i));
         assert_eq!(d2, 0.0);
-        assert!(!d2.is_sign_negative(), "a squared distance can never be -0.0");
+        assert!(
+            !d2.is_sign_negative(),
+            "a squared distance can never be -0.0"
+        );
     }
 }
 

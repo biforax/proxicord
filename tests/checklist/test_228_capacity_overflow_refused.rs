@@ -57,5 +57,8 @@ fn item_228_capacity_overflow_refused() {
     // raw size, not-fitting-RAM label.
     let auto = auto_scale_params(n, d, available);
     assert!(auto.raw_f32_mb.is_finite() && auto.raw_f32_mb > 60_000_000.0);
-    assert!(!auto.fits_ram, "the plan must be labeled as not fitting RAM");
+    assert!(
+        !auto.fits_ram,
+        "the plan must be labeled as not fitting RAM"
+    );
 }

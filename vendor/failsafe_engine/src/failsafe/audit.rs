@@ -72,28 +72,15 @@ impl fmt::Display for AuditSeverity {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum AuditEvent {
     /// Emergency write block was activated.
-    EmergencyWriteBlock {
-        reason: String,
-    },
+    EmergencyWriteBlock { reason: String },
     /// Emergency write block was deactivated.
-    EmergencyWriteBlockReleased {
-        reason: String,
-    },
+    EmergencyWriteBlockReleased { reason: String },
     /// Component was quarantined.
-    ComponentQuarantined {
-        component: String,
-        reason: String,
-    },
+    ComponentQuarantined { component: String, reason: String },
     /// Component was released from quarantine.
-    ComponentReleased {
-        component: String,
-        reason: String,
-    },
+    ComponentReleased { component: String, reason: String },
     /// Invariant check was performed.
-    InvariantChecked {
-        invariant_id: String,
-        passed: bool,
-    },
+    InvariantChecked { invariant_id: String, passed: bool },
     /// Safety state transition occurred.
     StateTransition {
         from: String,
@@ -101,14 +88,9 @@ pub enum AuditEvent {
         reason: String,
     },
     /// Write operation was blocked.
-    WriteBlocked {
-        component: String,
-        reason: String,
-    },
+    WriteBlocked { component: String, reason: String },
     /// Write operation was allowed.
-    WriteAllowed {
-        component: String,
-    },
+    WriteAllowed { component: String },
     /// Authorization check failed.
     AuthorizationDenied {
         component: String,
@@ -116,13 +98,9 @@ pub enum AuditEvent {
         reason: String,
     },
     /// Kernel health check performed.
-    HealthCheck {
-        operational: bool,
-    },
+    HealthCheck { operational: bool },
     /// Kernel error occurred.
-    KernelError {
-        message: String,
-    },
+    KernelError { message: String },
 }
 
 impl fmt::Display for AuditEvent {
@@ -140,7 +118,10 @@ impl fmt::Display for AuditEvent {
             AuditEvent::ComponentReleased { component, reason } => {
                 write!(f, "COMPONENT_RELEASED({}: {})", component, reason)
             }
-            AuditEvent::InvariantChecked { invariant_id, passed } => {
+            AuditEvent::InvariantChecked {
+                invariant_id,
+                passed,
+            } => {
                 write!(
                     f,
                     "INVARIANT_CHECKED({}: {})",
@@ -410,16 +391,32 @@ mod tests {
     #[test]
     fn test_audit_emitter_sequential_ids() {
         let emitter = AuditEmitter::new();
-        let id1 = emitter.emit(AuditSeverity::Info, AuditEvent::HealthCheck { operational: true });
-        let id2 = emitter.emit(AuditSeverity::Warning, AuditEvent::KernelError { message: "test".to_string() });
+        let id1 = emitter.emit(
+            AuditSeverity::Info,
+            AuditEvent::HealthCheck { operational: true },
+        );
+        let id2 = emitter.emit(
+            AuditSeverity::Warning,
+            AuditEvent::KernelError {
+                message: "test".to_string(),
+            },
+        );
         assert_eq!(id1.sequence() + 1, id2.sequence());
     }
 
     #[test]
     fn test_audit_emitter_retains_entries() {
         let emitter = AuditEmitter::new();
-        emitter.emit(AuditSeverity::Info, AuditEvent::HealthCheck { operational: true });
-        emitter.emit(AuditSeverity::Error, AuditEvent::KernelError { message: "test".to_string() });
+        emitter.emit(
+            AuditSeverity::Info,
+            AuditEvent::HealthCheck { operational: true },
+        );
+        emitter.emit(
+            AuditSeverity::Error,
+            AuditEvent::KernelError {
+                message: "test".to_string(),
+            },
+        );
 
         let snapshot = emitter.snapshot();
         assert_eq!(snapshot.len(), 2);
@@ -456,8 +453,16 @@ mod tests {
         };
         let emitter = AuditEmitter::with_config(config);
 
-        emitter.emit(AuditSeverity::Info, AuditEvent::HealthCheck { operational: true });
-        emitter.emit(AuditSeverity::Warning, AuditEvent::KernelError { message: "test".to_string() });
+        emitter.emit(
+            AuditSeverity::Info,
+            AuditEvent::HealthCheck { operational: true },
+        );
+        emitter.emit(
+            AuditSeverity::Warning,
+            AuditEvent::KernelError {
+                message: "test".to_string(),
+            },
+        );
 
         let stats = emitter.stats();
         assert_eq!(stats.total_entries, 1);
@@ -467,8 +472,16 @@ mod tests {
     #[test]
     fn test_audit_emitter_stats() {
         let emitter = AuditEmitter::new();
-        emitter.emit(AuditSeverity::Info, AuditEvent::HealthCheck { operational: true });
-        emitter.emit(AuditSeverity::Critical, AuditEvent::EmergencyWriteBlock { reason: "test".to_string() });
+        emitter.emit(
+            AuditSeverity::Info,
+            AuditEvent::HealthCheck { operational: true },
+        );
+        emitter.emit(
+            AuditSeverity::Critical,
+            AuditEvent::EmergencyWriteBlock {
+                reason: "test".to_string(),
+            },
+        );
 
         let stats = emitter.stats();
         assert_eq!(stats.total_entries, 2);

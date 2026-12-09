@@ -31,7 +31,7 @@ impl RecoveryLevel {
         match self {
             RecoveryLevel::Automatic => Duration::from_secs(30),
             RecoveryLevel::Component => Duration::from_secs(300), // 5 minutes
-            RecoveryLevel::System => Duration::from_secs(900), // 15 minutes
+            RecoveryLevel::System => Duration::from_secs(900),    // 15 minutes
             RecoveryLevel::Manual => Duration::from_secs(u64::MAX), // Human-dependent
         }
     }
@@ -120,7 +120,10 @@ pub enum RecoveryOperation {
 impl fmt::Display for RecoveryOperation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            RecoveryOperation::Retry { max_attempts, delay } => {
+            RecoveryOperation::Retry {
+                max_attempts,
+                delay,
+            } => {
                 write!(f, "RETRY(max={}, delay={:?})", max_attempts, delay)
             }
             RecoveryOperation::Checkpoint { description } => {
@@ -136,11 +139,7 @@ impl fmt::Display for RecoveryOperation {
                 component,
                 preserve_state,
             } => {
-                write!(
-                    f,
-                    "RESTART({}: preserve={})",
-                    component, preserve_state
-                )
+                write!(f, "RESTART({}: preserve={})", component, preserve_state)
             }
             RecoveryOperation::Degrade { features, reason } => {
                 write!(f, "DEGRADE({:?}: {})", features, reason)
@@ -321,8 +320,7 @@ impl RecoveryMetrics {
             self.failed_attempts += 1;
         }
         self.total_recovery_time += attempt.duration();
-        self.average_recovery_time =
-            self.total_recovery_time / self.total_attempts as u32;
+        self.average_recovery_time = self.total_recovery_time / self.total_attempts as u32;
     }
 
     /// Returns the success rate (0.0 - 1.0).
@@ -352,18 +350,9 @@ mod tests {
 
     #[test]
     fn test_recovery_level_timeout() {
-        assert_eq!(
-            RecoveryLevel::Automatic.timeout(),
-            Duration::from_secs(30)
-        );
-        assert_eq!(
-            RecoveryLevel::Component.timeout(),
-            Duration::from_secs(300)
-        );
-        assert_eq!(
-            RecoveryLevel::System.timeout(),
-            Duration::from_secs(900)
-        );
+        assert_eq!(RecoveryLevel::Automatic.timeout(), Duration::from_secs(30));
+        assert_eq!(RecoveryLevel::Component.timeout(), Duration::from_secs(300));
+        assert_eq!(RecoveryLevel::System.timeout(), Duration::from_secs(900));
     }
 
     #[test]
@@ -372,14 +361,8 @@ mod tests {
             RecoveryLevel::Automatic.next(),
             Some(RecoveryLevel::Component)
         );
-        assert_eq!(
-            RecoveryLevel::Component.next(),
-            Some(RecoveryLevel::System)
-        );
-        assert_eq!(
-            RecoveryLevel::System.next(),
-            Some(RecoveryLevel::Manual)
-        );
+        assert_eq!(RecoveryLevel::Component.next(), Some(RecoveryLevel::System));
+        assert_eq!(RecoveryLevel::System.next(), Some(RecoveryLevel::Manual));
         assert_eq!(RecoveryLevel::Manual.next(), None);
     }
 

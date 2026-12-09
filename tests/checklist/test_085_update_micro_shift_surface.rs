@@ -39,8 +39,13 @@ fn item_085_micro_shift_via_purge_and_fresh_id() {
 
     // The perturbed query returns the UPDATED row at rank 1, and the
     // distance equals the analytic shift.
-    let r = e.exact_search(&shifted, 3).expect("exact at the shifted position");
-    assert_eq!(r.hits[0].id, new_id, "the shifted row is rank 1 for its own query");
+    let r = e
+        .exact_search(&shifted, 3)
+        .expect("exact at the shifted position");
+    assert_eq!(
+        r.hits[0].id, new_id,
+        "the shifted row is rank 1 for its own query"
+    );
     assert!(
         (r.hits[0].distance.abs()) < 1e-5,
         "self distance must be ~0, got {}",
@@ -49,8 +54,14 @@ fn item_085_micro_shift_via_purge_and_fresh_id() {
 
     // The updated geometry is live: distance from the OLD query to the
     // updated row == the analytic shift (not a stale 0.0).
-    let r2 = e.exact_search(&old, 5).expect("exact from the old position");
-    let hit = r2.hits.iter().find(|h| h.id == new_id).expect("the shifted row must answer");
+    let r2 = e
+        .exact_search(&old, 5)
+        .expect("exact from the old position");
+    let hit = r2
+        .hits
+        .iter()
+        .find(|h| h.id == new_id)
+        .expect("the shifted row must answer");
     assert!(
         (hit.distance - expect_shift).abs() <= 1e-3 * (1.0 + expect_shift),
         "updated distance {} must equal the analytic shift {expect_shift}",

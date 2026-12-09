@@ -71,7 +71,7 @@ fn item_094_low_intrinsic_dim_isometry_and_exactness() {
     let budget = exact_budget(built, n);
 
     // The isometry survives: engine distance == 10D f64 truth.
-    let qa = &vectors[0 * d_emb..1 * d_emb];
+    let qa = &vectors[..d_emb];
     for i in 1..20 {
         let got = index.rerank().dist(i as u32, qa);
         let want = l2sq_f64(&src[i * d_in..(i + 1) * d_in], &src[..d_in]);
@@ -95,6 +95,9 @@ fn item_094_low_intrinsic_dim_isometry_and_exactness() {
         truth.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let want: Vec<u32> = truth[..10].iter().map(|t| t.1).collect();
         let got: Vec<u32> = hits.iter().map(|h| h.0).collect();
-        assert_eq!(got, want, "low-intrinsic-dim answers must match the 10D truth (query {qi})");
+        assert_eq!(
+            got, want,
+            "low-intrinsic-dim answers must match the 10D truth (query {qi})"
+        );
     }
 }

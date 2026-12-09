@@ -67,8 +67,14 @@ mod tests {
         assert_eq!(s.len(), 10);
         let mut vals: Vec<f64> = s.iter().map(|&i| diffs[i]).collect();
         vals.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        assert!(vals[0] <= 10.0, "easiest stratum must be represented: {vals:?}");
-        assert!(vals[9] >= 89.0, "hardest stratum must be represented: {vals:?}");
+        assert!(
+            vals[0] <= 10.0,
+            "easiest stratum must be represented: {vals:?}"
+        );
+        assert!(
+            vals[9] >= 89.0,
+            "hardest stratum must be represented: {vals:?}"
+        );
         // Ascending difficulty order, distinct indices.
         for w in vals.windows(2) {
             assert!(w[0] < w[1]);

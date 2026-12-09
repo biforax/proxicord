@@ -56,8 +56,10 @@ impl Impact {
 
     /// Total number of affected items across all dimensions
     pub fn total_affected(&self) -> usize {
-        self.affected_components + self.affected_operations
-            + self.affected_namespaces + self.affected_memories
+        self.affected_components
+            + self.affected_operations
+            + self.affected_namespaces
+            + self.affected_memories
     }
 
     /// Is this a zero-impact failure?
@@ -106,7 +108,11 @@ impl AmplificationMeasurement {
         let initial_total = initial.total_affected() as f64;
         let system_total = system.total_affected() as f64;
         if initial_total == 0.0 {
-            if system_total == 0.0 { 1.0 } else { f64::MAX }
+            if system_total == 0.0 {
+                1.0
+            } else {
+                f64::MAX
+            }
         } else {
             system_total / initial_total
         }
@@ -134,8 +140,11 @@ impl fmt::Display for AmplificationMeasurement {
         write!(
             f,
             "{} FAR={:.2} effectiveness={:.2} contained={} [{}]",
-            status, self.amplification_ratio, self.containment_effectiveness,
-            self.contained, self.failure_type,
+            status,
+            self.amplification_ratio,
+            self.containment_effectiveness,
+            self.contained,
+            self.failure_type,
         )
     }
 }
@@ -276,7 +285,11 @@ impl fmt::Display for AmplificationCertification {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             AmplificationCertification::Passed {
-                total_measurements, max_far, avg_far, min_effectiveness, containment_rate,
+                total_measurements,
+                max_far,
+                avg_far,
+                min_effectiveness,
+                containment_rate,
             } => {
                 write!(
                     f,
@@ -285,7 +298,11 @@ impl fmt::Display for AmplificationCertification {
                 )
             }
             AmplificationCertification::Failed {
-                total_measurements, max_far, min_effectiveness, uncontained_count, failed_conditions,
+                total_measurements,
+                max_far,
+                min_effectiveness,
+                uncontained_count,
+                failed_conditions,
             } => {
                 write!(
                     f,
@@ -315,7 +332,13 @@ impl ImpactTracker {
     }
 
     fn next_id(&self) -> u64 {
-        self.counter.lock().map(|mut c| { *c += 1; *c }).unwrap_or(0)
+        self.counter
+            .lock()
+            .map(|mut c| {
+                *c += 1;
+                *c
+            })
+            .unwrap_or(0)
     }
 
     /// Add a measurement
@@ -354,7 +377,10 @@ impl ImpactTracker {
 
     /// Get all measurements
     pub fn get_all(&self) -> Vec<AmplificationMeasurement> {
-        self.measurements.lock().map(|m| m.clone()).unwrap_or_default()
+        self.measurements
+            .lock()
+            .map(|m| m.clone())
+            .unwrap_or_default()
     }
 
     /// Get measurement count
@@ -371,18 +397,38 @@ impl ImpactTracker {
 
         let contained_count = measurements.iter().filter(|m| m.contained).count();
         let uncontained_count = measurements.len() - contained_count;
-        let max_far = measurements.iter().map(|m| m.amplification_ratio).fold(0.0_f64, f64::max);
-        let avg_far = measurements.iter().map(|m| m.amplification_ratio).sum::<f64>()
+        let max_far = measurements
+            .iter()
+            .map(|m| m.amplification_ratio)
+            .fold(0.0_f64, f64::max);
+        let avg_far = measurements
+            .iter()
+            .map(|m| m.amplification_ratio)
+            .sum::<f64>()
             / measurements.len() as f64;
-        let min_effectiveness = measurements.iter()
+        let min_effectiveness = measurements
+            .iter()
             .map(|m| m.containment_effectiveness)
             .fold(1.0_f64, f64::min);
-        let avg_effectiveness = measurements.iter()
+        let avg_effectiveness = measurements
+            .iter()
             .map(|m| m.containment_effectiveness)
-            .sum::<f64>() / measurements.len() as f64;
-        let max_detection = measurements.iter().map(|m| m.detection_latency_ms).max().unwrap_or(0);
-        let max_containment = measurements.iter().map(|m| m.containment_latency_ms).max().unwrap_or(0);
-        let data_corruption_count = measurements.iter().filter(|m| m.system_impact.data_corruption).count();
+            .sum::<f64>()
+            / measurements.len() as f64;
+        let max_detection = measurements
+            .iter()
+            .map(|m| m.detection_latency_ms)
+            .max()
+            .unwrap_or(0);
+        let max_containment = measurements
+            .iter()
+            .map(|m| m.containment_latency_ms)
+            .max()
+            .unwrap_or(0);
+        let data_corruption_count = measurements
+            .iter()
+            .filter(|m| m.system_impact.data_corruption)
+            .count();
 
         AmplificationStats {
             total_measurements: measurements.len(),
@@ -492,10 +538,17 @@ impl FailureAmplificationAnalyzer {
         detection_ms: u64,
         containment_ms: u64,
     ) -> AmplificationMeasurement {
-        let effectiveness = self.effectiveness_calc.calculate(&initial, &system, contained);
+        let effectiveness = self
+            .effectiveness_calc
+            .calculate(&initial, &system, contained);
         self.tracker.record(
-            failure_type, initial, system, contained,
-            effectiveness, detection_ms, containment_ms,
+            failure_type,
+            initial,
+            system,
+            contained,
+            effectiveness,
+            detection_ms,
+            containment_ms,
         )
     }
 
@@ -568,10 +621,7 @@ impl FailureAmplificationAnalyzer {
         }
 
         if stats.uncontained_count > 0 {
-            failed_conditions.push(format!(
-                "{} failures uncontained",
-                stats.uncontained_count
-            ));
+            failed_conditions.push(format!("{} failures uncontained", stats.uncontained_count));
         }
 
         if stats.max_detection_latency_ms > self.config.max_detection_latency_ms {
@@ -952,7 +1002,10 @@ mod tests {
             "transient",
             Impact::single_component(),
             Impact::single_component(),
-            true, 0.95, 10, 20,
+            true,
+            0.95,
+            10,
+            20,
         );
         assert_eq!(m.failure_type, "transient");
         assert_eq!(m.amplification_ratio, 1.0);
@@ -962,8 +1015,24 @@ mod tests {
     #[test]
     fn test_tracker_get_all() {
         let tracker = ImpactTracker::new();
-        tracker.record("a", Impact::single_component(), Impact::single_component(), true, 0.9, 10, 20);
-        tracker.record("b", Impact::single_component(), Impact::single_component(), true, 0.9, 10, 20);
+        tracker.record(
+            "a",
+            Impact::single_component(),
+            Impact::single_component(),
+            true,
+            0.9,
+            10,
+            20,
+        );
+        tracker.record(
+            "b",
+            Impact::single_component(),
+            Impact::single_component(),
+            true,
+            0.9,
+            10,
+            20,
+        );
         let all = tracker.get_all();
         assert_eq!(all.len(), 2);
     }
@@ -971,8 +1040,24 @@ mod tests {
     #[test]
     fn test_tracker_stats() {
         let tracker = ImpactTracker::new();
-        tracker.record("a", Impact::single_component(), Impact::single_component(), true, 0.9, 10, 20);
-        tracker.record("b", Impact::single_component(), Impact::severe(), false, 0.0, 50, 100);
+        tracker.record(
+            "a",
+            Impact::single_component(),
+            Impact::single_component(),
+            true,
+            0.9,
+            10,
+            20,
+        );
+        tracker.record(
+            "b",
+            Impact::single_component(),
+            Impact::severe(),
+            false,
+            0.0,
+            50,
+            100,
+        );
         let stats = tracker.stats();
         assert_eq!(stats.total_measurements, 2);
         assert_eq!(stats.contained_count, 1);
@@ -982,7 +1067,15 @@ mod tests {
     #[test]
     fn test_tracker_clear() {
         let tracker = ImpactTracker::new();
-        tracker.record("a", Impact::single_component(), Impact::single_component(), true, 0.9, 10, 20);
+        tracker.record(
+            "a",
+            Impact::single_component(),
+            Impact::single_component(),
+            true,
+            0.9,
+            10,
+            20,
+        );
         assert_eq!(tracker.count(), 1);
         tracker.clear();
         assert_eq!(tracker.count(), 0);
@@ -991,8 +1084,24 @@ mod tests {
     #[test]
     fn test_tracker_unique_ids() {
         let tracker = ImpactTracker::new();
-        let m1 = tracker.record("a", Impact::single_component(), Impact::single_component(), true, 0.9, 10, 20);
-        let m2 = tracker.record("b", Impact::single_component(), Impact::single_component(), true, 0.9, 10, 20);
+        let m1 = tracker.record(
+            "a",
+            Impact::single_component(),
+            Impact::single_component(),
+            true,
+            0.9,
+            10,
+            20,
+        );
+        let m2 = tracker.record(
+            "b",
+            Impact::single_component(),
+            Impact::single_component(),
+            true,
+            0.9,
+            10,
+            20,
+        );
         assert_ne!(m1.id, m2.id);
     }
 
@@ -1071,7 +1180,9 @@ mod tests {
             "transient",
             Impact::single_component(),
             Impact::single_component(),
-            true, 10, 20,
+            true,
+            10,
+            20,
         );
         assert_eq!(m.failure_type, "transient");
         assert!(m.amplification_ratio >= 0.9);
@@ -1199,19 +1310,16 @@ mod tests {
             "good",
             Impact::single_component(),
             Impact::single_component(),
-            true, 10, 20,
+            true,
+            10,
+            20,
         );
 
         // Poor containment (data corruption)
         let mut bad_system = Impact::single_component();
         bad_system.data_corruption = true;
         bad_system.state_consistency = 0.3;
-        analyzer.measure(
-            "bad",
-            Impact::single_component(),
-            bad_system,
-            true, 50, 100,
-        );
+        analyzer.measure("bad", Impact::single_component(), bad_system, true, 50, 100);
 
         let stats = analyzer.stats();
         assert!(stats.min_effectiveness < 0.9); // degraded by corruption
@@ -1222,8 +1330,22 @@ mod tests {
     fn test_integration_latency_tracking() {
         let analyzer = FailureAmplificationAnalyzer::new();
 
-        analyzer.measure("fast", Impact::single_component(), Impact::single_component(), true, 5, 10);
-        analyzer.measure("slow", Impact::single_component(), Impact::single_component(), true, 500, 2000);
+        analyzer.measure(
+            "fast",
+            Impact::single_component(),
+            Impact::single_component(),
+            true,
+            5,
+            10,
+        );
+        analyzer.measure(
+            "slow",
+            Impact::single_component(),
+            Impact::single_component(),
+            true,
+            500,
+            2000,
+        );
 
         let stats = analyzer.stats();
         assert_eq!(stats.max_detection_latency_ms, 500);

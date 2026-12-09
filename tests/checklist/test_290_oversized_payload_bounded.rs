@@ -22,8 +22,16 @@ fn item_290_oversized_payload_bounded() {
     let mut req = EngineRequest::with_payload(OP_ADD, joined.clone());
     req.params.insert("dim".to_string(), dim.to_string());
     let resp = futures::executor::block_on(e.execute(&req));
-    assert!(resp.success, "large bounded payload must be accepted: {:?}", resp.message);
-    assert_eq!(e.shadow_len(), 4000, "all 4000 vectors must land in the shadow");
+    assert!(
+        resp.success,
+        "large bounded payload must be accepted: {:?}",
+        resp.message
+    );
+    assert_eq!(
+        e.shadow_len(),
+        4000,
+        "all 4000 vectors must land in the shadow"
+    );
 
     // (b) A payload whose length is NOT divisible by dim: refused BEFORE
     // any mutation.

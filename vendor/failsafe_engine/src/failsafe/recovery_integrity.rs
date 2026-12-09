@@ -179,29 +179,50 @@ impl RecoveryIntegrityScore {
 
     /// Get the minimum dimension score
     pub fn min_score(&self) -> f64 {
-        self.dimension_scores.values().cloned().fold(1.0_f64, f64::min)
+        self.dimension_scores
+            .values()
+            .cloned()
+            .fold(1.0_f64, f64::min)
     }
 
     /// Get the maximum dimension score
     pub fn max_score(&self) -> f64 {
-        self.dimension_scores.values().cloned().fold(0.0_f64, f64::max)
+        self.dimension_scores
+            .values()
+            .cloned()
+            .fold(0.0_f64, f64::max)
     }
 
     /// Number of dimensions that scored above threshold
     pub fn dimensions_above(&self, threshold: f64) -> usize {
-        self.dimension_scores.values().filter(|&&s| s >= threshold).count()
+        self.dimension_scores
+            .values()
+            .filter(|&&s| s >= threshold)
+            .count()
     }
 }
 
 impl fmt::Display for RecoveryIntegrityScore {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let status = if self.passed { "✅ PASSED" } else { "❌ FAILED" };
-        let authority = if self.authority_granted { "granted" } else { "denied" };
+        let status = if self.passed {
+            "✅ PASSED"
+        } else {
+            "❌ FAILED"
+        };
+        let authority = if self.authority_granted {
+            "granted"
+        } else {
+            "denied"
+        };
         write!(
             f,
             "{} RIS={:.3} restorable={} authority={} (min={:.2}, max={:.2})",
-            status, self.total_score, self.is_restorable, authority,
-            self.min_score(), self.max_score(),
+            status,
+            self.total_score,
+            self.is_restorable,
+            authority,
+            self.min_score(),
+            self.max_score(),
         )
     }
 }
@@ -228,16 +249,16 @@ impl ZeroToleranceCheck {
 
     /// Check if any critical dimension has zero score
     pub fn check(&self, scores: &HashMap<Dimension, f64>) -> bool {
-        self.critical_dimensions.iter().any(|dim| {
-            scores.get(dim).copied().unwrap_or(0.0) == 0.0
-        })
+        self.critical_dimensions
+            .iter()
+            .any(|dim| scores.get(dim).copied().unwrap_or(0.0) == 0.0)
     }
 
     /// Check with threshold (below this counts as zero)
     pub fn check_threshold(&self, scores: &HashMap<Dimension, f64>, threshold: f64) -> bool {
-        self.critical_dimensions.iter().any(|dim| {
-            scores.get(dim).copied().unwrap_or(0.0) < threshold
-        })
+        self.critical_dimensions
+            .iter()
+            .any(|dim| scores.get(dim).copied().unwrap_or(0.0) < threshold)
     }
 }
 
@@ -291,9 +312,9 @@ impl AuthorityRestorer {
                 Dimension::InvariantPreservation,
                 Dimension::StateConsistency,
             ];
-            return critical.iter().all(|dim| {
-                score.score_for(*dim) >= self.min_score
-            });
+            return critical
+                .iter()
+                .all(|dim| score.score_for(*dim) >= self.min_score);
         }
         true
     }
@@ -338,7 +359,11 @@ pub struct AuthorityDecision {
 impl fmt::Display for AuthorityDecision {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let status = if self.granted { "GRANTED" } else { "DENIED" };
-        write!(f, "#{} {} (RIS={:.3})", self.decision_count, status, self.score)
+        write!(
+            f,
+            "#{} {} (RIS={:.3})",
+            self.decision_count, status, self.score
+        )
     }
 }
 
@@ -405,7 +430,11 @@ pub struct RecoveryScorerStats {
 
 impl RecoveryScorerStats {
     pub fn restorable_rate(&self) -> f64 {
-        if self.total_scored == 0 { 1.0 } else { self.restorable_count as f64 / self.total_scored as f64 }
+        if self.total_scored == 0 {
+            1.0
+        } else {
+            self.restorable_count as f64 / self.total_scored as f64
+        }
     }
 }
 
@@ -414,8 +443,13 @@ impl fmt::Display for RecoveryScorerStats {
         write!(
             f,
             "RecoveryScorerStats: {} scored, {:.1}% restorable, {:.1}% authority, avg_RIS={:.3}",
-            self.total_scored, self.restorable_rate() * 100.0,
-            if self.total_scored > 0 { self.authority_granted_count as f64 / self.total_scored as f64 * 100.0 } else { 100.0 },
+            self.total_scored,
+            self.restorable_rate() * 100.0,
+            if self.total_scored > 0 {
+                self.authority_granted_count as f64 / self.total_scored as f64 * 100.0
+            } else {
+                100.0
+            },
             self.avg_score,
         )
     }
@@ -461,7 +495,9 @@ impl RecoveryIntegrityScorer {
             0.0
         } else if input.snapshot_hash == input.post_state_hash {
             1.0
-        } else if input.snapshot_hash == input.pre_state_hash && input.post_state_hash == input.pre_state_hash {
+        } else if input.snapshot_hash == input.pre_state_hash
+            && input.post_state_hash == input.pre_state_hash
+        {
             1.0 // state preserved
         } else {
             0.5 // partial
@@ -519,11 +555,14 @@ impl RecoveryIntegrityScorer {
         dimension_scores.insert(Dimension::RecoveryConfidence, confidence);
 
         // Calculate weighted total
-        let total_score: f64 = Dimension::all().iter().map(|dim| {
-            let score = dimension_scores.get(dim).copied().unwrap_or(0.0);
-            let weight = self.config.weights.get(dim).copied().unwrap_or(0.0);
-            score * weight
-        }).sum();
+        let total_score: f64 = Dimension::all()
+            .iter()
+            .map(|dim| {
+                let score = dimension_scores.get(dim).copied().unwrap_or(0.0);
+                let weight = self.config.weights.get(dim).copied().unwrap_or(0.0);
+                score * weight
+            })
+            .sum();
 
         // Zero-tolerance check
         let has_zero = self.zero_tolerance.check(&dimension_scores);
@@ -554,14 +593,25 @@ impl RecoveryIntegrityScorer {
         };
 
         // Record decision
-        self.authority_restorer.record_decision(authority_granted, total_score);
+        self.authority_restorer
+            .record_decision(authority_granted, total_score);
 
         // Update stats
         if let Ok(mut stats) = self.stats.lock() {
             stats.total_scored += 1;
-            if is_restorable { stats.restorable_count += 1; } else { stats.not_restorable_count += 1; }
-            if authority_granted { stats.authority_granted_count += 1; } else { stats.authority_denied_count += 1; }
-            if has_zero { stats.zero_tolerance_failures += 1; }
+            if is_restorable {
+                stats.restorable_count += 1;
+            } else {
+                stats.not_restorable_count += 1;
+            }
+            if authority_granted {
+                stats.authority_granted_count += 1;
+            } else {
+                stats.authority_denied_count += 1;
+            }
+            if has_zero {
+                stats.zero_tolerance_failures += 1;
+            }
             let n = stats.total_scored as f64;
             stats.avg_score = (stats.avg_score * (n - 1.0) + total_score) / n;
         }
@@ -591,8 +641,12 @@ impl RecoveryIntegrityScorer {
 
     /// Clear all data
     pub fn clear(&self) {
-        if let Ok(mut scores) = self.scores.lock() { scores.clear(); }
-        if let Ok(mut stats) = self.stats.lock() { *stats = RecoveryScorerStats::default(); }
+        if let Ok(mut scores) = self.scores.lock() {
+            scores.clear();
+        }
+        if let Ok(mut stats) = self.stats.lock() {
+            *stats = RecoveryScorerStats::default();
+        }
     }
 }
 
@@ -618,11 +672,23 @@ mod tests {
     #[test]
     fn test_dimension_display() {
         assert_eq!(format!("{}", Dimension::DataIntegrity), "DataIntegrity");
-        assert_eq!(format!("{}", Dimension::InvariantPreservation), "InvariantPreservation");
-        assert_eq!(format!("{}", Dimension::StateConsistency), "StateConsistency");
+        assert_eq!(
+            format!("{}", Dimension::InvariantPreservation),
+            "InvariantPreservation"
+        );
+        assert_eq!(
+            format!("{}", Dimension::StateConsistency),
+            "StateConsistency"
+        );
         assert_eq!(format!("{}", Dimension::Correctness), "Correctness");
-        assert_eq!(format!("{}", Dimension::ProvenanceContinuity), "ProvenanceContinuity");
-        assert_eq!(format!("{}", Dimension::RecoveryConfidence), "RecoveryConfidence");
+        assert_eq!(
+            format!("{}", Dimension::ProvenanceContinuity),
+            "ProvenanceContinuity"
+        );
+        assert_eq!(
+            format!("{}", Dimension::RecoveryConfidence),
+            "RecoveryConfidence"
+        );
     }
 
     #[test]
@@ -888,7 +954,11 @@ mod tests {
 
     #[test]
     fn test_authority_decision_display() {
-        let d = AuthorityDecision { granted: true, score: 0.9, decision_count: 1 };
+        let d = AuthorityDecision {
+            granted: true,
+            score: 0.9,
+            decision_count: 1,
+        };
         let display = format!("{}", d);
         assert!(display.contains("GRANTED"));
         assert!(display.contains("0.900"));
@@ -1171,8 +1241,11 @@ mod tests {
         let score = scorer.score(&RecoveryInput::perfect());
 
         for dim in Dimension::all() {
-            assert!(score.dimension_scores.contains_key(dim),
-                "Missing dimension: {:?}", dim);
+            assert!(
+                score.dimension_scores.contains_key(dim),
+                "Missing dimension: {:?}",
+                dim
+            );
         }
     }
 }

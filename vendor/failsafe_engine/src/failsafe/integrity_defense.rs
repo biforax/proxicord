@@ -19,10 +19,7 @@ use std::time::Instant;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IntegrityError {
     /// Checksum mismatch.
-    ChecksumMismatch {
-        expected: String,
-        actual: String,
-    },
+    ChecksumMismatch { expected: String, actual: String },
     /// Signature verification failed.
     SignatureInvalid { reason: String },
     /// Schema validation failed.
@@ -43,7 +40,11 @@ impl fmt::Display for IntegrityError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             IntegrityError::ChecksumMismatch { expected, actual } => {
-                write!(f, "Checksum mismatch: expected={}, actual={}", expected, actual)
+                write!(
+                    f,
+                    "Checksum mismatch: expected={}, actual={}",
+                    expected, actual
+                )
             }
             IntegrityError::SignatureInvalid { reason } => {
                 write!(f, "Signature invalid: {}", reason)
@@ -125,7 +126,12 @@ impl Checksum {
 
 impl fmt::Display for Checksum {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}:{}", self.algorithm, &self.value[..8.min(self.value.len())])
+        write!(
+            f,
+            "{}:{}",
+            self.algorithm,
+            &self.value[..8.min(self.value.len())]
+        )
     }
 }
 
@@ -271,7 +277,12 @@ pub struct Signature {
 
 impl fmt::Display for Signature {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Sig({} by {})", &self.value[..8.min(self.value.len())], self.signer)
+        write!(
+            f,
+            "Sig({} by {})",
+            &self.value[..8.min(self.value.len())],
+            self.signer
+        )
     }
 }
 
@@ -323,9 +334,11 @@ impl SignatureVerifier {
     /// Signs data with HMAC.
     pub fn sign_hmac(&self, data: &[u8]) -> Result<Signature, IntegrityError> {
         let secret = self.hmac_secret.lock().unwrap();
-        let secret = secret.as_ref().ok_or_else(|| IntegrityError::SignatureInvalid {
-            reason: "No HMAC secret configured".to_string(),
-        })?;
+        let secret = secret
+            .as_ref()
+            .ok_or_else(|| IntegrityError::SignatureInvalid {
+                reason: "No HMAC secret configured".to_string(),
+            })?;
 
         let mac = self.hmac_compute(secret.as_bytes(), data);
         Ok(Signature {
@@ -343,9 +356,11 @@ impl SignatureVerifier {
         match signature.algorithm.as_str() {
             "HMAC-SHA256" => {
                 let secret = self.hmac_secret.lock().unwrap();
-                let secret = secret.as_ref().ok_or_else(|| IntegrityError::SignatureInvalid {
-                    reason: "No HMAC secret configured".to_string(),
-                })?;
+                let secret = secret
+                    .as_ref()
+                    .ok_or_else(|| IntegrityError::SignatureInvalid {
+                        reason: "No HMAC secret configured".to_string(),
+                    })?;
 
                 let expected = self.hmac_compute(secret.as_bytes(), data);
                 if signature.value == expected {
@@ -390,9 +405,11 @@ impl SignatureVerifier {
     /// Signs data with a registered signer.
     pub fn sign(&self, data: &[u8], signer_id: &str) -> Result<Signature, IntegrityError> {
         let signers = self.trusted_signers.lock().unwrap();
-        let key = signers.get(signer_id).ok_or_else(|| IntegrityError::SignatureInvalid {
-            reason: format!("Unknown signer: {}", signer_id),
-        })?;
+        let key = signers
+            .get(signer_id)
+            .ok_or_else(|| IntegrityError::SignatureInvalid {
+                reason: format!("Unknown signer: {}", signer_id),
+            })?;
 
         let sig_value = format!("{:x}", self.simple_sign(data, key));
         Ok(Signature {
@@ -531,10 +548,12 @@ impl SchemaVerifier {
         self.verifications.fetch_add(1, Ordering::Relaxed);
 
         let schemas = self.schemas.lock().unwrap();
-        let schema = schemas.get(schema_name).ok_or_else(|| IntegrityError::SchemaViolation {
-            field: schema_name.to_string(),
-            message: "Schema not found".to_string(),
-        })?;
+        let schema = schemas
+            .get(schema_name)
+            .ok_or_else(|| IntegrityError::SchemaViolation {
+                field: schema_name.to_string(),
+                message: "Schema not found".to_string(),
+            })?;
 
         // Check size
         if data.size_bytes() > schema.max_size_bytes {
@@ -654,7 +673,8 @@ impl DataRecord {
 
     /// Sets a string field.
     pub fn set_string(&mut self, key: impl Into<String>, value: impl Into<String>) {
-        self.fields.insert(key.into(), FieldValue::String(value.into()));
+        self.fields
+            .insert(key.into(), FieldValue::String(value.into()));
     }
 
     /// Sets an integer field.
@@ -848,7 +868,10 @@ impl PolicyVerifier {
 
     /// Registers a policy.
     pub fn register(&self, policy: MutationPolicy) {
-        self.policies.lock().unwrap().insert(policy.id.clone(), policy);
+        self.policies
+            .lock()
+            .unwrap()
+            .insert(policy.id.clone(), policy);
     }
 
     /// Verifies a mutation against a specific policy.
@@ -861,10 +884,12 @@ impl PolicyVerifier {
         self.verifications.fetch_add(1, Ordering::Relaxed);
 
         let policies = self.policies.lock().unwrap();
-        let policy = policies.get(policy_id).ok_or_else(|| IntegrityError::PolicyViolation {
-            rule: policy_id.to_string(),
-            detail: "Policy not found".to_string(),
-        })?;
+        let policy = policies
+            .get(policy_id)
+            .ok_or_else(|| IntegrityError::PolicyViolation {
+                rule: policy_id.to_string(),
+                detail: "Policy not found".to_string(),
+            })?;
 
         // Check allowed mutators
         if !policy.allowed_mutators.is_empty()
@@ -981,11 +1006,7 @@ pub struct MutationRecord {
 
 impl MutationRecord {
     /// Creates a new mutation record.
-    pub fn new(
-        id: impl Into<String>,
-        data: DataRecord,
-        mutator: impl Into<String>,
-    ) -> Self {
+    pub fn new(id: impl Into<String>, data: DataRecord, mutator: impl Into<String>) -> Self {
         Self {
             id: id.into(),
             data,
@@ -1061,8 +1082,12 @@ impl fmt::Display for IntegrityCheckResult {
         write!(
             f,
             "IntegrityCheck[passed={}, checksum={}, sig={}, schema={}, policy={}, errors={}]",
-            self.passed, self.checksum_valid, self.signature_valid,
-            self.schema_valid, self.policy_valid, self.errors.len()
+            self.passed,
+            self.checksum_valid,
+            self.signature_valid,
+            self.schema_valid,
+            self.policy_valid,
+            self.errors.len()
         )
     }
 }
@@ -1121,7 +1146,11 @@ impl MutationIntegrityChecker {
         // Verify checksum is still valid after commit
         if let Some(ref checksum) = mutation.checksum {
             let data_bytes = mutation.data.to_bytes();
-            if self.checksum_verifier.verify(&data_bytes, checksum).is_err() {
+            if self
+                .checksum_verifier
+                .verify(&data_bytes, checksum)
+                .is_err()
+            {
                 self.failed_checks.fetch_add(1, Ordering::Relaxed);
                 return Err(IntegrityError::PostCommitFailed {
                     reason: "Data changed after commit".to_string(),
@@ -1180,9 +1209,12 @@ impl fmt::Display for IntegrityStats {
         write!(
             f,
             "IntegrityStats[validated={}, rejected={}, checksum={}, sig={}, schema={}, policy={}]",
-            self.mutations_validated, self.mutations_rejected,
-            self.checksum_mismatches, self.signature_failures,
-            self.schema_violations, self.policy_violations
+            self.mutations_validated,
+            self.mutations_rejected,
+            self.checksum_mismatches,
+            self.signature_failures,
+            self.schema_violations,
+            self.policy_violations
         )
     }
 }
@@ -1292,12 +1324,14 @@ impl IntegrityDefense {
     fn verify_checksum(&self, mutation: &MutationRecord) -> Result<(), IntegrityError> {
         if let Some(ref checksum) = mutation.checksum {
             let data_bytes = mutation.data.to_bytes();
-            self.checksum_verifier.verify(&data_bytes, checksum).map_err(|e| {
-                if let Ok(mut stats) = self.stats.lock() {
-                    stats.checksum_mismatches += 1;
-                }
-                e
-            })?;
+            self.checksum_verifier
+                .verify(&data_bytes, checksum)
+                .map_err(|e| {
+                    if let Ok(mut stats) = self.stats.lock() {
+                        stats.checksum_mismatches += 1;
+                    }
+                    e
+                })?;
         }
         Ok(())
     }
@@ -1306,12 +1340,14 @@ impl IntegrityDefense {
     fn verify_signature(&self, mutation: &MutationRecord) -> Result<(), IntegrityError> {
         if let Some(ref signature) = mutation.signature {
             let data_bytes = mutation.data.to_bytes();
-            self.signature_verifier.verify(&data_bytes, signature).map_err(|e| {
-                if let Ok(mut stats) = self.stats.lock() {
-                    stats.signature_failures += 1;
-                }
-                e
-            })?;
+            self.signature_verifier
+                .verify(&data_bytes, signature)
+                .map_err(|e| {
+                    if let Ok(mut stats) = self.stats.lock() {
+                        stats.signature_failures += 1;
+                    }
+                    e
+                })?;
         }
         Ok(())
     }
@@ -1319,12 +1355,14 @@ impl IntegrityDefense {
     /// Verifies schema.
     fn verify_schema(&self, mutation: &MutationRecord) -> Result<(), IntegrityError> {
         if let Some(ref schema_name) = mutation.schema_name {
-            self.schema_verifier.validate(&mutation.data, schema_name).map_err(|e| {
-                if let Ok(mut stats) = self.stats.lock() {
-                    stats.schema_violations += 1;
-                }
-                e
-            })?;
+            self.schema_verifier
+                .validate(&mutation.data, schema_name)
+                .map_err(|e| {
+                    if let Ok(mut stats) = self.stats.lock() {
+                        stats.schema_violations += 1;
+                    }
+                    e
+                })?;
         }
         Ok(())
     }
@@ -1332,12 +1370,14 @@ impl IntegrityDefense {
     /// Verifies policy.
     fn verify_policy(&self, mutation: &MutationRecord) -> Result<(), IntegrityError> {
         if let Some(ref policy_id) = mutation.policy_id {
-            self.policy_verifier.verify(&mutation.data, policy_id, &mutation.mutator).map_err(|e| {
-                if let Ok(mut stats) = self.stats.lock() {
-                    stats.policy_violations += 1;
-                }
-                e
-            })?;
+            self.policy_verifier
+                .verify(&mutation.data, policy_id, &mutation.mutator)
+                .map_err(|e| {
+                    if let Ok(mut stats) = self.stats.lock() {
+                        stats.policy_violations += 1;
+                    }
+                    e
+                })?;
         }
         Ok(())
     }
@@ -1518,7 +1558,9 @@ mod tests {
         let sv = SchemaVerifier::new();
         sv.register(SchemaDefinition {
             name: "user".to_string(),
-            required_fields: vec![("name".to_string(), FieldType::String)].into_iter().collect(),
+            required_fields: vec![("name".to_string(), FieldType::String)]
+                .into_iter()
+                .collect(),
             optional_fields: HashMap::new(),
             max_size_bytes: 1024,
             version: 1,
@@ -1535,7 +1577,9 @@ mod tests {
         let sv = SchemaVerifier::new();
         sv.register(SchemaDefinition {
             name: "user".to_string(),
-            required_fields: vec![("name".to_string(), FieldType::String)].into_iter().collect(),
+            required_fields: vec![("name".to_string(), FieldType::String)]
+                .into_iter()
+                .collect(),
             optional_fields: HashMap::new(),
             max_size_bytes: 1024,
             version: 1,
@@ -1550,7 +1594,9 @@ mod tests {
         let sv = SchemaVerifier::new();
         sv.register(SchemaDefinition {
             name: "user".to_string(),
-            required_fields: vec![("age".to_string(), FieldType::Integer)].into_iter().collect(),
+            required_fields: vec![("age".to_string(), FieldType::Integer)]
+                .into_iter()
+                .collect(),
             optional_fields: HashMap::new(),
             max_size_bytes: 1024,
             version: 1,
@@ -1607,8 +1653,7 @@ mod tests {
     fn test_policy_valid() {
         let pv = PolicyVerifier::new();
         pv.register(
-            MutationPolicy::new("p1", "test policy")
-                .with_required_fields(vec!["name".to_string()]),
+            MutationPolicy::new("p1", "test policy").with_required_fields(vec!["name".to_string()]),
         );
 
         let mut record = DataRecord::new("r1");
@@ -1621,8 +1666,7 @@ mod tests {
     fn test_policy_missing_field() {
         let pv = PolicyVerifier::new();
         pv.register(
-            MutationPolicy::new("p1", "test policy")
-                .with_required_fields(vec!["name".to_string()]),
+            MutationPolicy::new("p1", "test policy").with_required_fields(vec!["name".to_string()]),
         );
 
         let record = DataRecord::new("r1");
@@ -1797,8 +1841,7 @@ mod tests {
 
         let checksum = defense.checksum_verifier().compute(&data.to_bytes());
 
-        let mut mutation = MutationRecord::new("m1", data, "alice")
-            .with_checksum(checksum);
+        let mut mutation = MutationRecord::new("m1", data, "alice").with_checksum(checksum);
 
         assert!(defense.validate_critical_mutation(&mut mutation).is_ok());
     }
@@ -1812,8 +1855,7 @@ mod tests {
         // Create wrong checksum
         let bad_checksum = Checksum::new(HashAlgorithm::FNV1a, "0000000000000000".to_string());
 
-        let mut mutation = MutationRecord::new("m1", data, "alice")
-            .with_checksum(bad_checksum);
+        let mut mutation = MutationRecord::new("m1", data, "alice").with_checksum(bad_checksum);
 
         assert!(defense.validate_critical_mutation(&mut mutation).is_err());
         let stats = defense.stats();
@@ -1828,10 +1870,12 @@ mod tests {
         let mut data = DataRecord::new("d1");
         data.set_string("name", "test");
 
-        let sig = defense.signature_verifier().sign_hmac(&data.to_bytes()).unwrap();
+        let sig = defense
+            .signature_verifier()
+            .sign_hmac(&data.to_bytes())
+            .unwrap();
 
-        let mut mutation = MutationRecord::new("m1", data, "alice")
-            .with_signature(sig);
+        let mut mutation = MutationRecord::new("m1", data, "alice").with_signature(sig);
 
         assert!(defense.validate_critical_mutation(&mut mutation).is_ok());
     }
@@ -1847,8 +1891,7 @@ mod tests {
         let wrong_sv = SignatureVerifier::with_hmac("wrong".to_string());
         let sig = wrong_sv.sign_hmac(&data.to_bytes()).unwrap();
 
-        let mut mutation = MutationRecord::new("m1", data, "alice")
-            .with_signature(sig);
+        let mut mutation = MutationRecord::new("m1", data, "alice").with_signature(sig);
 
         assert!(defense.validate_critical_mutation(&mut mutation).is_err());
         let stats = defense.stats();
@@ -1871,8 +1914,7 @@ mod tests {
         let mut data = DataRecord::new("d1");
         data.set_string("name", "Alice");
 
-        let mut mutation = MutationRecord::new("m1", data, "alice")
-            .with_schema("user");
+        let mut mutation = MutationRecord::new("m1", data, "alice").with_schema("user");
 
         assert!(defense.validate_critical_mutation(&mut mutation).is_ok());
     }
@@ -1893,8 +1935,7 @@ mod tests {
         let mut data = DataRecord::new("d1");
         data.set_string("name", "Alice"); // missing required "email"
 
-        let mut mutation = MutationRecord::new("m1", data, "alice")
-            .with_schema("user");
+        let mut mutation = MutationRecord::new("m1", data, "alice").with_schema("user");
 
         assert!(defense.validate_critical_mutation(&mut mutation).is_err());
         let stats = defense.stats();
@@ -1905,15 +1946,13 @@ mod tests {
     fn test_defense_with_policy() {
         let defense = IntegrityDefense::new();
         defense.policy_verifier().register(
-            MutationPolicy::new("p1", "test")
-                .with_required_fields(vec!["name".to_string()]),
+            MutationPolicy::new("p1", "test").with_required_fields(vec!["name".to_string()]),
         );
 
         let mut data = DataRecord::new("d1");
         data.set_string("name", "Alice");
 
-        let mut mutation = MutationRecord::new("m1", data, "alice")
-            .with_policy("p1");
+        let mut mutation = MutationRecord::new("m1", data, "alice").with_policy("p1");
 
         assert!(defense.validate_critical_mutation(&mut mutation).is_ok());
     }
@@ -1922,15 +1961,13 @@ mod tests {
     fn test_defense_policy_violation() {
         let defense = IntegrityDefense::new();
         defense.policy_verifier().register(
-            MutationPolicy::new("p1", "test")
-                .with_forbidden("status", vec!["deleted".to_string()]),
+            MutationPolicy::new("p1", "test").with_forbidden("status", vec!["deleted".to_string()]),
         );
 
         let mut data = DataRecord::new("d1");
         data.set_string("status", "deleted");
 
-        let mut mutation = MutationRecord::new("m1", data, "alice")
-            .with_policy("p1");
+        let mut mutation = MutationRecord::new("m1", data, "alice").with_policy("p1");
 
         assert!(defense.validate_critical_mutation(&mut mutation).is_err());
         let stats = defense.stats();
@@ -1981,7 +2018,10 @@ mod tests {
         data.set_string("email", "alice@example.com");
 
         let checksum = defense.checksum_verifier().compute(&data.to_bytes());
-        let sig = defense.signature_verifier().sign_hmac(&data.to_bytes()).unwrap();
+        let sig = defense
+            .signature_verifier()
+            .sign_hmac(&data.to_bytes())
+            .unwrap();
 
         let mut mutation = MutationRecord::new("m1", data, "alice")
             .with_checksum(checksum)

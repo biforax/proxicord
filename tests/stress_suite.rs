@@ -85,12 +85,7 @@ fn exact_budget(nlist_built: usize, n: usize) -> PathBudget {
 /// The engine-level contract every answer must honor: the answer is sorted
 /// ascending by distance, finite, in-domain, and (under an exact budget)
 /// the query's own row is rank 1 at distance ~0.
-fn assert_answer_wellformed(
-    hits: &[(u32, f32)],
-    k: usize,
-    n: usize,
-    self_row: Option<u32>,
-) {
+fn assert_answer_wellformed(hits: &[(u32, f32)], k: usize, n: usize, self_row: Option<u32>) {
     assert_eq!(hits.len(), k, "an exact budget must fill k");
     for w in hits.windows(2) {
         assert!(
@@ -328,7 +323,11 @@ fn extreme_nlist_and_degenerate_corpora_stay_safe() {
     let budget3 = exact_budget(built3, 256);
     let hits3 = search_exact(&index3, &engine3, &budget3, &vec![1.5f32; d], 10);
     assert_answer_wellformed(&hits3, 10, 256, None);
-    assert!(hits3[0].1.abs() < 1e-3, "identical corpus: d0 = {}", hits3[0].1);
+    assert!(
+        hits3[0].1.abs() < 1e-3,
+        "identical corpus: d0 = {}",
+        hits3[0].1
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -368,7 +367,10 @@ fn budget_and_k_boundaries_never_panic_and_stay_complete() {
 
     // rerank_top = 0: the exact stage is disabled; the PQ-order answer must
     // still fill k and stay well-formed (probed: no panic, k hits).
-    let b0 = PathBudget { rerank_top: 0, ..full.clone() };
+    let b0 = PathBudget {
+        rerank_top: 0,
+        ..full.clone()
+    };
     let (hits0, _) = engine
         .search(&index, &q, 10, &b0, ExecutionPath::Balanced)
         .expect("rerank_top=0 must answer");
@@ -379,7 +381,10 @@ fn budget_and_k_boundaries_never_panic_and_stay_complete() {
 
     // rerank_top = 1: the pool is the answer axis; must not panic and must
     // never exceed the pool (probed: 1 hit).
-    let b1 = PathBudget { rerank_top: 1, ..full.clone() };
+    let b1 = PathBudget {
+        rerank_top: 1,
+        ..full.clone()
+    };
     let (hits1, _) = engine
         .search(&index, &q, 10, &b1, ExecutionPath::Balanced)
         .expect("rerank_top=1 must answer");
@@ -387,13 +392,19 @@ fn budget_and_k_boundaries_never_panic_and_stay_complete() {
 
     // nprobe far over nlist: clamped at the scan boundary (order.len()); the
     // exact answer is unchanged (self-hit rank 1, distance ~0).
-    let bover = PathBudget { nprobe: 999_999, ..full.clone() };
+    let bover = PathBudget {
+        nprobe: 999_999,
+        ..full.clone()
+    };
     let hits_over = search_exact(&index, &engine, &bover, &q, 10);
     assert_answer_wellformed(&hits_over, 10, n, Some(0));
 
     // candidate_top = 0: no candidates budgeted — must not panic; an empty
     // answer or a named error are both safe.
-    let bc0 = PathBudget { candidate_top: 0, ..full.clone() };
+    let bc0 = PathBudget {
+        candidate_top: 0,
+        ..full.clone()
+    };
     let _ = engine.search(&index, &q, 10, &bc0, ExecutionPath::Balanced);
 }
 
@@ -411,12 +422,19 @@ fn wilson_and_min_n_survive_degenerate_inputs() {
     // hits = 0 and hits = n at n = 1: the scipy-pinned extremes.
     assert_eq!(WilsonInterval::lower_95(0, 50), 0.0);
     let one = WilsonInterval::at_95(1, 1);
-    assert!(one.lower > 0.0 && one.lower < 0.5, "1/1 lower = {}", one.lower);
+    assert!(
+        one.lower > 0.0 && one.lower < 0.5,
+        "1/1 lower = {}",
+        one.lower
+    );
     // Perfect samples: the lower bound increases with n and approaches 1.
     let mut prev = 0.0f64;
     for n in [1usize, 2, 8, 35, 73, 381, 5000] {
         let lb = WilsonInterval::lower_95(n, n);
-        assert!(lb > prev, "perfect-sample lb must increase: {lb} <= {prev} at n={n}");
+        assert!(
+            lb > prev,
+            "perfect-sample lb must increase: {lb} <= {prev} at n={n}"
+        );
         prev = lb;
     }
     // NaN confidence: total (no panic), and the gate FAILS CLOSED — a NaN
@@ -444,14 +462,26 @@ fn grid_select_survives_ties_zero_evidence_and_nan_work() {
     use proxicord::calibration::{default_grid, grid, GridPoint, Measurement};
     // Empty grid: named Infeasible, never a silent default.
     let err = grid::select(&[], 0.9, 0.95, 0.0, &|_| 0.0, &mut |_| unreachable!());
-    assert!(matches!(err, Err(proxicord::calibration::CalibError::Infeasible { .. })));
+    assert!(matches!(
+        err,
+        Err(proxicord::calibration::CalibError::Infeasible { .. })
+    ));
 
     // All-tied measurements: the winner is the FIRST grid-ordered point
     // (stable sort; never scheduler noise).
     let grid_pts = vec![
-        GridPoint { nprobe: 1, rerank: 200 },
-        GridPoint { nprobe: 2, rerank: 400 },
-        GridPoint { nprobe: 4, rerank: 800 },
+        GridPoint {
+            nprobe: 1,
+            rerank: 200,
+        },
+        GridPoint {
+            nprobe: 2,
+            rerank: 400,
+        },
+        GridPoint {
+            nprobe: 4,
+            rerank: 800,
+        },
     ];
     let tied = |p: GridPoint| Measurement {
         point: p,
@@ -460,37 +490,63 @@ fn grid_select_survives_ties_zero_evidence_and_nan_work() {
         latency_ms: 1.0,
         work: p.nprobe as f64 + p.rerank as f64,
     };
-    let sel = grid::select(&grid_pts, 0.9, 0.95, 0.0, &|p| p.nprobe as f64, &mut |p| tied(p))
-        .expect("tied grid must select");
-    assert_eq!(sel.point, grid_pts[0], "a full tie must resolve to grid order");
+    let sel = grid::select(&grid_pts, 0.9, 0.95, 0.0, &|p| p.nprobe as f64, &mut |p| {
+        tied(p)
+    })
+    .expect("tied grid must select");
+    assert_eq!(
+        sel.point, grid_pts[0],
+        "a full tie must resolve to grid order"
+    );
 
     // Zero-evidence measurements (trials = 0) can never certify a positive
     // floor: the verdict is an exhaustive, named Infeasible.
     let mut measured = 0usize;
     let mut zero_evidence = |p: GridPoint| {
         measured += 1;
-        Measurement { point: p, successes: 0, trials: 0, latency_ms: 1.0, work: 1.0 }
+        Measurement {
+            point: p,
+            successes: 0,
+            trials: 0,
+            latency_ms: 1.0,
+            work: 1.0,
+        }
     };
     let err = grid::select(&grid_pts, 0.9, 0.95, 0.0, &|_| 1.0, &mut zero_evidence)
         .expect_err("zero-evidence points cannot certify floor 0.9");
-    assert!(matches!(err, proxicord::calibration::CalibError::Infeasible { .. }));
-    assert_eq!(measured, grid_pts.len(), "infeasible verdict must be exhaustive");
+    assert!(matches!(
+        err,
+        proxicord::calibration::CalibError::Infeasible { .. }
+    ));
+    assert_eq!(
+        measured,
+        grid_pts.len(),
+        "infeasible verdict must be exhaustive"
+    );
 
     // NaN work keys: the selector must stay total — a measured winner that
     // meets the floor, or a named Infeasible; never a panic, never a
     // zero-evidence winner.
-    let nan_work = grid::select(
-        &grid_pts,
-        0.5,
-        0.95,
-        0.0,
-        &|_| f64::NAN,
-        &mut |p| Measurement { point: p, successes: 390, trials: 400, latency_ms: 1.0, work: 1.0 },
-    );
+    let nan_work = grid::select(&grid_pts, 0.5, 0.95, 0.0, &|_| f64::NAN, &mut |p| {
+        Measurement {
+            point: p,
+            successes: 390,
+            trials: 400,
+            latency_ms: 1.0,
+            work: 1.0,
+        }
+    });
     match nan_work {
         Ok(sel) => {
-            assert!(sel.measurement.trials > 0, "winner must be a measured point");
-            assert!(sel.recall_lb >= 0.5, "winner must meet the floor: {}", sel.recall_lb);
+            assert!(
+                sel.measurement.trials > 0,
+                "winner must be a measured point"
+            );
+            assert!(
+                sel.recall_lb >= 0.5,
+                "winner must meet the floor: {}",
+                sel.recall_lb
+            );
         }
         Err(proxicord::calibration::CalibError::Infeasible { .. }) => {}
         Err(e) => panic!("NaN work must be total, got {e:?}"),
@@ -502,7 +558,10 @@ fn grid_select_survives_ties_zero_evidence_and_nan_work() {
     let g2 = default_grid(2048, 1_000_000, 100);
     assert_eq!(g2.len(), 42, "the deduplicated 7x6 grid shape");
     let g3 = default_grid(8, 300, 100);
-    assert!(g3.iter().all(|p| p.rerank <= 300), "tiny corpora clamp rerank to n");
+    assert!(
+        g3.iter().all(|p| p.rerank <= 300),
+        "tiny corpora clamp rerank to n"
+    );
 }
 
 #[test]
@@ -539,7 +598,11 @@ fn stratified_sampling_survives_adversarial_keys() {
     assert_eq!(a, b, "same inputs, same sample");
     assert_eq!(a.len(), 10);
     assert!(a.iter().all(|&i| i < 100));
-    assert_eq!(a.iter().collect::<std::collections::HashSet<_>>().len(), 10, "strata are disjoint");
+    assert_eq!(
+        a.iter().collect::<std::collections::HashSet<_>>().len(),
+        10,
+        "strata are disjoint"
+    );
     // +-inf / -inf / NaN mix.
     let mut wild = vec![f64::INFINITY; 50];
     wild[7] = f64::NEG_INFINITY;
@@ -588,7 +651,9 @@ fn type_state_lifecycle_holds_at_runtime_under_concurrency() {
         max_queries: 60,
         ..CalibrationSpec::default()
     };
-    let cal = uncal.calibrate(&spec).expect("attainable floor must calibrate");
+    let cal = uncal
+        .calibrate(&spec)
+        .expect("attainable floor must calibrate");
     let op = cal.operating_point().clone();
     assert!(op.paths.balanced_nprobe >= 1);
     let report = cal.calibration().expect("calibration evidence").clone();
@@ -625,7 +690,10 @@ fn type_state_lifecycle_holds_at_runtime_under_concurrency() {
     let err = cal2
         .verify(&header, &tampered, 0.90)
         .expect_err("tampered bytes must fail verification");
-    assert!(err.to_string().contains("check"), "refusal must name its check: {err}");
+    assert!(
+        err.to_string().contains("check"),
+        "refusal must name its check: {err}"
+    );
 
     // The verified baseline: single-threaded answers, then 16 threads
     // querying the SAME index concurrently — every answer must be
@@ -686,7 +754,9 @@ fn hostile_storage_artifacts_are_named_refusals() {
     let root = TempRoot::new("px_stress_storage");
     let good = root.0.join("good.index");
     let storage = StorageEngine::new(cfg.storage.clone());
-    storage.save_index(&index, good.to_str().unwrap()).expect("save");
+    storage
+        .save_index(&index, good.to_str().unwrap())
+        .expect("save");
     let bytes = std::fs::read(&good).unwrap();
 
     // Roundtrip control.
@@ -753,7 +823,10 @@ fn mmap_store_is_faithful_and_storm_safe() {
         .expect("save_index_file_backed");
     let fb = IvfIndex::load_file_backed(&path, &root.0.join("fb.index.rerank"))
         .expect("load_file_backed");
-    assert!(fb.rerank().is_file_backed(), "the rerank store must be mmap-backed");
+    assert!(
+        fb.rerank().is_file_backed(),
+        "the rerank store must be mmap-backed"
+    );
 
     let engine = Arc::new(RetrievalEngine::new(cfg.pipeline.clone()));
     let budget = cfg.path_budget(ExecutionPath::Balanced);
@@ -809,7 +882,10 @@ fn mmap_store_is_faithful_and_storm_safe() {
             barrier.wait();
             for round in 0..4 {
                 storage
-                    .save_index(&index, out.with_extension(format!("{round}")).to_str().unwrap())
+                    .save_index(
+                        &index,
+                        out.with_extension(format!("{round}")).to_str().unwrap(),
+                    )
                     .expect("concurrent save must succeed");
             }
         })
@@ -821,24 +897,24 @@ fn mmap_store_is_faithful_and_storm_safe() {
         let engine = Arc::clone(&engine);
         let queries = queries.clone();
         let baseline = Arc::clone(&baseline);
-    handles.push(std::thread::spawn(move || {
-        barrier.wait();
-        for (i, q) in queries.iter().enumerate() {
-            if (i + t) % 16 != 0 {
-                continue;
+        handles.push(std::thread::spawn(move || {
+            barrier.wait();
+            for (i, q) in queries.iter().enumerate() {
+                if (i + t) % 16 != 0 {
+                    continue;
+                }
+                let hits = search_exact(&fb, &engine, &budget, q, 10);
+                let want = &baseline[i];
+                assert_eq!(
+                    hits.iter().map(|h| h.0).collect::<Vec<_>>(),
+                    want.iter().map(|h| h.0).collect::<Vec<_>>(),
+                    "storm answer diverged (query {i})"
+                );
+                for (w, g) in want.iter().zip(hits.iter()) {
+                    assert!((w.1 - g.1).abs() <= 1e-5 * (1.0 + w.1.abs()));
+                }
             }
-            let hits = search_exact(&fb, &engine, &budget, q, 10);
-            let want = &baseline[i];
-            assert_eq!(
-                hits.iter().map(|h| h.0).collect::<Vec<_>>(),
-                want.iter().map(|h| h.0).collect::<Vec<_>>(),
-                "storm answer diverged (query {i})"
-            );
-            for (w, g) in want.iter().zip(hits.iter()) {
-                assert!((w.1 - g.1).abs() <= 1e-5 * (1.0 + w.1.abs()));
-            }
-        }
-    }));
+        }));
     }
     saver.join().expect("saver must not panic");
     for h in handles {
@@ -868,9 +944,10 @@ fn env_nprobe_over_nlist_is_disclosed_and_safe() {
     // Evidence: the executed point carries the override VALUE, and the run's
     // manifest NAMES it. The search-time clamp absorbs the impossible point
     // (probed: rank-1 self-hit at nprobe 999999 on a 64-list index).
-    let executed = summary.plan.as_ref().expect(
-        "a completed run carries its executed point",
-    );
+    let executed = summary
+        .plan
+        .as_ref()
+        .expect("a completed run carries its executed point");
     let np = executed
         .get("balanced_nprobe")
         .and_then(|v| v.as_u64())
@@ -880,15 +957,18 @@ fn env_nprobe_over_nlist_is_disclosed_and_safe() {
         "the override must be APPLIED to the executed point (got np {np}); status {:?}, warnings {:?}",
         summary.status, summary.warnings
     );
-    let manifest_text = std::fs::read_to_string(
-        summary.run_dir.join("manifest.json"),
-    )
-    .expect("a completed run writes manifest.json");
+    let manifest_text = std::fs::read_to_string(summary.run_dir.join("manifest.json"))
+        .expect("a completed run writes manifest.json");
     assert!(
         manifest_text.contains("L2_BALANCED_NPROBE=999999"),
         "the impossible override must be NAMED in manifest.json override_note"
     );
-    assert_ne!(summary.status, RunStatus::Failed, "warnings: {:?}", summary.warnings);
+    assert_ne!(
+        summary.status,
+        RunStatus::Failed,
+        "warnings: {:?}",
+        summary.warnings
+    );
     let search_stage = summary.stages.iter().find(|r| r.stage == "07-search");
     assert!(
         matches!(
@@ -929,16 +1009,28 @@ fn env_zero_and_empty_overrides_are_ignored_not_honored() {
         .get("balanced_rerank")
         .and_then(|v| v.as_u64())
         .unwrap_or(0);
-    assert!(rr >= 1, "a zero rerank override must be ignored, executed rr = {rr}");
+    assert!(
+        rr >= 1,
+        "a zero rerank override must be ignored, executed rr = {rr}"
+    );
     let np = executed
         .get("balanced_nprobe")
         .and_then(|v| v.as_u64())
         .unwrap_or(0);
-    assert!(np >= 1, "an empty nprobe override must be ignored, executed np = {np}");
-    let residual = executed.get("residual").and_then(|v| v.as_bool()).unwrap_or(false);
-    assert!(!residual, "L2_RESIDUAL=maybe must not enable residual coding");
-    let manifest_text = std::fs::read_to_string(summary.run_dir.join("manifest.json"))
-        .unwrap_or_default();
+    assert!(
+        np >= 1,
+        "an empty nprobe override must be ignored, executed np = {np}"
+    );
+    let residual = executed
+        .get("residual")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    assert!(
+        !residual,
+        "L2_RESIDUAL=maybe must not enable residual coding"
+    );
+    let manifest_text =
+        std::fs::read_to_string(summary.run_dir.join("manifest.json")).unwrap_or_default();
     assert!(
         !manifest_text.contains("L2_BALANCED_RERANK=0")
             && !manifest_text.contains("L2_BALANCED_NPROBE=0"),
@@ -1010,7 +1102,10 @@ fn base_with_trailing_garbage_is_refused_by_name() {
     let root = TempRoot::new("px_stress_trail");
     let ds = healthy_dataset(&root.0, "set");
     // Append 7 garbage bytes after the last complete row.
-    let mut f = std::fs::OpenOptions::new().append(true).open(ds.join("base.fvecs")).unwrap();
+    let mut f = std::fs::OpenOptions::new()
+        .append(true)
+        .open(ds.join("base.fvecs"))
+        .unwrap();
     f.write_all(b"\xDE\xAD\xBE\xEF\xCA\xFE\x01").unwrap();
     drop(f);
     let cfg = pipeline_config(&root.0, "set", &root.0.join("res"));
@@ -1104,12 +1199,21 @@ fn stale_conversion_receipt_warns_and_the_run_still_measures() {
         summary.warnings
     );
     assert!(
-        summary.warnings.iter().any(|w| w.contains("receipt mismatch")),
+        summary
+            .warnings
+            .iter()
+            .any(|w| w.contains("receipt mismatch")),
         "the receipt mismatch must be carried in the run warnings: {:?}",
         summary.warnings
     );
-    let recall = summary.recall.as_ref().expect("GT present: recall measured");
-    assert!(recall.measured, "the run still measures against the real GT");
+    let recall = summary
+        .recall
+        .as_ref()
+        .expect("GT present: recall measured");
+    assert!(
+        recall.measured,
+        "the run still measures against the real GT"
+    );
 }
 
 /// TOCTOU at the file level: the dataset mutates BETWEEN the stage-04
@@ -1139,7 +1243,7 @@ fn dataset_mutated_between_fingerprint_and_read_is_refused_by_name() {
     let base_path = ds.join("base.fvecs");
     let base_path_for_watcher = base_path.clone();
     let results_root = root.0.join("res");
-    let watch_root = results_root.clone();
+    let watch_root = results_root.join("set").join("audit_dir");
     let swapped = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let swapped2 = Arc::clone(&swapped);
     let watcher = std::thread::spawn(move || {
@@ -1168,7 +1272,9 @@ fn dataset_mutated_between_fingerprint_and_read_is_refused_by_name() {
         for _ in 0..200 {
             let wrote = std::fs::write(
                 &base_path_for_watcher,
-                fvecs_bytes(20000, 24, |i, j| ((i * 57 + j * 11) % 199) as f32 * 0.02 - 1.0),
+                fvecs_bytes(20000, 24, |i, j| {
+                    ((i * 57 + j * 11) % 199) as f32 * 0.02 - 1.0
+                }),
             )
             .is_ok();
             if wrote {
@@ -1290,6 +1396,16 @@ fn run_dir_deleted_midrun_returns_without_panic() {
                 stage_log_complete,
                 "the summary must record all 10 stages, got {}",
                 summary.stages.len()
+            );
+            let persisted: serde_json::Value = serde_json::from_slice(
+                &std::fs::read(summary.run_dir.join("summary.json"))
+                    .expect("the final summary should be written"),
+            )
+            .expect("summary.json should contain valid JSON");
+            assert_eq!(
+                persisted["stages"].as_array().map(Vec::len),
+                Some(10),
+                "summary.json must include the final results-stage record"
             );
         }
         Err(e) => {
@@ -1465,9 +1581,10 @@ fn failed_stage_record_names_the_cause() {
         .iter()
         .find(|r| r.status == proxicord::events::StageStatus::Failed)
         .expect("some stage must have failed");
-    let err = failed.error.as_deref().expect(
-        "a failed stage record must carry its error message (F-PX-4) — it was None",
-    );
+    let err = failed
+        .error
+        .as_deref()
+        .expect("a failed stage record must carry its error message (F-PX-4) — it was None");
     assert!(
         err.contains("not whole") || err.contains("records"),
         "the carried message must NAME the byte-count defect, got: {err}"

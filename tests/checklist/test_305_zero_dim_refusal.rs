@@ -33,11 +33,16 @@ fn item_305_zero_dim_refusal() {
     )
     .map(|_| ())
     .expect_err("D=0 build_with_ids must refuse");
-    assert!(err.to_string().contains("dim must be positive"), "got: {err}");
+    assert!(
+        err.to_string().contains("dim must be positive"),
+        "got: {err}"
+    );
 
     // Engine entry: refused, no index published.
     let mut e = ProxicordEngine::new(small_config(40, 16));
-    let err = e.build(data.clone(), 0).expect_err("engine D=0 build must refuse");
+    let err = e
+        .build(data.clone(), 0)
+        .expect_err("engine D=0 build must refuse");
     assert!(err.contains("dim must be positive"), "got: {err}");
     assert!(!e.has_index(), "a refused build must not publish an index");
 

@@ -30,10 +30,20 @@ fn item_080_ninety_percent_flood_still_fills_k_with_live() {
     for qi in [950usize, 990, n - 1] {
         let q = vectors[qi * d..(qi + 1) * d].to_vec();
         let r = e.exact_search(&q, 10).expect("exact at 90% flood");
-        assert_eq!(r.hits.len(), 10, "K=10 must still return 10 live results at 90% purge");
-        assert!(r.hits.iter().all(|h| !purged_set.contains(&h.id)), "no tombstoned id resurfaced");
+        assert_eq!(
+            r.hits.len(),
+            10,
+            "K=10 must still return 10 live results at 90% purge"
+        );
+        assert!(
+            r.hits.iter().all(|h| !purged_set.contains(&h.id)),
+            "no tombstoned id resurfaced"
+        );
         // Live self-retrieval stays exact.
-        assert_eq!(r.hits[0].id, qi as u32, "a live row is still rank 1 for its own query");
+        assert_eq!(
+            r.hits[0].id, qi as u32,
+            "a live row is still rank 1 for its own query"
+        );
     }
 
     // The pipeline surface: immediate, only-live answers (n=1000 rides the

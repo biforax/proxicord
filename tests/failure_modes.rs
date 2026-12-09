@@ -54,13 +54,18 @@ fn fixture(
     name: &str,
     seed: u64,
     floor: f64,
-) -> (std::path::PathBuf, IvfIndex, CalibrationReport, CalibrationHeader) {
+) -> (
+    std::path::PathBuf,
+    IvfIndex,
+    CalibrationReport,
+    CalibrationHeader,
+) {
     let index_path = dir.join(format!("{name}.index"));
     let d = 16;
     let n = 4000;
     let cfg = L2Config::from_shape(n, d);
-    let built = IvfIndex::build(&corpus(n, d, seed), d, &cfg, RerankPrecision::F32)
-        .expect("fixture build");
+    let built =
+        IvfIndex::build(&corpus(n, d, seed), d, &cfg, RerankPrecision::F32).expect("fixture build");
     std::fs::write(&index_path, built.to_bytes()).expect("write index");
     let spec = CalibrationSpec {
         floor,
@@ -319,7 +324,9 @@ fn golden_header_hash_is_reproducible() {
         "the same artifact + spec must hash identically across runs"
     );
 
-    // The pin: compare against (or establish) the committed golden file.
+    // The pin includes engine_semver in the canonical header, so an intentional
+    // package version bump requires a reviewed golden update.
+    // Compare against (or establish) the committed golden file.
     let golden_path = Path::new("tests/fixtures/golden_synth.json");
     std::fs::create_dir_all(golden_path.parent().unwrap()).unwrap();
     let entry = format!("{{\"board\": \"golden-synth-4k-16d\", \"header_hash\": \"{h1}\"}}");
@@ -489,7 +496,10 @@ fn health_check_reports_degraded_on_an_impossible_floor() {
     assert!(matches!(healthy, HealthStatus::Healthy { .. }), "{healthy}");
     // Degraded at an unreachable floor (the honest "I can no longer hold 1.0").
     let degraded = verified.health_check(0.9999999);
-    assert!(matches!(degraded, HealthStatus::Degraded { .. }), "{degraded}");
+    assert!(
+        matches!(degraded, HealthStatus::Degraded { .. }),
+        "{degraded}"
+    );
     assert!(degraded.to_string().contains("Degraded"));
 }
 

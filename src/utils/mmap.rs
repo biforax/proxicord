@@ -22,6 +22,7 @@ use std::io;
 pub struct Mmap {
     ptr: *mut u8,
     len: usize,
+    owned: Option<Vec<u8>>,
     // Keep the handle alive: on Windows the section handle is closed right
     // after mapping (the view stays valid), but holding the file prevents
     // surprise delete/truncate races while the view is live.
@@ -92,10 +93,11 @@ impl Mmap {
             Ok(Self {
                 ptr: view.Value as *mut u8,
                 len: len as usize,
+                owned: None,
                 _file: file,
             })
         }
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(all(not(target_os = "windows"), not(target_arch = "wasm32")))]
         {
             use std::os::unix::io::AsRawFd;
             // SAFETY: mmap with PROT_READ over the file's length; the kernel
@@ -117,6 +119,21 @@ impl Mmap {
             Ok(Self {
                 ptr: ptr as *mut u8,
                 len: len as usize,
+                owned: None,
+                _file: file,
+            })
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            use std::io::Read;
+            let mut file = file;
+            let mut bytes = Vec::with_capacity(len as usize);
+            file.read_to_end(&mut bytes)?;
+            let len = bytes.len();
+            Ok(Self {
+                ptr: std::ptr::null_mut(),
+                len,
+                owned: Some(bytes),
                 _file: file,
             })
         }
@@ -135,6 +152,7 @@ impl Mmap {
         Self {
             ptr,
             len,
+            owned: None,
             _file: file,
         }
     }
@@ -181,21 +199,23 @@ impl Mmap {
             crate::utils::simd::trim_working_set();
             false
         }
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(all(not(target_os = "windows"), not(target_arch = "wasm32")))]
         {
             // SAFETY: `ptr`/`len` are the live mapping's range (page aligned
             // by mmap's own contract); the advice is purely a hint.
             unsafe {
-                libc::madvise(
-                    self.ptr as *mut libc::c_void,
-                    self.len,
-                    libc::MADV_DONTNEED,
-                ) == 0
+                libc::madvise(self.ptr as *mut libc::c_void, self.len, libc::MADV_DONTNEED) == 0
             }
         }
+        #[cfg(target_arch = "wasm32")]
+        false
     }
 
     pub fn as_bytes(&self) -> &[u8] {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(bytes) = &self.owned {
+            return bytes;
+        }
         // SAFETY: the mapping is alive for `self` (Drop unmaps), and
         // `len` bytes starting at `ptr` are readable (mmap contract).
         unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
@@ -222,7 +242,7 @@ impl Drop for Mmap {
                 });
             }
         }
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(all(not(target_os = "windows"), not(target_arch = "wasm32")))]
         {
             // SAFETY: `ptr`/`len` match the successful mmap in `map_readonly`.
             unsafe {

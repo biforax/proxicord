@@ -77,7 +77,10 @@ fn item_078_purging_the_hub_list_leaves_navigation_clean() {
         })
         .collect();
     truth.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-    assert_eq!(r.hits[0].id, truth[0].1, "live top-1 must be the f64 truth's top-1");
+    assert_eq!(
+        r.hits[0].id, truth[0].1,
+        "live top-1 must be the f64 truth's top-1"
+    );
     let top20: HashSet<u32> = truth[..20.min(truth.len())].iter().map(|t| t.1).collect();
     for h in &r.hits {
         assert!(

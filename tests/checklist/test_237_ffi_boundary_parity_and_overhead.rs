@@ -12,9 +12,7 @@
 //! ratio assertion).
 
 use crate::cx689::*;
-use proxicord::ffi::{
-    proxicord_close, proxicord_open, proxicord_search,
-};
+use proxicord::ffi::{proxicord_close, proxicord_open, proxicord_search};
 
 #[test]
 fn item_237_ffi_boundary_parity_and_overhead() {
@@ -25,9 +23,11 @@ fn item_237_ffi_boundary_parity_and_overhead() {
     let path = dir.path().join("ffi237.bin");
     // The C ABI opens through the storage loader — the artifact must carry
     // the full magic/version/checksum ENVELOPE (storage.save_index).
-    proxicord::engines::storage::StorageEngine::new(proxicord::engines::config::StorageConfig::default())
-        .save_index(&index, path.to_str().unwrap())
-        .expect("write artifact envelope");
+    proxicord::engines::storage::StorageEngine::new(
+        proxicord::engines::config::StorageConfig::default(),
+    )
+    .save_index(&index, path.to_str().unwrap())
+    .expect("write artifact envelope");
     let path_c = std::ffi::CString::new(path.to_str().unwrap()).expect("cstring");
 
     // Open through the C ABI.
@@ -46,7 +46,14 @@ fn item_237_ffi_boundary_parity_and_overhead() {
 
         let t0 = std::time::Instant::now();
         let got = unsafe {
-            proxicord_search(handle, q.as_ptr(), dim as i32, 10, out_ids.as_mut_ptr(), out_dists.as_mut_ptr())
+            proxicord_search(
+                handle,
+                q.as_ptr(),
+                dim as i32,
+                10,
+                out_ids.as_mut_ptr(),
+                out_dists.as_mut_ptr(),
+            )
         };
         ffi_us += t0.elapsed().as_micros();
         assert_eq!(got, 10, "FFI search must return k results, got {got}");
@@ -69,7 +76,10 @@ fn item_237_ffi_boundary_parity_and_overhead() {
 
         // Parity: ids AND distance bits.
         for i in 0..10 {
-            assert_eq!(out_ids[i], rust_hits[i].0, "q{qi} r{i}: id mismatch across the ABI");
+            assert_eq!(
+                out_ids[i], rust_hits[i].0,
+                "q{qi} r{i}: id mismatch across the ABI"
+            );
             assert_eq!(
                 out_dists[i].to_bits(),
                 rust_hits[i].1.to_bits(),

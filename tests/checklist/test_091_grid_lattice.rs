@@ -45,8 +45,14 @@ fn item_091_lattice_navigation_stays_exact() {
         let q = vectors[qi * d..(qi + 1) * d].to_vec();
         let hits = search_exact(&index, &engine, &budget, &q, 10);
         assert_wellformed(&hits, 10, n);
-        assert_eq!(hits[0].0, qi as u32, "lattice point {qi} must retrieve itself");
-        assert!(hits[0].1.abs() < 1e-3, "self distance ~0 (unique on the lattice)");
+        assert_eq!(
+            hits[0].0, qi as u32,
+            "lattice point {qi} must retrieve itself"
+        );
+        assert!(
+            hits[0].1.abs() < 1e-3,
+            "self distance ~0 (unique on the lattice)"
+        );
     }
 
     // The axis-aligned distance law: from the origin, d2 == 100 * (|x|+|y|+|z|)
@@ -69,12 +75,19 @@ fn item_091_lattice_navigation_stays_exact() {
     assert_eq!(hits[0].1, 0.0, "self distance exactly 0");
     let ring: Vec<(u32, f32)> = hits[1..4].to_vec();
     for (id, dist) in &ring {
-        assert_eq!(*dist, 100.0, "the first ring sits at exactly d2=100 (id {id})");
+        assert_eq!(
+            *dist, 100.0,
+            "the first ring sits at exactly d2=100 (id {id})"
+        );
     }
     let ring_ids: Vec<u32> = ring.iter().map(|h| h.0).collect();
     let mut sorted_ring = ring_ids.clone();
     sorted_ring.sort_unstable();
-    assert_eq!(sorted_ring, vec![1, 12, 144], "the ring is the 3 axis neighbors");
+    assert_eq!(
+        sorted_ring,
+        vec![1, 12, 144],
+        "the ring is the 3 axis neighbors"
+    );
 
     // recall@10 vs f64 truth (tie-tolerant at the boundary).
     let qm = vectors[800 * d..801 * d].to_vec();

@@ -294,7 +294,9 @@ impl fmt::Display for HealthStatus {
         write!(
             f,
             "Health({:.2}, failures={}, {})",
-            self.value, self.consecutive_failures, self.severity_label()
+            self.value,
+            self.consecutive_failures,
+            self.severity_label()
         )
     }
 }
@@ -536,7 +538,9 @@ impl HealthAggregator {
 
     /// Returns health for a specific component.
     pub fn component_health(&self, component: &str) -> f64 {
-        self.scores.lock().unwrap()
+        self.scores
+            .lock()
+            .unwrap()
             .get(component)
             .copied()
             .unwrap_or(0.5)
@@ -765,7 +769,8 @@ impl DependencyGraph {
             for edge in edges.iter().filter(|e| e.from == current) {
                 if !visited.contains(&edge.to) {
                     // Prefer nodes with fallbacks
-                    let has_fallback = nodes.get(&edge.to)
+                    let has_fallback = nodes
+                        .get(&edge.to)
                         .and_then(|n| n.fallback.as_ref())
                         .is_some();
 
@@ -789,7 +794,8 @@ impl DependencyGraph {
     /// Gets all fallback paths for a component.
     pub fn get_fallbacks(&self, component: &str) -> Vec<String> {
         let nodes = self.nodes.lock().unwrap();
-        nodes.get(component)
+        nodes
+            .get(component)
             .and_then(|n| n.fallback.as_ref())
             .map(|f| vec![f.clone()])
             .unwrap_or_default()
@@ -809,14 +815,13 @@ impl DependencyGraph {
         let base = node.criticality.weight();
 
         // Amplify by number of dependents (components that depend on this one)
-        let dependent_count = edges.iter()
-            .filter(|e| e.to == component)
-            .count();
+        let dependent_count = edges.iter().filter(|e| e.to == component).count();
 
         let dependent_amplification = 1.0 + (dependent_count as f64 * 0.1).min(1.0);
 
         // Amplify by critical path edges
-        let critical_edges = edges.iter()
+        let critical_edges = edges
+            .iter()
             .filter(|e| e.from == component && e.critical_path)
             .count();
 
@@ -842,7 +847,9 @@ impl DependencyGraph {
 
     /// Returns edges for a specific component.
     pub fn edges_for(&self, component: &str) -> Vec<GraphEdge> {
-        self.edges.lock().unwrap()
+        self.edges
+            .lock()
+            .unwrap()
             .iter()
             .filter(|e| e.from == component || e.to == component)
             .cloned()
@@ -855,7 +862,10 @@ impl DependencyGraph {
         let edges = self.edges.lock().unwrap();
 
         let healthy = nodes.values().filter(|n| n.health.value > 0.8).count();
-        let degraded = nodes.values().filter(|n| n.health.value > 0.3 && n.health.value <= 0.8).count();
+        let degraded = nodes
+            .values()
+            .filter(|n| n.health.value > 0.3 && n.health.value <= 0.8)
+            .count();
         let failed = nodes.values().filter(|n| n.health.value <= 0.3).count();
 
         let avg_health = if nodes.is_empty() {
@@ -957,7 +967,9 @@ impl DependencyGraphBuilder {
 
     /// Adds an edge.
     pub fn edge(self, from: &str, to: &str, edge_type: EdgeType, strength: f64) -> Self {
-        let _ = self.graph.add_edge(GraphEdge::new(from, to, edge_type, strength));
+        let _ = self
+            .graph
+            .add_edge(GraphEdge::new(from, to, edge_type, strength));
         self
     }
 
@@ -1045,8 +1057,12 @@ mod tests {
     #[test]
     fn test_graph_add_edge() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::High)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::High))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
 
         let edge = GraphEdge::new("a", "b", EdgeType::DependsOn, 0.9);
         graph.add_edge(edge).unwrap();
@@ -1073,26 +1089,42 @@ mod tests {
         graph.add_node(node_b).unwrap();
 
         // B depends on A
-        graph.add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9)).unwrap();
+        graph
+            .add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9))
+            .unwrap();
 
         // A fails
         graph.update_health("a", HealthStatus::failed());
 
         // B's health should be reduced
         let b_health = graph.calculate_health("b");
-        assert!(b_health.value < 1.0, "B health should be reduced: {}", b_health.value);
+        assert!(
+            b_health.value < 1.0,
+            "B health should be reduced: {}",
+            b_health.value
+        );
     }
 
     #[test]
     fn test_blast_radius() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
-        graph.add_node(make_node("c", "C", Criticality::Medium)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
+        graph
+            .add_node(make_node("c", "C", Criticality::Medium))
+            .unwrap();
 
         // A -> B -> C
-        graph.add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9)).unwrap();
-        graph.add_edge(GraphEdge::new("b", "c", EdgeType::ProvidesTo, 0.8)).unwrap();
+        graph
+            .add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9))
+            .unwrap();
+        graph
+            .add_edge(GraphEdge::new("b", "c", EdgeType::ProvidesTo, 0.8))
+            .unwrap();
 
         let blast = graph.calculate_blast_radius("a");
         assert!(blast.contains(&"b".to_string()));
@@ -1103,12 +1135,22 @@ mod tests {
     #[test]
     fn test_reverse_blast_radius() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
-        graph.add_node(make_node("c", "C", Criticality::Medium)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
+        graph
+            .add_node(make_node("c", "C", Criticality::Medium))
+            .unwrap();
 
-        graph.add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9)).unwrap();
-        graph.add_edge(GraphEdge::new("b", "c", EdgeType::ProvidesTo, 0.8)).unwrap();
+        graph
+            .add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9))
+            .unwrap();
+        graph
+            .add_edge(GraphEdge::new("b", "c", EdgeType::ProvidesTo, 0.8))
+            .unwrap();
 
         // C depends on B depends on A
         let deps = graph.reverse_blast_radius("c");
@@ -1119,12 +1161,22 @@ mod tests {
     #[test]
     fn test_fallback_path() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
-        graph.add_node(make_node("c", "C", Criticality::Medium)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
+        graph
+            .add_node(make_node("c", "C", Criticality::Medium))
+            .unwrap();
 
-        graph.add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9)).unwrap();
-        graph.add_edge(GraphEdge::new("b", "c", EdgeType::ProvidesTo, 0.8)).unwrap();
+        graph
+            .add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9))
+            .unwrap();
+        graph
+            .add_edge(GraphEdge::new("b", "c", EdgeType::ProvidesTo, 0.8))
+            .unwrap();
 
         let path = graph.find_fallback_path("a", "c");
         assert!(path.is_some());
@@ -1135,8 +1187,12 @@ mod tests {
     #[test]
     fn test_fallback_path_no_route() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
 
         let path = graph.find_fallback_path("a", "b");
         assert!(path.is_none());
@@ -1145,11 +1201,17 @@ mod tests {
     #[test]
     fn test_criticality_score() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
 
         // B depends on A (A has a dependent)
-        graph.add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9)).unwrap();
+        graph
+            .add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9))
+            .unwrap();
 
         let score_a = graph.criticality_score("a");
         let score_b = graph.criticality_score("b");
@@ -1161,8 +1223,12 @@ mod tests {
     #[test]
     fn test_graph_stats() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
 
         let stats = graph.stats();
         assert_eq!(stats.node_count, 2);
@@ -1195,8 +1261,12 @@ mod tests {
     #[test]
     fn test_graph_max_nodes() {
         let graph = DependencyGraph::with_limits(2, 10);
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
         assert_eq!(
             graph.add_node(make_node("c", "C", Criticality::Medium)),
             Err(GraphError::MaxNodesExceeded)
@@ -1206,9 +1276,15 @@ mod tests {
     #[test]
     fn test_graph_max_edges() {
         let graph = DependencyGraph::with_limits(10, 1);
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
-        graph.add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
+        graph
+            .add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9))
+            .unwrap();
         assert_eq!(
             graph.add_edge(GraphEdge::new("b", "a", EdgeType::ProvidesTo, 0.8)),
             Err(GraphError::MaxEdgesExceeded)
@@ -1218,9 +1294,15 @@ mod tests {
     #[test]
     fn test_remove_edges() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
-        graph.add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
+        graph
+            .add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9))
+            .unwrap();
 
         let removed = graph.remove_edges("a", "b");
         assert_eq!(removed, 1);
@@ -1245,7 +1327,9 @@ mod tests {
     #[test]
     fn test_graph_reset() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
         assert_eq!(graph.node_count(), 1);
 
         graph.reset();
@@ -1256,12 +1340,22 @@ mod tests {
     #[test]
     fn test_edges_for_component() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
-        graph.add_node(make_node("c", "C", Criticality::Medium)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
+        graph
+            .add_node(make_node("c", "C", Criticality::Medium))
+            .unwrap();
 
-        graph.add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9)).unwrap();
-        graph.add_edge(GraphEdge::new("b", "c", EdgeType::ProvidesTo, 0.8)).unwrap();
+        graph
+            .add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9))
+            .unwrap();
+        graph
+            .add_edge(GraphEdge::new("b", "c", EdgeType::ProvidesTo, 0.8))
+            .unwrap();
 
         let edges_a = graph.edges_for("a");
         assert_eq!(edges_a.len(), 1);
@@ -1273,9 +1367,15 @@ mod tests {
     #[test]
     fn test_remove_node_cleans_edges() {
         let graph = DependencyGraph::new();
-        graph.add_node(make_node("a", "A", Criticality::Critical)).unwrap();
-        graph.add_node(make_node("b", "B", Criticality::High)).unwrap();
-        graph.add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9)).unwrap();
+        graph
+            .add_node(make_node("a", "A", Criticality::Critical))
+            .unwrap();
+        graph
+            .add_node(make_node("b", "B", Criticality::High))
+            .unwrap();
+        graph
+            .add_edge(GraphEdge::new("a", "b", EdgeType::ProvidesTo, 0.9))
+            .unwrap();
 
         graph.remove_node("a");
         assert_eq!(graph.edge_count(), 0);
@@ -1290,11 +1390,13 @@ mod tests {
 
         // Add nodes
         for i in 0..10 {
-            graph.add_node(make_node(
-                &format!("n{}", i),
-                &format!("Node {}", i),
-                Criticality::High,
-            )).unwrap();
+            graph
+                .add_node(make_node(
+                    &format!("n{}", i),
+                    &format!("Node {}", i),
+                    Criticality::High,
+                ))
+                .unwrap();
         }
 
         let mut handles = vec![];
@@ -1318,7 +1420,10 @@ mod tests {
 
     #[test]
     fn test_graph_error_display() {
-        assert_eq!(format!("{}", GraphError::MaxNodesExceeded), "Maximum nodes exceeded");
+        assert_eq!(
+            format!("{}", GraphError::MaxNodesExceeded),
+            "Maximum nodes exceeded"
+        );
         assert_eq!(format!("{}", GraphError::NodeNotFound), "Node not found");
     }
 

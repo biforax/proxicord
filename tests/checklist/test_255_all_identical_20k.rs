@@ -10,8 +10,8 @@
 //| rebuild is deterministic (identical answers).
 
 use crate::cx689::*;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 #[test]
 fn item_255_all_identical_20k() {
@@ -52,7 +52,10 @@ fn item_255_all_identical_20k() {
     assert_hits_sorted_unique(&r.hits);
     for h in &r.hits {
         assert!((h.id as usize) < n, "id {} out of domain", h.id);
-        assert!(h.distance.is_finite(), "non-finite distance under identical data");
+        assert!(
+            h.distance.is_finite(),
+            "non-finite distance under identical data"
+        );
     }
     assert!(
         r.hits[0].distance.abs() < 1e-2,
@@ -64,5 +67,8 @@ fn item_255_all_identical_20k() {
     let mut e2 = ProxicordEngine::new(small_config(n, dim));
     e2.build(data, dim).expect("rebuild");
     let r2 = e2.search(&q, 100).expect("rebuild search");
-    assert_eq!(r.hits, r2.hits, "identical-corpus rebuild must answer identically");
+    assert_eq!(
+        r.hits, r2.hits,
+        "identical-corpus rebuild must answer identically"
+    );
 }

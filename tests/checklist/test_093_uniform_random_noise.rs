@@ -28,7 +28,10 @@ fn item_093_uniform_128d_hardest_case() {
     let t0 = Instant::now();
     let index = build(&vectors, d, &cfg);
     let build_ms = t0.elapsed().as_millis();
-    assert!(build_ms < 120_000, "the 128D build must stay bounded ({build_ms}ms)");
+    assert!(
+        build_ms < 120_000,
+        "the 128D build must stay bounded ({build_ms}ms)"
+    );
     let built = nlist_built(&index, d);
     let engine = RetrievalEngine::new(cfg.pipeline.clone());
     let budget = exact_budget(built, n);
@@ -57,7 +60,10 @@ fn item_093_uniform_128d_hardest_case() {
     // (d) The recall/nprobe curve: measured, reported, non-decreasing.
     let mut prev = -1.0f64;
     for nprobe in [8usize, 32, 128] {
-        let b = PathBudget { nprobe: nprobe.min(built), ..budget };
+        let b = PathBudget {
+            nprobe: nprobe.min(built),
+            ..budget
+        };
         let t = Instant::now();
         let mut total = 0.0f64;
         for qi in (0..n).step_by(60) {
@@ -74,7 +80,10 @@ fn item_093_uniform_128d_hardest_case() {
             "item 93 (informational): uniform 128D n={n} nprobe={nprobe} -> avg recall@10 = {avg:.3}, {}ms",
             lat
         );
-        assert!(avg >= prev, "recall must be non-decreasing in nprobe (superset argument)");
+        assert!(
+            avg >= prev,
+            "recall must be non-decreasing in nprobe (superset argument)"
+        );
         prev = avg;
     }
 }

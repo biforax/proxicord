@@ -11,7 +11,7 @@
 //! REPORTED, not asserted.
 
 use crate::common::{f16_config, synthetic};
-use proxicord::engines::config::{StorageConfig, RerankPrecision};
+use proxicord::engines::config::{RerankPrecision, StorageConfig};
 use proxicord::engines::index::IvfIndex;
 use proxicord::engines::storage::StorageEngine;
 use std::time::Instant;
@@ -27,20 +27,35 @@ fn item_205_mmap_prewarm_lane() {
     let index = IvfIndex::build(&corpus, dim, &f16_config(n, dim), RerankPrecision::F16)
         .expect("build F16");
     assert!(!index.rerank().is_file_backed(), "fixture starts resident");
-    assert!(index.rerank().resident_bytes() > 0, "fixture has real F16 bytes");
+    assert!(
+        index.rerank().resident_bytes() > 0,
+        "fixture has real F16 bytes"
+    );
 
     let dir = tempfile::tempdir().expect("tmp");
     let path_str = dir.path().join("idx205.bin").to_str().unwrap().to_string();
     let storage = StorageEngine::new(StorageConfig::default());
-    storage.save_index_file_backed(&index, &path_str).expect("file-backed save");
+    storage
+        .save_index_file_backed(&index, &path_str)
+        .expect("file-backed save");
     // The rerank sidecar exists beside the artifact.
     let sidecar = std::fs::metadata(format!("{path_str}.rerank")).expect("rerank sidecar");
-    assert!(sidecar.len() >= n as u64, "sidecar carries the packed F16 rows");
+    assert!(
+        sidecar.len() >= n as u64,
+        "sidecar carries the packed F16 rows"
+    );
 
     // Cold load: the store is mmap-backed with ZERO resident payload.
     let loaded = storage.load_index(&path_str).expect("cold load");
-    assert!(loaded.rerank().is_file_backed(), "loaded store must be mmap-backed");
-    assert_eq!(loaded.rerank().resident_bytes(), 0, "no heap payload behind the mmap");
+    assert!(
+        loaded.rerank().is_file_backed(),
+        "loaded store must be mmap-backed"
+    );
+    assert_eq!(
+        loaded.rerank().resident_bytes(),
+        0,
+        "no heap payload behind the mmap"
+    );
 
     // Query COLD (first touch: page faults), prewarm, query WARM: the hits
     // must be bit-identical.

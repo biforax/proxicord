@@ -10,8 +10,8 @@
 //! write-path wedge can never hang the suite (F-CL-3 lesson).
 
 use crate::cx689::*;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 #[test]
 fn item_156_insert_delete_same_id_hammer() {
@@ -81,8 +81,15 @@ fn item_156_insert_delete_same_id_hammer() {
             // Post-hammer: 99 stays gone; the adds all landed.
             let q = vec![0.5f32; dim];
             let x = engine.exact_search(&q, n + 120).expect("post-hammer exact");
-            assert!(!x.hits.iter().any(|h| h.id == 99), "99 resurfaced post-hammer");
-            assert_eq!(x.hits.len(), n + 120 - 1, "live count exact (n + adds - 1 purged)");
+            assert!(
+                !x.hits.iter().any(|h| h.id == 99),
+                "99 resurfaced post-hammer"
+            );
+            assert_eq!(
+                x.hits.len(),
+                n + 120 - 1,
+                "live count exact (n + adds - 1 purged)"
+            );
             done2.store(true, Ordering::Relaxed);
             ok2.store(true, Ordering::Relaxed);
         },

@@ -1,6 +1,6 @@
 [package]
 name = "proxicord"
-version = "0.2.0"
+version = "0.2.1"
 license = "AGPL-3.0"
 edition = "2021"
 default-run = "proxicord"
@@ -67,8 +67,6 @@ benchmark-pipeline = [
 # with no external workspace (see vendor/README.md). The vendored crates are
 # verbatim copies; only their internal `path =` edges were rewritten.
 [dependencies]
-# Fail-Safe Engine: failure detection, containment, notification
-biforax-failsafe-engine = { path = "vendor/failsafe_engine" }
 # System-level acceleration engine: single authority for hardware detection,
 # ISA dispatch, SIMD kernel selection, and parallel batch execution.
 # Routes distance computation, dot product, and top-k through certified
@@ -102,13 +100,6 @@ async-trait = "0.1"
 # and examples (the interface is async by contract; the engine itself is
 # fully synchronous — no async runtime is pulled in).
 futures = "0.3"
-# --search text queries: the query embedding goes through the dataset's own
-# embedding provider (the dbpedia-openai corpus is OpenAI text-embedding
-# 1536-d). reqwest is ALREADY in the dependency tree (failsafe_engine pulls
-# 0.12 with these exact features) — this edge declares reuse, it adds no new
-# crate to Cargo.lock. blocking + rustls-tls: no async runtime on the CLI path.
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
-
 # Dataset auto-download (benchmark-pipeline gate only; see [features]):
 # - tar + flate2: extract the TEXMEX sift.tar.gz (pure Rust, no C zlib).
 # - md5: verify the tarball against the MD5SUM the TEXMEX corpus publishes.
@@ -142,6 +133,17 @@ windows-sys = { version = "0.52", features = [
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Fail-Safe hooks and blocking HTTP are native CLI concerns; neither is part
+# of the Node WASM search module.
+biforax-failsafe-engine = { path = "vendor/failsafe_engine" }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+wasm-bindgen = "0.2"
+web-time = "1"
 
 [dev-dependencies]
 tempfile = "3.14"

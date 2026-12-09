@@ -6,7 +6,7 @@
 //! return a VALID result (hits <= k, sorted, unique ids, finite distances)
 //! or a named error — never panic, never fabricate.
 
-use crate::common::{build_engine_locked, assert_hits_sorted_unique};
+use crate::common::{assert_hits_sorted_unique, build_engine_locked};
 use rand::Rng;
 use rand::SeedableRng;
 
@@ -20,8 +20,14 @@ fn item_298_fuzz_query_api_bounded() {
     let mut refused = 0usize;
     for i in 0..5000 {
         // Query dim: mostly the real dim, sometimes garbage.
-        let qdim = if rng.gen_bool(0.7) { dim } else { rng.gen_range(0..64) };
-        let mut q: Vec<f32> = (0..qdim).map(|_| rng.gen::<f32>() * 1000.0 - 500.0).collect();
+        let qdim = if rng.gen_bool(0.7) {
+            dim
+        } else {
+            rng.gen_range(0..64)
+        };
+        let mut q: Vec<f32> = (0..qdim)
+            .map(|_| rng.gen::<f32>() * 1000.0 - 500.0)
+            .collect();
         // Poison: NaN / ±Inf / huge / subnormal injections.
         let poison = |q: &mut Vec<f32>, rng: &mut rand_chacha::ChaCha8Rng, value: f32| {
             if !q.is_empty() {
@@ -50,7 +56,10 @@ fn item_298_fuzz_query_api_bounded() {
                 );
                 assert_hits_sorted_unique(&res.hits);
                 for h in &res.hits {
-                    assert!(h.distance.is_finite(), "iter {i}: non-finite distance surfaced");
+                    assert!(
+                        h.distance.is_finite(),
+                        "iter {i}: non-finite distance surfaced"
+                    );
                     assert!(h.id < 800, "iter {i}: fabricated id {}", h.id);
                 }
             }
@@ -73,5 +82,8 @@ fn item_298_fuzz_query_api_bounded() {
         }
     }
     eprintln!("item 298 (measured): {ok} ok, {refused} refused over 5000 mutated queries");
-    assert!(ok > 0 && refused > 0, "the storm must exercise both outcomes");
+    assert!(
+        ok > 0 && refused > 0,
+        "the storm must exercise both outcomes"
+    );
 }

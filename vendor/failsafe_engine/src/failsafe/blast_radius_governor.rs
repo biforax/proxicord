@@ -11,8 +11,8 @@ use std::fmt;
 use std::sync::Mutex;
 use std::time::Instant;
 
-use super::dependency_graph::{DependencyGraph, Criticality};
-use super::taxonomy::{FailureClass, BlastRadius as TaxonomyBlastRadius, ContainmentStrategy};
+use super::dependency_graph::{Criticality, DependencyGraph};
+use super::taxonomy::{BlastRadius as TaxonomyBlastRadius, ContainmentStrategy, FailureClass};
 
 // =============================================================================
 // Data Scope
@@ -170,7 +170,11 @@ impl BlastRadiusInfo {
     pub fn containment_urgency(&self) -> f64 {
         let component_factor = (self.component_count as f64 / 10.0).min(1.0);
         let depth_factor = (self.dependency_depth as f64 / 5.0).min(1.0);
-        let critical_factor = if self.critical_components_affected { 0.8 } else { 0.2 };
+        let critical_factor = if self.critical_components_affected {
+            0.8
+        } else {
+            0.2
+        };
         let data_factor = self.data_scope.urgency_factor();
         let mutation_factor = self.mutation_scope.urgency_factor();
 
@@ -439,12 +443,12 @@ impl BlastRadiusGovernor {
         let data_scope = failure.data_scope.clone();
 
         // Determine affected operations
-        let affected_operations: HashSet<AffectedOperation> = if failure.affected_operations.is_empty()
-        {
-            self.infer_affected_operations(failure.failure_class)
-        } else {
-            failure.affected_operations.iter().cloned().collect()
-        };
+        let affected_operations: HashSet<AffectedOperation> =
+            if failure.affected_operations.is_empty() {
+                self.infer_affected_operations(failure.failure_class)
+            } else {
+                failure.affected_operations.iter().cloned().collect()
+            };
 
         // Calculate dependency depth
         let dependency_depth =
@@ -676,11 +680,12 @@ impl BlastRadiusGovernor {
             (FailureClass::SplitBrain, _) => ContainmentStrategy::Quarantine,
 
             // Network partition with wide blast = isolate
-            (FailureClass::NetworkPartition, TaxonomyBlastRadius::System | TaxonomyBlastRadius::Global) => {
-                ContainmentStrategy::Isolate {
-                    quarantine_reads: false,
-                }
-            }
+            (
+                FailureClass::NetworkPartition,
+                TaxonomyBlastRadius::System | TaxonomyBlastRadius::Global,
+            ) => ContainmentStrategy::Isolate {
+                quarantine_reads: false,
+            },
 
             // Large blast radius = more aggressive containment
             (_, TaxonomyBlastRadius::System | TaxonomyBlastRadius::Global) => {
@@ -847,11 +852,11 @@ impl BlastRadiusGovernor {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::dependency_graph::{
-        DependencyNode, GraphEdge, ComponentType, EdgeType, Criticality, TrustLevel,
-        HealthStatus, ResourceBudget, FailureMode,
+        ComponentType, Criticality, DependencyNode, EdgeType, FailureMode, GraphEdge, HealthStatus,
+        ResourceBudget, TrustLevel,
     };
+    use super::*;
 
     fn make_test_graph() -> DependencyGraph {
         let graph = DependencyGraph::new();
@@ -924,7 +929,10 @@ mod tests {
         let plan = governor.calculate_containment(&failure);
         assert_eq!(plan.failure_id, "FAIL-001");
         assert!(plan.blast_radius.component_count >= 1);
-        assert!(plan.blast_radius.affected_components.contains(&"retrieval".to_string()));
+        assert!(plan
+            .blast_radius
+            .affected_components
+            .contains(&"retrieval".to_string()));
     }
 
     #[test]
@@ -932,12 +940,8 @@ mod tests {
         let graph = make_test_graph();
         let governor = BlastRadiusGovernor::new(graph);
 
-        let failure = FailureEvent::new(
-            "FAIL-002",
-            FailureClass::DataCorruption,
-            "storage_hot",
-        )
-        .with_data_scope(DataScope::Persistent);
+        let failure = FailureEvent::new("FAIL-002", FailureClass::DataCorruption, "storage_hot")
+            .with_data_scope(DataScope::Persistent);
 
         let plan = governor.calculate_containment(&failure);
         assert_eq!(plan.strategy, ContainmentStrategy::Rollback);
@@ -999,11 +1003,8 @@ mod tests {
         let graph = make_test_graph();
         let governor = BlastRadiusGovernor::new(graph);
 
-        let failure = FailureEvent::new(
-            "FAIL-007",
-            FailureClass::InconsistentState,
-            "truth_engine",
-        );
+        let failure =
+            FailureEvent::new("FAIL-007", FailureClass::InconsistentState, "truth_engine");
 
         let plan = governor.calculate_containment(&failure);
         assert!(!plan.quarantine_actions.is_empty());
@@ -1098,20 +1099,15 @@ mod tests {
     #[test]
     fn test_data_scope_urgency() {
         assert_eq!(DataScope::None.urgency_factor(), 0.0);
-        assert!(
-            DataScope::InMemory.urgency_factor() < DataScope::Persistent.urgency_factor()
-        );
-        assert!(
-            DataScope::Persistent.urgency_factor() < DataScope::Global.urgency_factor()
-        );
+        assert!(DataScope::InMemory.urgency_factor() < DataScope::Persistent.urgency_factor());
+        assert!(DataScope::Persistent.urgency_factor() < DataScope::Global.urgency_factor());
     }
 
     #[test]
     fn test_mutation_scope_urgency() {
         assert_eq!(MutationScope::None.urgency_factor(), 0.0);
         assert!(
-            MutationScope::Local.urgency_factor()
-                < MutationScope::CrossComponent.urgency_factor()
+            MutationScope::Local.urgency_factor() < MutationScope::CrossComponent.urgency_factor()
         );
         assert!(
             MutationScope::CrossComponent.urgency_factor()

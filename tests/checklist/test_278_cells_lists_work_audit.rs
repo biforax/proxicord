@@ -44,5 +44,10 @@ fn item_278_cells_lists_work_audit() {
     );
     // Budget ceiling: probed lists can never exceed the built list count.
     let idx = engine.clone_index().expect("index");
-    assert!(lists_max <= idx.nlist, "lists_used {} > nlist {}", lists_max, idx.nlist);
+    assert!(
+        lists_max <= idx.nlist,
+        "lists_used {} > nlist {}",
+        lists_max,
+        idx.nlist
+    );
 }

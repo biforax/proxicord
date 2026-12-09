@@ -24,7 +24,9 @@ fn item_077_repopulate_with_fresh_ids_after_full_purge() {
         e.remove_vectors(&[id]).expect("purge");
     }
     let q_old = corpus(n, d, 1077);
-    let r = e.exact_search(&q_old[..d], 10).expect("exact after full purge");
+    let r = e
+        .exact_search(&q_old[..d], 10)
+        .expect("exact after full purge");
     assert!(r.hits.is_empty(), "fully purged: no old vector answers");
 
     // Re-population attempt with the OLD ids: refused by name (tombstones
@@ -34,10 +36,7 @@ fn item_077_repopulate_with_fresh_ids_after_full_purge() {
     let err = e
         .add_vectors_with_ids(&new_data, &old_ids, d)
         .expect_err("old ids must be refused after full purge");
-    assert!(
-        err.contains("duplicate or deleted vector ID"),
-        "got: {err}"
-    );
+    assert!(err.contains("duplicate or deleted vector ID"), "got: {err}");
 
     // The real re-population: fresh auto-assigned ids (never colliding with
     // the purged set), merged into the index.
@@ -48,15 +47,29 @@ fn item_077_repopulate_with_fresh_ids_after_full_purge() {
     // n counts PHYSICAL rows: the 100 tombstoned originals stay in the store
     // (tombstones are a query-time filter; physical removal is the rebuild,
     // item 86) plus the 100 re-populated rows.
-    assert_eq!(info.n, 2 * n, "the index holds the old (tombstoned) + new rows");
-    let live_count = e.exact_search(&new_data[..d], usize::MAX.min(400)).expect("live count");
-    assert_eq!(live_count.hits.len(), n, "exactly the re-populated rows are LIVE");
+    assert_eq!(
+        info.n,
+        2 * n,
+        "the index holds the old (tombstoned) + new rows"
+    );
+    let live_count = e
+        .exact_search(&new_data[..d], usize::MAX.min(400))
+        .expect("live count");
+    assert_eq!(
+        live_count.hits.len(),
+        n,
+        "exactly the re-populated rows are LIVE"
+    );
 
     // Full recall on the NEW vectors (fresh ids, >= n).
     for i in [0usize, 40, n - 1] {
         let q = new_data[i * d..(i + 1) * d].to_vec();
         let r = e.exact_search(&q, 5).expect("exact on new data");
-        assert_eq!(r.hits[0].id, (n + i) as u32, "new vector {i} self-retrievable under its fresh id");
+        assert_eq!(
+            r.hits[0].id,
+            (n + i) as u32,
+            "new vector {i} self-retrievable under its fresh id"
+        );
         let rp = e.search(&q, 5).expect("pipeline on new data");
         assert!(
             rp.hits.iter().all(|h| h.id >= n as u32),

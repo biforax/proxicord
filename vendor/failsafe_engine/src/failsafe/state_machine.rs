@@ -21,7 +21,10 @@ pub enum TransitionEvent {
     /// An anomaly was detected by the anomaly detector.
     AnomalyDetected { component: String, message: String },
     /// A failure was confirmed by the invariant engine.
-    FailureConfirmed { invariant_id: String, message: String },
+    FailureConfirmed {
+        invariant_id: String,
+        message: String,
+    },
     /// Containment is complete.
     ContainmentComplete { component: String },
     /// Recovery has been initiated.
@@ -53,7 +56,10 @@ impl fmt::Display for TransitionEvent {
             TransitionEvent::AnomalyDetected { component, message } => {
                 write!(f, "ANOMALY_DETECTED({}: {})", component, message)
             }
-            TransitionEvent::FailureConfirmed { invariant_id, message } => {
+            TransitionEvent::FailureConfirmed {
+                invariant_id,
+                message,
+            } => {
                 write!(f, "FAILURE_CONFIRMED({}: {})", invariant_id, message)
             }
             TransitionEvent::ContainmentComplete { component } => {
@@ -198,7 +204,10 @@ impl SafetyStateMachine {
         let target_state = self.resolve_target(&event)?;
 
         // Check if transition is allowed by charter
-        if !self.charter.is_transition_allowed(self.current_state, target_state) {
+        if !self
+            .charter
+            .is_transition_allowed(self.current_state, target_state)
+        {
             return Err(format!(
                 "Forbidden transition: {} → {} (event: {})",
                 self.current_state, target_state, event
@@ -239,9 +248,7 @@ impl SafetyStateMachine {
     fn resolve_target(&self, event: &TransitionEvent) -> Result<SafetyState, String> {
         match event {
             // Catastrophic threats can trigger EmergencyReadOnly from any state
-            TransitionEvent::CatastrophicThreat { .. } => {
-                Ok(SafetyState::EmergencyReadOnly)
-            }
+            TransitionEvent::CatastrophicThreat { .. } => Ok(SafetyState::EmergencyReadOnly),
 
             // Watchdog override forces the target state
             TransitionEvent::WatchdogOverride { target, .. } => Ok(*target),
@@ -400,7 +407,8 @@ mod tests {
         sm.transition(TransitionEvent::WarningDetected {
             component: "test".to_string(),
             message: "test".to_string(),
-        }).unwrap();
+        })
+        .unwrap();
 
         let result = sm.transition(TransitionEvent::IssueResolved {
             component: "test".to_string(),
@@ -446,51 +454,59 @@ mod tests {
         sm.transition(TransitionEvent::WarningDetected {
             component: "test".to_string(),
             message: "warning".to_string(),
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(sm.current_state(), SafetyState::Degraded);
 
         // Degraded → Suspected
         sm.transition(TransitionEvent::AnomalyDetected {
             component: "test".to_string(),
             message: "anomaly".to_string(),
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(sm.current_state(), SafetyState::Suspected);
 
         // Suspected → Containing
         sm.transition(TransitionEvent::FailureConfirmed {
             invariant_id: "SAFETY-001".to_string(),
             message: "failure".to_string(),
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(sm.current_state(), SafetyState::Containing);
 
         // Containing → Quarantined
         sm.transition(TransitionEvent::ContainmentComplete {
             component: "test".to_string(),
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(sm.current_state(), SafetyState::Quarantined);
 
         // Quarantined → Recovering
         sm.transition(TransitionEvent::RecoveryInitiated {
             component: "test".to_string(),
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(sm.current_state(), SafetyState::Recovering);
 
         // Recovering → Probation
         sm.transition(TransitionEvent::RecoveryComplete {
             component: "test".to_string(),
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(sm.current_state(), SafetyState::Probation);
 
         // Probation → Verified
         sm.transition(TransitionEvent::VerificationPassed {
             component: "test".to_string(),
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(sm.current_state(), SafetyState::Verified);
 
         // Verified → Normal
         sm.transition(TransitionEvent::VerificationComplete {
             component: "test".to_string(),
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(sm.current_state(), SafetyState::Normal);
     }
 
@@ -502,7 +518,8 @@ mod tests {
         sm.transition(TransitionEvent::WarningDetected {
             component: "test".to_string(),
             message: "test".to_string(),
-        }).unwrap();
+        })
+        .unwrap();
 
         assert_eq!(sm.history().len(), 1);
         assert_eq!(sm.history()[0].from, SafetyState::Normal);

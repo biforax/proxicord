@@ -29,11 +29,7 @@ fn dim_3_lattice_distances_are_exact_pythagoras() {
     let index = build(&vectors, d, &cfg);
     let q = [1.0f32, 2.0, 3.0];
     for i in 0..n {
-        let (x, y, z) = (
-            (i / 16) as f32,
-            ((i / 4) % 4) as f32,
-            (i % 4) as f32,
-        );
+        let (x, y, z) = ((i / 16) as f32, ((i / 4) % 4) as f32, (i % 4) as f32);
         let expect = (x - 1.0) * (x - 1.0) + (y - 2.0) * (y - 2.0) + (z - 3.0) * (z - 3.0);
         let d2 = index.rerank().dist(i as u32, &q);
         assert!(

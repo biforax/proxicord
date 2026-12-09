@@ -39,7 +39,10 @@ fn item_310_differential_vs_bruteforce() {
         );
         let s_ids: std::collections::HashSet<u32> = s.hits.iter().map(|h| h.id).collect();
         let x_ids: std::collections::HashSet<u32> = x.hits.iter().map(|h| h.id).collect();
-        assert_eq!(s_ids, x_ids, "step {step}: search lane diverged from brute force");
+        assert_eq!(
+            s_ids, x_ids,
+            "step {step}: search lane diverged from brute force"
+        );
         for hs in &s.hits {
             let hx = x.hits.iter().find(|h| h.id == hs.id).expect("id in exact");
             assert!(
@@ -56,9 +59,7 @@ fn item_310_differential_vs_bruteforce() {
     let mut purged: Vec<u32> = Vec::new();
     for step in 0..500 {
         if step % 25 == 0 && purged.len() < n - 50 {
-            let batch: Vec<u32> = (0..10)
-                .map(|_| rng.gen_range(0..n as u32))
-                .collect();
+            let batch: Vec<u32> = (0..10).map(|_| rng.gen_range(0..n as u32)).collect();
             e.remove_vectors(&batch).expect("purge");
             purged.extend(batch);
         }
@@ -102,7 +103,11 @@ fn item_310_differential_vs_bruteforce() {
         }
         // And no purged id leaks through the search lane either.
         for h in &s.hits {
-            assert!(!purged.contains(&h.id), "step {step}: purged id {} in search", h.id);
+            assert!(
+                !purged.contains(&h.id),
+                "step {step}: purged id {} in search",
+                h.id
+            );
         }
     }
 }

@@ -53,11 +53,7 @@ use super::dispatch::Isacaps;
 /// - `a` and `b` must point to at least `dim` f32 values.
 /// - Both pointers must be readable for `dim * sizeof(f32)` bytes.
 #[inline]
-pub unsafe fn l2_distance_scalar(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+pub unsafe fn l2_distance_scalar(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let mut sum = 0.0f32;
     let mut i = 0;
     // Process 4 elements at a time (manual unrolling for scalar path)
@@ -84,11 +80,7 @@ pub unsafe fn l2_distance_scalar(
 /// # Safety
 /// - `a` and `b` must point to at least `dim` f32 values.
 #[inline]
-pub unsafe fn dot_product_scalar(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+pub unsafe fn dot_product_scalar(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let mut sum = 0.0f32;
     let mut i = 0;
     while i + 4 <= dim {
@@ -144,11 +136,7 @@ pub unsafe fn l2_norm_squared_scalar(a: *const f32, dim: usize) -> f32 {
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "sse3")]
 #[inline]
-unsafe fn l2_distance_sse2(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+unsafe fn l2_distance_sse2(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let mut acc0 = _mm_setzero_ps();
     let mut acc1 = _mm_setzero_ps();
     let mut acc2 = _mm_setzero_ps();
@@ -205,11 +193,7 @@ unsafe fn l2_distance_sse2(
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "sse3")]
 #[inline]
-unsafe fn dot_product_sse2(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+unsafe fn dot_product_sse2(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let mut acc0 = _mm_setzero_ps();
     let mut acc1 = _mm_setzero_ps();
     let mut acc2 = _mm_setzero_ps();
@@ -217,15 +201,30 @@ unsafe fn dot_product_sse2(
     let mut i = 0;
 
     while i + 16 <= dim {
-        acc0 = _mm_add_ps(acc0, _mm_mul_ps(_mm_loadu_ps(a.add(i)), _mm_loadu_ps(b.add(i))));
-        acc1 = _mm_add_ps(acc1, _mm_mul_ps(_mm_loadu_ps(a.add(i + 4)), _mm_loadu_ps(b.add(i + 4))));
-        acc2 = _mm_add_ps(acc2, _mm_mul_ps(_mm_loadu_ps(a.add(i + 8)), _mm_loadu_ps(b.add(i + 8))));
-        acc3 = _mm_add_ps(acc3, _mm_mul_ps(_mm_loadu_ps(a.add(i + 12)), _mm_loadu_ps(b.add(i + 12))));
+        acc0 = _mm_add_ps(
+            acc0,
+            _mm_mul_ps(_mm_loadu_ps(a.add(i)), _mm_loadu_ps(b.add(i))),
+        );
+        acc1 = _mm_add_ps(
+            acc1,
+            _mm_mul_ps(_mm_loadu_ps(a.add(i + 4)), _mm_loadu_ps(b.add(i + 4))),
+        );
+        acc2 = _mm_add_ps(
+            acc2,
+            _mm_mul_ps(_mm_loadu_ps(a.add(i + 8)), _mm_loadu_ps(b.add(i + 8))),
+        );
+        acc3 = _mm_add_ps(
+            acc3,
+            _mm_mul_ps(_mm_loadu_ps(a.add(i + 12)), _mm_loadu_ps(b.add(i + 12))),
+        );
         i += 16;
     }
 
     while i + 4 <= dim {
-        acc0 = _mm_add_ps(acc0, _mm_mul_ps(_mm_loadu_ps(a.add(i)), _mm_loadu_ps(b.add(i))));
+        acc0 = _mm_add_ps(
+            acc0,
+            _mm_mul_ps(_mm_loadu_ps(a.add(i)), _mm_loadu_ps(b.add(i))),
+        );
         i += 4;
     }
 
@@ -250,9 +249,9 @@ unsafe fn hadd_f32_sse(v: __m128) -> f32 {
     // [a, b, c, d] → [a+b, c+d, a+b, c+d]
     let shuf = _mm_movehdup_ps(v); // [b, b, d, d] (SSE3)
     let sums = _mm_add_ps(v, shuf); // [a+b, a+b, c+d, c+d]
-    // [a+b, a+b, c+d, c+d] → [c+d, c+d, a+b, a+b]
+                                    // [a+b, a+b, c+d, c+d] → [c+d, c+d, a+b, a+b]
     let shuf2 = _mm_movehl_ps(sums, sums); // [c+d, c+d, a+b, a+b]
-    // [a+b+c+d, ...]
+                                           // [a+b+c+d, ...]
     _mm_cvtss_f32(_mm_add_ss(sums, shuf2))
 }
 
@@ -271,11 +270,7 @@ unsafe fn hadd_f32_sse(v: __m128) -> f32 {
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,fma")]
 #[inline]
-pub unsafe fn l2_distance_avx2_fma(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+pub unsafe fn l2_distance_avx2_fma(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let mut acc0 = _mm256_setzero_ps();
     let mut acc1 = _mm256_setzero_ps();
     let mut acc2 = _mm256_setzero_ps();
@@ -335,11 +330,7 @@ pub unsafe fn l2_distance_avx2_fma(
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,fma")]
 #[inline]
-pub unsafe fn dot_product_avx2_fma(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+pub unsafe fn dot_product_avx2_fma(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let mut acc0 = _mm256_setzero_ps();
     let mut acc1 = _mm256_setzero_ps();
     let mut acc2 = _mm256_setzero_ps();
@@ -348,9 +339,21 @@ pub unsafe fn dot_product_avx2_fma(
 
     while i + 32 <= dim {
         acc0 = _mm256_fmadd_ps(_mm256_loadu_ps(a.add(i)), _mm256_loadu_ps(b.add(i)), acc0);
-        acc1 = _mm256_fmadd_ps(_mm256_loadu_ps(a.add(i + 8)), _mm256_loadu_ps(b.add(i + 8)), acc1);
-        acc2 = _mm256_fmadd_ps(_mm256_loadu_ps(a.add(i + 16)), _mm256_loadu_ps(b.add(i + 16)), acc2);
-        acc3 = _mm256_fmadd_ps(_mm256_loadu_ps(a.add(i + 24)), _mm256_loadu_ps(b.add(i + 24)), acc3);
+        acc1 = _mm256_fmadd_ps(
+            _mm256_loadu_ps(a.add(i + 8)),
+            _mm256_loadu_ps(b.add(i + 8)),
+            acc1,
+        );
+        acc2 = _mm256_fmadd_ps(
+            _mm256_loadu_ps(a.add(i + 16)),
+            _mm256_loadu_ps(b.add(i + 16)),
+            acc2,
+        );
+        acc3 = _mm256_fmadd_ps(
+            _mm256_loadu_ps(a.add(i + 24)),
+            _mm256_loadu_ps(b.add(i + 24)),
+            acc3,
+        );
         i += 32;
     }
 
@@ -437,11 +440,7 @@ unsafe fn hadd_f32_avx(v: __m256) -> f32 {
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx512f")]
 #[inline]
-unsafe fn l2_distance_avx512(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+unsafe fn l2_distance_avx512(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let mut acc0 = _mm512_setzero_ps();
     let mut acc1 = _mm512_setzero_ps();
     let mut acc2 = _mm512_setzero_ps();
@@ -498,11 +497,7 @@ unsafe fn l2_distance_avx512(
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx512f")]
 #[inline]
-unsafe fn dot_product_avx512(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+unsafe fn dot_product_avx512(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let mut acc0 = _mm512_setzero_ps();
     let mut acc1 = _mm512_setzero_ps();
     let mut acc2 = _mm512_setzero_ps();
@@ -511,9 +506,21 @@ unsafe fn dot_product_avx512(
 
     while i + 64 <= dim {
         acc0 = _mm512_fmadd_ps(_mm512_loadu_ps(a.add(i)), _mm512_loadu_ps(b.add(i)), acc0);
-        acc1 = _mm512_fmadd_ps(_mm512_loadu_ps(a.add(i + 16)), _mm512_loadu_ps(b.add(i + 16)), acc1);
-        acc2 = _mm512_fmadd_ps(_mm512_loadu_ps(a.add(i + 32)), _mm512_loadu_ps(b.add(i + 32)), acc2);
-        acc3 = _mm512_fmadd_ps(_mm512_loadu_ps(a.add(i + 48)), _mm512_loadu_ps(b.add(i + 48)), acc3);
+        acc1 = _mm512_fmadd_ps(
+            _mm512_loadu_ps(a.add(i + 16)),
+            _mm512_loadu_ps(b.add(i + 16)),
+            acc1,
+        );
+        acc2 = _mm512_fmadd_ps(
+            _mm512_loadu_ps(a.add(i + 32)),
+            _mm512_loadu_ps(b.add(i + 32)),
+            acc2,
+        );
+        acc3 = _mm512_fmadd_ps(
+            _mm512_loadu_ps(a.add(i + 48)),
+            _mm512_loadu_ps(b.add(i + 48)),
+            acc3,
+        );
         i += 64;
     }
 
@@ -542,11 +549,7 @@ unsafe fn dot_product_avx512(
 /// - `a` and `b` must point to at least `dim` f32 values.
 /// - Both must be readable for `dim * 4` bytes.
 #[inline]
-pub unsafe fn l2_distance(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+pub unsafe fn l2_distance(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let isa = Isacaps::global();
 
     #[cfg(target_arch = "x86_64")]
@@ -570,11 +573,7 @@ pub unsafe fn l2_distance(
 /// # Safety
 /// - `a` and `b` must point to at least `dim` f32 values.
 #[inline]
-pub unsafe fn dot_product(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+pub unsafe fn dot_product(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let isa = Isacaps::global();
 
     #[cfg(target_arch = "x86_64")]
@@ -616,11 +615,7 @@ pub unsafe fn l2_norm_squared(a: *const f32, dim: usize) -> f32 {
 /// # Safety
 /// - `a` and `b` must point to at least `dim` f32 values.
 #[inline]
-pub unsafe fn cosine_similarity(
-    a: *const f32,
-    b: *const f32,
-    dim: usize,
-) -> f32 {
+pub unsafe fn cosine_similarity(a: *const f32, b: *const f32, dim: usize) -> f32 {
     let dot = dot_product(a, b, dim);
     let norm_a = l2_norm_squared(a, dim).sqrt();
     let norm_b = l2_norm_squared(b, dim).sqrt();
@@ -817,7 +812,9 @@ pub unsafe fn dot_product_batch_parallel(
         for (tid, output_chunk) in output_slice.chunks_mut(chunk_size).enumerate() {
             let start = tid * chunk_size;
             let len = output_chunk.len();
-            if len == 0 { continue; }
+            if len == 0 {
+                continue;
+            }
             let q = SendConstPtr(query);
             let db = SendConstPtr(database);
             s.spawn(move || {
@@ -950,7 +947,13 @@ pub fn l2_distance_batch_safe(
         return Err(ABI_ERR_INVALID_INPUT);
     }
     unsafe {
-        l2_distance_batch(query.as_ptr(), database.as_ptr(), dim, n, output.as_mut_ptr());
+        l2_distance_batch(
+            query.as_ptr(),
+            database.as_ptr(),
+            dim,
+            n,
+            output.as_mut_ptr(),
+        );
     }
     Ok(())
 }
@@ -978,7 +981,13 @@ pub fn l2_distance_batch_parallel_safe(
         return Err(ABI_ERR_INVALID_INPUT);
     }
     unsafe {
-        l2_distance_batch_parallel(query.as_ptr(), database.as_ptr(), dim, n, output.as_mut_ptr());
+        l2_distance_batch_parallel(
+            query.as_ptr(),
+            database.as_ptr(),
+            dim,
+            n,
+            output.as_mut_ptr(),
+        );
     }
     Ok(())
 }
@@ -1004,7 +1013,13 @@ pub fn dot_product_batch_parallel_safe(
         return Err(ABI_ERR_INVALID_INPUT);
     }
     unsafe {
-        dot_product_batch_parallel(query.as_ptr(), database.as_ptr(), dim, n, output.as_mut_ptr());
+        dot_product_batch_parallel(
+            query.as_ptr(),
+            database.as_ptr(),
+            dim,
+            n,
+            output.as_mut_ptr(),
+        );
     }
     Ok(())
 }
@@ -1018,11 +1033,7 @@ pub fn dot_product_batch_parallel_safe(
 /// # Safety
 /// - `a` and `b` must point to at least `dim` f64 values.
 #[inline]
-pub unsafe fn dot_product_f64_scalar(
-    a: *const f64,
-    b: *const f64,
-    dim: usize,
-) -> f64 {
+pub unsafe fn dot_product_f64_scalar(a: *const f64, b: *const f64, dim: usize) -> f64 {
     let mut sum = 0.0;
     let mut i = 0;
     while i + 4 <= dim {
@@ -1042,11 +1053,7 @@ pub unsafe fn dot_product_f64_scalar(
 /// AVX2+FMA f64 dot product (x86_64).
 #[cfg(target_arch = "x86_64")]
 #[inline]
-unsafe fn dot_product_f64_avx2(
-    a: *const f64,
-    b: *const f64,
-    dim: usize,
-) -> f64 {
+unsafe fn dot_product_f64_avx2(a: *const f64, b: *const f64, dim: usize) -> f64 {
     use std::arch::x86_64::*;
     let mut i = 0;
     let mut acc = _mm256_setzero_pd();
@@ -1076,11 +1083,7 @@ unsafe fn dot_product_f64_avx2(
 /// # Safety
 /// - `a` and `b` must point to at least `dim` f64 values.
 #[inline]
-pub unsafe fn dot_product_f64(
-    a: *const f64,
-    b: *const f64,
-    dim: usize,
-) -> f64 {
+pub unsafe fn dot_product_f64(a: *const f64, b: *const f64, dim: usize) -> f64 {
     let isa = Isacaps::global();
 
     #[cfg(target_arch = "x86_64")]
@@ -1098,10 +1101,7 @@ pub unsafe fn dot_product_f64(
 /// # Safety
 /// - `a` must point to at least `dim` f64 values.
 #[inline]
-pub unsafe fn l2_norm_squared_f64(
-    a: *const f64,
-    dim: usize,
-) -> f64 {
+pub unsafe fn l2_norm_squared_f64(a: *const f64, dim: usize) -> f64 {
     dot_product_f64(a, a, dim)
 }
 
@@ -1110,11 +1110,7 @@ pub unsafe fn l2_norm_squared_f64(
 /// # Safety
 /// - `a` and `b` must point to at least `dim` f64 values.
 #[inline]
-pub unsafe fn cosine_similarity_f64(
-    a: *const f64,
-    b: *const f64,
-    dim: usize,
-) -> f64 {
+pub unsafe fn cosine_similarity_f64(a: *const f64, b: *const f64, dim: usize) -> f64 {
     let dot = dot_product_f64(a, b, dim);
     let norm_a = l2_norm_squared_f64(a, dim).sqrt();
     let norm_b = l2_norm_squared_f64(b, dim).sqrt();
@@ -1129,12 +1125,7 @@ pub unsafe fn cosine_similarity_f64(
 /// # Safety
 /// - `a`, `b`, `w` must point to at least `dim` values.
 #[inline]
-pub unsafe fn weighted_dot_f64(
-    a: *const f64,
-    b: *const f64,
-    w: *const f64,
-    dim: usize,
-) -> f64 {
+pub unsafe fn weighted_dot_f64(a: *const f64, b: *const f64, w: *const f64, dim: usize) -> f64 {
     let mut sum = 0.0;
     let mut i = 0;
     while i + 4 <= dim {
@@ -1203,7 +1194,10 @@ mod tests {
     fn l2_distance_identical_vectors() {
         let a = aligned_vec(&[1.0, 2.0, 3.0, 4.0]);
         let result = l2_distance_safe(&a, &a).unwrap();
-        assert!((result - 0.0).abs() < 1e-6, "identical vectors → 0: {result}");
+        assert!(
+            (result - 0.0).abs() < 1e-6,
+            "identical vectors → 0: {result}"
+        );
     }
 
     #[test]
@@ -1236,7 +1230,10 @@ mod tests {
     fn dot_product_identical() {
         let a = aligned_vec(&[1.0, 2.0, 3.0, 4.0]);
         let result = dot_product_safe(&a, &a).unwrap();
-        assert!((result - 30.0).abs() < 1e-5, "dot(a,a) = 1+4+9+16 = 30: {result}");
+        assert!(
+            (result - 30.0).abs() < 1e-5,
+            "dot(a,a) = 1+4+9+16 = 30: {result}"
+        );
     }
 
     #[test]
@@ -1268,8 +1265,14 @@ mod tests {
 
     #[test]
     fn mismatched_lengths_error() {
-        assert_eq!(l2_distance_safe(&[1.0], &[1.0, 2.0]), Err(ABI_ERR_DIMENSION));
-        assert_eq!(dot_product_safe(&[1.0], &[1.0, 2.0]), Err(ABI_ERR_DIMENSION));
+        assert_eq!(
+            l2_distance_safe(&[1.0], &[1.0, 2.0]),
+            Err(ABI_ERR_DIMENSION)
+        );
+        assert_eq!(
+            dot_product_safe(&[1.0], &[1.0, 2.0]),
+            Err(ABI_ERR_DIMENSION)
+        );
     }
 
     #[test]
@@ -1302,7 +1305,10 @@ mod tests {
         let a: Vec<f64> = vec![1.0, 2.0, 3.0, 4.0];
         let b: Vec<f64> = vec![4.0, 3.0, 2.0, 1.0];
         let result = dot_product_f64_safe(&a, &b).unwrap();
-        assert!((result - 20.0).abs() < 1e-10, "f64 dot = 4+6+6+4 = 20: {result}");
+        assert!(
+            (result - 20.0).abs() < 1e-10,
+            "f64 dot = 4+6+6+4 = 20: {result}"
+        );
     }
 
     #[test]
@@ -1318,7 +1324,10 @@ mod tests {
     fn cosine_similarity_f64_identical() {
         let a: Vec<f64> = vec![1.0, 0.0, 0.0];
         let result = cosine_similarity_f64_safe(&a, &a).unwrap();
-        assert!((result - 1.0).abs() < 1e-10, "f64 cosine identical = 1: {result}");
+        assert!(
+            (result - 1.0).abs() < 1e-10,
+            "f64 cosine identical = 1: {result}"
+        );
     }
 
     #[test]
@@ -1336,13 +1345,22 @@ mod tests {
         let w: Vec<f64> = vec![1.0, 0.5, 0.0];
         let result = weighted_dot_f64_safe(&a, &b, &w).unwrap();
         // 1*4*1 + 2*5*0.5 + 3*6*0 = 4 + 5 + 0 = 9
-        assert!((result - 9.0).abs() < 1e-10, "f64 weighted dot = 9: {result}");
+        assert!(
+            (result - 9.0).abs() < 1e-10,
+            "f64 weighted dot = 9: {result}"
+        );
     }
 
     #[test]
     fn f64_mismatched_lengths_error() {
-        assert_eq!(dot_product_f64_safe(&[1.0], &[1.0, 2.0]), Err(ABI_ERR_DIMENSION));
-        assert_eq!(cosine_similarity_f64_safe(&[1.0], &[1.0, 2.0]), Err(ABI_ERR_DIMENSION));
+        assert_eq!(
+            dot_product_f64_safe(&[1.0], &[1.0, 2.0]),
+            Err(ABI_ERR_DIMENSION)
+        );
+        assert_eq!(
+            cosine_similarity_f64_safe(&[1.0], &[1.0, 2.0]),
+            Err(ABI_ERR_DIMENSION)
+        );
     }
 
     #[test]

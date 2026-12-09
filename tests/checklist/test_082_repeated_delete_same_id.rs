@@ -42,22 +42,44 @@ fn item_082_ten_purges_of_one_id_are_idempotent_and_honest() {
     // Idempotency: 42 is gone and stays gone; the live surface is intact.
     for k in [1usize, 10, 100] {
         let r = e.exact_search(&q42, k).expect("exact");
-        assert!(r.hits.iter().all(|h| h.id != 42), "42 must never resurface (k={k})");
+        assert!(
+            r.hits.iter().all(|h| h.id != 42),
+            "42 must never resurface (k={k})"
+        );
         let rp = e.search(&q42, k).expect("pipeline");
-        assert!(rp.hits.iter().all(|h| h.id != 42), "pipeline must honor the tombstone (k={k})");
+        assert!(
+            rp.hits.iter().all(|h| h.id != 42),
+            "pipeline must honor the tombstone (k={k})"
+        );
     }
 
     // Accurate live count: exactly ONE delete counted across 10 calls.
-    assert_eq!(counter(&e, "vector_deletes"), 1, "9 of the 10 purges were no-ops");
+    assert_eq!(
+        counter(&e, "vector_deletes"),
+        1,
+        "9 of the 10 purges were no-ops"
+    );
 
     // Distinct ids still count individually.
-    e.remove_vectors(&[7, 8, 9]).expect("purge three distinct ids");
-    assert_eq!(counter(&e, "vector_deletes"), 4, "3 distinct ids = 3 more honest deletes");
+    e.remove_vectors(&[7, 8, 9])
+        .expect("purge three distinct ids");
+    assert_eq!(
+        counter(&e, "vector_deletes"),
+        4,
+        "3 distinct ids = 3 more honest deletes"
+    );
     e.remove_vectors(&[7]).expect("repeat purge");
-    assert_eq!(counter(&e, "vector_deletes"), 4, "a repeated id never double-counts");
+    assert_eq!(
+        counter(&e, "vector_deletes"),
+        4,
+        "a repeated id never double-counts"
+    );
 
     // The rest of the index is untouched.
     let r = e.exact_search(&q42, 10).expect("exact");
     assert_eq!(r.hits.len(), 10, "live neighbors still answer");
-    assert!(r.hits.iter().all(|h| h.id != 42 && h.id != 7 && h.id != 8 && h.id != 9));
+    assert!(r
+        .hits
+        .iter()
+        .all(|h| h.id != 42 && h.id != 7 && h.id != 8 && h.id != 9));
 }

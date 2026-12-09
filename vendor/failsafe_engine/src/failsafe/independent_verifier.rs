@@ -35,11 +35,12 @@ impl VerificationDimension {
 
     /// Whether failure in this dimension is critical (blocks authorization)
     pub fn is_critical(&self) -> bool {
-        matches!(self,
+        matches!(
+            self,
             VerificationDimension::EvidenceIntegrity
-            | VerificationDimension::StateCorrectness
-            | VerificationDimension::InvariantPreservation
-            | VerificationDimension::SafetyKernelConsistency
+                | VerificationDimension::StateCorrectness
+                | VerificationDimension::InvariantPreservation
+                | VerificationDimension::SafetyKernelConsistency
         )
     }
 }
@@ -164,7 +165,9 @@ impl IndepVerificationResult {
     pub fn failed_count(&self) -> usize {
         match self {
             IndepVerificationResult::Authorized => 0,
-            IndepVerificationResult::Denied { failed_dimensions, .. } => failed_dimensions.len(),
+            IndepVerificationResult::Denied {
+                failed_dimensions, ..
+            } => failed_dimensions.len(),
         }
     }
 }
@@ -173,12 +176,18 @@ impl fmt::Display for IndepVerificationResult {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             IndepVerificationResult::Authorized => write!(f, "✅ AUTHORIZED"),
-            IndepVerificationResult::Denied { failed_dimensions, .. } => {
+            IndepVerificationResult::Denied {
+                failed_dimensions, ..
+            } => {
                 write!(
                     f,
                     "❌ DENIED ({} failed: [{}])",
                     failed_dimensions.len(),
-                    failed_dimensions.iter().map(|d| d.to_string()).collect::<Vec<_>>().join(", "),
+                    failed_dimensions
+                        .iter()
+                        .map(|d| d.to_string())
+                        .collect::<Vec<_>>()
+                        .join(", "),
                 )
             }
         }
@@ -199,7 +208,11 @@ pub struct DimensionResult {
 impl fmt::Display for DimensionResult {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let status = if self.passed { "✅" } else { "❌" };
-        write!(f, "{} {}: {:.2} - {}", status, self.dimension, self.score, self.detail)
+        write!(
+            f,
+            "{} {}: {:.2} - {}",
+            status, self.dimension, self.score, self.detail
+        )
     }
 }
 
@@ -241,9 +254,10 @@ impl IndepVerificationEngine {
 
     /// Verify evidence integrity
     pub fn verify_evidence(&self, claim: &RecoveryClaim) -> DimensionResult {
-        let valid = self.valid_evidence_hashes.lock().map_or(false, |hashes| {
-            hashes.contains(&claim.evidence_hash)
-        });
+        let valid = self
+            .valid_evidence_hashes
+            .lock()
+            .map_or(false, |hashes| hashes.contains(&claim.evidence_hash));
 
         DimensionResult {
             dimension: VerificationDimension::EvidenceIntegrity,
@@ -252,16 +266,20 @@ impl IndepVerificationEngine {
             detail: if valid {
                 "Evidence hash verified".to_string()
             } else {
-                format!("Evidence hash {:#018x} not in valid store", claim.evidence_hash)
+                format!(
+                    "Evidence hash {:#018x} not in valid store",
+                    claim.evidence_hash
+                )
             },
         }
     }
 
     /// Verify state correctness
     pub fn verify_state(&self, claim: &RecoveryClaim) -> DimensionResult {
-        let valid = self.valid_state_hashes.lock().map_or(false, |hashes| {
-            hashes.contains(&claim.state_hash)
-        });
+        let valid = self
+            .valid_state_hashes
+            .lock()
+            .map_or(false, |hashes| hashes.contains(&claim.state_hash));
 
         DimensionResult {
             dimension: VerificationDimension::StateCorrectness,
@@ -277,8 +295,8 @@ impl IndepVerificationEngine {
 
     /// Verify invariant preservation
     pub fn verify_invariants(&self, claim: &RecoveryClaim) -> DimensionResult {
-        let all_passed = claim.invariants_checked > 0
-            && claim.invariants_passed == claim.invariants_checked;
+        let all_passed =
+            claim.invariants_checked > 0 && claim.invariants_passed == claim.invariants_checked;
 
         let score = if claim.invariants_checked == 0 {
             0.5
@@ -291,7 +309,10 @@ impl IndepVerificationEngine {
             passed: all_passed,
             score,
             detail: if all_passed {
-                format!("{}/{} invariants passed", claim.invariants_passed, claim.invariants_checked)
+                format!(
+                    "{}/{} invariants passed",
+                    claim.invariants_passed, claim.invariants_checked
+                )
             } else {
                 format!(
                     "Only {}/{} invariants passed",
@@ -366,9 +387,10 @@ impl SafetyKernelConnector {
 
     /// Verify state with the Safety Kernel (independent check)
     pub fn verify_state(&self, claim: &RecoveryClaim) -> DimensionResult {
-        let valid = self.trusted_hashes.lock().map_or(false, |hashes| {
-            hashes.contains(&claim.state_hash)
-        });
+        let valid = self
+            .trusted_hashes
+            .lock()
+            .map_or(false, |hashes| hashes.contains(&claim.state_hash));
 
         let result = DimensionResult {
             dimension: VerificationDimension::SafetyKernelConsistency,
@@ -442,11 +464,14 @@ impl IndependentAuthorityRestorer {
         }
 
         if self.require_all_critical {
-            let critical: Vec<VerificationDimension> = VerificationDimension::all().iter()
-                .filter(|d| d.is_critical()).copied().collect();
-            return critical.iter().all(|dim| {
-                results.iter().any(|r| r.dimension == *dim && r.passed)
-            });
+            let critical: Vec<VerificationDimension> = VerificationDimension::all()
+                .iter()
+                .filter(|d| d.is_critical())
+                .copied()
+                .collect();
+            return critical
+                .iter()
+                .all(|dim| results.iter().any(|r| r.dimension == *dim && r.passed));
         }
 
         true
@@ -525,7 +550,8 @@ impl fmt::Display for VerifierStats {
         write!(
             f,
             "VerifierStats: {} verifications, {:.1}% authorized, avg {:.1} dimensions passed",
-            self.total_verifications, self.authorization_rate() * 100.0,
+            self.total_verifications,
+            self.authorization_rate() * 100.0,
             self.avg_dimensions_passed,
         )
     }
@@ -591,7 +617,8 @@ impl IndependentSafetyVerifier {
         let result = if authorized {
             IndepVerificationResult::Authorized
         } else {
-            let failed_dimensions = all_results.iter()
+            let failed_dimensions = all_results
+                .iter()
                 .filter(|r| !r.passed)
                 .map(|r| r.dimension)
                 .collect();
@@ -610,7 +637,11 @@ impl IndependentSafetyVerifier {
         // Update stats
         if let Ok(mut stats) = self.stats.lock() {
             stats.total_verifications += 1;
-            if authorized { stats.authorized += 1; } else { stats.denied += 1; }
+            if authorized {
+                stats.authorized += 1;
+            } else {
+                stats.denied += 1;
+            }
             let passed = all_results.iter().filter(|r| r.passed).count() as f64;
             let n = stats.total_verifications as f64;
             stats.avg_dimensions_passed = (stats.avg_dimensions_passed * (n - 1.0) + passed) / n;
@@ -641,8 +672,12 @@ impl IndependentSafetyVerifier {
 
     /// Clear all data
     pub fn clear(&self) {
-        if let Ok(mut results) = self.results.lock() { results.clear(); }
-        if let Ok(mut stats) = self.stats.lock() { *stats = VerifierStats::default(); }
+        if let Ok(mut results) = self.results.lock() {
+            results.clear();
+        }
+        if let Ok(mut stats) = self.stats.lock() {
+            *stats = VerifierStats::default();
+        }
     }
 }
 
@@ -667,12 +702,30 @@ mod tests {
 
     #[test]
     fn test_dimension_display() {
-        assert_eq!(format!("{}", VerificationDimension::EvidenceIntegrity), "EvidenceIntegrity");
-        assert_eq!(format!("{}", VerificationDimension::StateCorrectness), "StateCorrectness");
-        assert_eq!(format!("{}", VerificationDimension::InvariantPreservation), "InvariantPreservation");
-        assert_eq!(format!("{}", VerificationDimension::SafetyKernelConsistency), "SafetyKernelConsistency");
-        assert_eq!(format!("{}", VerificationDimension::DataIntegrity), "DataIntegrity");
-        assert_eq!(format!("{}", VerificationDimension::ProvenanceChain), "ProvenanceChain");
+        assert_eq!(
+            format!("{}", VerificationDimension::EvidenceIntegrity),
+            "EvidenceIntegrity"
+        );
+        assert_eq!(
+            format!("{}", VerificationDimension::StateCorrectness),
+            "StateCorrectness"
+        );
+        assert_eq!(
+            format!("{}", VerificationDimension::InvariantPreservation),
+            "InvariantPreservation"
+        );
+        assert_eq!(
+            format!("{}", VerificationDimension::SafetyKernelConsistency),
+            "SafetyKernelConsistency"
+        );
+        assert_eq!(
+            format!("{}", VerificationDimension::DataIntegrity),
+            "DataIntegrity"
+        );
+        assert_eq!(
+            format!("{}", VerificationDimension::ProvenanceChain),
+            "ProvenanceChain"
+        );
     }
 
     #[test]
@@ -928,12 +981,42 @@ mod tests {
     fn test_authority_grant() {
         let restorer = IndependentAuthorityRestorer::new();
         let results = vec![
-            DimensionResult { dimension: VerificationDimension::EvidenceIntegrity, passed: true, score: 1.0, detail: "ok".into() },
-            DimensionResult { dimension: VerificationDimension::StateCorrectness, passed: true, score: 1.0, detail: "ok".into() },
-            DimensionResult { dimension: VerificationDimension::InvariantPreservation, passed: true, score: 1.0, detail: "ok".into() },
-            DimensionResult { dimension: VerificationDimension::SafetyKernelConsistency, passed: true, score: 1.0, detail: "ok".into() },
-            DimensionResult { dimension: VerificationDimension::DataIntegrity, passed: true, score: 1.0, detail: "ok".into() },
-            DimensionResult { dimension: VerificationDimension::ProvenanceChain, passed: true, score: 1.0, detail: "ok".into() },
+            DimensionResult {
+                dimension: VerificationDimension::EvidenceIntegrity,
+                passed: true,
+                score: 1.0,
+                detail: "ok".into(),
+            },
+            DimensionResult {
+                dimension: VerificationDimension::StateCorrectness,
+                passed: true,
+                score: 1.0,
+                detail: "ok".into(),
+            },
+            DimensionResult {
+                dimension: VerificationDimension::InvariantPreservation,
+                passed: true,
+                score: 1.0,
+                detail: "ok".into(),
+            },
+            DimensionResult {
+                dimension: VerificationDimension::SafetyKernelConsistency,
+                passed: true,
+                score: 1.0,
+                detail: "ok".into(),
+            },
+            DimensionResult {
+                dimension: VerificationDimension::DataIntegrity,
+                passed: true,
+                score: 1.0,
+                detail: "ok".into(),
+            },
+            DimensionResult {
+                dimension: VerificationDimension::ProvenanceChain,
+                passed: true,
+                score: 1.0,
+                detail: "ok".into(),
+            },
         ];
         assert!(restorer.should_grant(&results));
     }
@@ -942,10 +1025,30 @@ mod tests {
     fn test_authority_deny_critical_failure() {
         let restorer = IndependentAuthorityRestorer::new();
         let results = vec![
-            DimensionResult { dimension: VerificationDimension::EvidenceIntegrity, passed: false, score: 0.0, detail: "fail".into() },
-            DimensionResult { dimension: VerificationDimension::StateCorrectness, passed: true, score: 1.0, detail: "ok".into() },
-            DimensionResult { dimension: VerificationDimension::InvariantPreservation, passed: true, score: 1.0, detail: "ok".into() },
-            DimensionResult { dimension: VerificationDimension::SafetyKernelConsistency, passed: true, score: 1.0, detail: "ok".into() },
+            DimensionResult {
+                dimension: VerificationDimension::EvidenceIntegrity,
+                passed: false,
+                score: 0.0,
+                detail: "fail".into(),
+            },
+            DimensionResult {
+                dimension: VerificationDimension::StateCorrectness,
+                passed: true,
+                score: 1.0,
+                detail: "ok".into(),
+            },
+            DimensionResult {
+                dimension: VerificationDimension::InvariantPreservation,
+                passed: true,
+                score: 1.0,
+                detail: "ok".into(),
+            },
+            DimensionResult {
+                dimension: VerificationDimension::SafetyKernelConsistency,
+                passed: true,
+                score: 1.0,
+                detail: "ok".into(),
+            },
         ];
         assert!(!restorer.should_grant(&results)); // critical dim failed
     }
@@ -953,9 +1056,12 @@ mod tests {
     #[test]
     fn test_authority_record() {
         let restorer = IndependentAuthorityRestorer::new();
-        let results = vec![
-            DimensionResult { dimension: VerificationDimension::EvidenceIntegrity, passed: true, score: 1.0, detail: "ok".into() },
-        ];
+        let results = vec![DimensionResult {
+            dimension: VerificationDimension::EvidenceIntegrity,
+            passed: true,
+            score: 1.0,
+            detail: "ok".into(),
+        }];
         restorer.record(true, &results);
         restorer.record(false, &results);
         assert_eq!(restorer.get_decisions().len(), 2);
@@ -963,7 +1069,12 @@ mod tests {
 
     #[test]
     fn test_authority_record_display() {
-        let r = AuthorityRecord { granted: true, passed_dimensions: 6, total_dimensions: 6, decision_number: 1 };
+        let r = AuthorityRecord {
+            granted: true,
+            passed_dimensions: 6,
+            total_dimensions: 6,
+            decision_number: 1,
+        };
         assert!(format!("{}", r).contains("GRANTED"));
         assert!(format!("{}", r).contains("6/6"));
     }
@@ -1013,7 +1124,9 @@ mod tests {
         let verifier = IndependentSafetyVerifier::new();
         // Register valid state and evidence
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         verifier.kernel_connector().register_trusted_state(0xABCD);
 
         let claim = RecoveryClaim::success(0xABCD);
@@ -1036,7 +1149,9 @@ mod tests {
     #[test]
     fn test_verifier_denied_invalid_state() {
         let verifier = IndependentSafetyVerifier::new();
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         verifier.kernel_connector().register_trusted_state(0xABCD);
         // Don't register 0x9999 as valid state
 
@@ -1049,7 +1164,9 @@ mod tests {
     fn test_verifier_denied_kernel_rejects() {
         let verifier = IndependentSafetyVerifier::new();
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         // Don't register 0xABCD with kernel
 
         let claim = RecoveryClaim::success(0xABCD);
@@ -1061,7 +1178,9 @@ mod tests {
     fn test_verifier_denied_invariant_failure() {
         let verifier = IndependentSafetyVerifier::new();
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         verifier.kernel_connector().register_trusted_state(0xABCD);
 
         let claim = RecoveryClaim::with_invariant_failure(0xABCD);
@@ -1073,7 +1192,9 @@ mod tests {
     fn test_verifier_stats_updated() {
         let verifier = IndependentSafetyVerifier::new();
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         verifier.kernel_connector().register_trusted_state(0xABCD);
 
         verifier.verify_claim(&RecoveryClaim::success(0xABCD));
@@ -1089,7 +1210,9 @@ mod tests {
     fn test_verifier_results_stored() {
         let verifier = IndependentSafetyVerifier::new();
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         verifier.kernel_connector().register_trusted_state(0xABCD);
 
         verifier.verify_claim(&RecoveryClaim::success(0xABCD));
@@ -1102,7 +1225,9 @@ mod tests {
     fn test_verifier_authority_decisions() {
         let verifier = IndependentSafetyVerifier::new();
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         verifier.kernel_connector().register_trusted_state(0xABCD);
 
         verifier.verify_claim(&RecoveryClaim::success(0xABCD));
@@ -1118,7 +1243,9 @@ mod tests {
     fn test_verifier_clear() {
         let verifier = IndependentSafetyVerifier::new();
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         verifier.kernel_connector().register_trusted_state(0xABCD);
 
         verifier.verify_claim(&RecoveryClaim::success(0xABCD));
@@ -1145,7 +1272,9 @@ mod tests {
     fn test_integration_authorized_recovery() {
         let verifier = IndependentSafetyVerifier::new();
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         verifier.kernel_connector().register_trusted_state(0xABCD);
 
         let claim = RecoveryClaim::success(0xABCD);
@@ -1158,7 +1287,9 @@ mod tests {
     fn test_integration_multiple_verifications() {
         let verifier = IndependentSafetyVerifier::new();
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         verifier.kernel_connector().register_trusted_state(0xABCD);
 
         // 5 good claims
@@ -1184,7 +1315,9 @@ mod tests {
     fn test_integration_kernel_independence() {
         let verifier = IndependentSafetyVerifier::new();
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         // Kernel does NOT have 0xABCD
 
         let claim = RecoveryClaim::success(0xABCD);
@@ -1198,7 +1331,9 @@ mod tests {
     fn test_integration_all_dimensions_checked() {
         let verifier = IndependentSafetyVerifier::new();
         verifier.verification_engine().register_valid_state(0xABCD);
-        verifier.verification_engine().register_valid_evidence(0xBEEF);
+        verifier
+            .verification_engine()
+            .register_valid_evidence(0xBEEF);
         verifier.kernel_connector().register_trusted_state(0xABCD);
 
         let claim = RecoveryClaim::success(0xABCD);

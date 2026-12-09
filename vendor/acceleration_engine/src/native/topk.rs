@@ -215,11 +215,7 @@ pub fn top_k_fast(distances: &[f32], k: usize) -> Vec<TopKEntry> {
 /// # Safety
 /// Caller must ensure distances.len() >= 32 and avx2 is available.
 #[cfg(target_arch = "x86_64")]
-unsafe fn top_k_avx2(
-    distances: &[f32],
-    _k: usize,
-    heap: &mut MaxHeap,
-) {
+unsafe fn top_k_avx2(distances: &[f32], _k: usize, heap: &mut MaxHeap) {
     use std::arch::x86_64::*;
 
     let n = distances.len();
@@ -249,11 +245,7 @@ unsafe fn top_k_avx2(
 
 /// Scalar fallback for top-k (no ISA requirements).
 #[cfg(not(target_arch = "x86_64"))]
-unsafe fn top_k_avx2(
-    distances: &[f32],
-    k: usize,
-    heap: &mut MaxHeap,
-) {
+unsafe fn top_k_avx2(distances: &[f32], k: usize, heap: &mut MaxHeap) {
     for (i, &d) in distances.iter().enumerate() {
         heap.push_if_better(TopKEntry::new(i as u32, d));
     }

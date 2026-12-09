@@ -23,7 +23,11 @@ fn item_211_export_rows_exact_parity() {
         assert_eq!(row.len(), dim, "row {id} shape");
         exported.extend_from_slice(&row);
     }
-    assert_eq!(exported.len(), corpus.len(), "export must cover the whole corpus");
+    assert_eq!(
+        exported.len(),
+        corpus.len(),
+        "export must cover the whole corpus"
+    );
 
     // Bit-exactness of the export itself (F32 store, identity id map).
     for id in [0u32, 91, 400, 799] {
@@ -49,7 +53,10 @@ fn item_211_export_rows_exact_parity() {
         assert_eq!(got, want, "query {i}: rebuilt-from-export scan diverged");
         for h in &engine_hits.hits {
             let d = rebuilt.iter().find(|r| r.0 == h.id).expect("id").1;
-            assert!((h.distance - d).abs() <= 1e-3, "distance drift on query {i}");
+            assert!(
+                (h.distance - d).abs() <= 1e-3,
+                "distance drift on query {i}"
+            );
         }
     }
 }

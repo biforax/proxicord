@@ -12,8 +12,8 @@ use bmp_common::error::BmpError;
 use bmp_common::identity::{EngineCapabilities, EngineId, EngineIdentity, EngineVersion};
 use bmp_common::lifecycle::LifecycleState;
 use bmp_common::lifecycle_manager::LifecycleManager;
-use bmp_common::operation::{OperationMeta, OperationRegistryBuilder};
 use bmp_common::observability::{new_correlation_context, OperationTimer};
+use bmp_common::operation::{OperationMeta, OperationRegistryBuilder};
 use bmp_common::request::EngineRequest;
 use bmp_common::security::{SecurityContext, TenantContext};
 
@@ -55,7 +55,13 @@ fn build_registry() -> bmp_common::operation::OperationRegistry {
     // Register a sample of operations for lookup benchmarks
     for i in 0..100 {
         let code = 0x1000 + i;
-        builder.register(OperationMeta::simple("test_engine", &format!("op_{}", i), code)).unwrap();
+        builder
+            .register(OperationMeta::simple(
+                "test_engine",
+                &format!("op_{}", i),
+                code,
+            ))
+            .unwrap();
     }
     builder.build()
 }
@@ -74,7 +80,10 @@ fn bench_operation_lookup() {
     let ns_per_op = elapsed.as_nanos() as f64 / iterations as f64;
 
     println!("Operation Lookup:");
-    println!("  {} iterations: {:.0} ops/s, {:.1} ns/op", iterations, ops_per_sec, ns_per_op);
+    println!(
+        "  {} iterations: {:.0} ops/s, {:.1} ns/op",
+        iterations, ops_per_sec, ns_per_op
+    );
 }
 
 fn bench_registry_lookup() {
@@ -92,7 +101,10 @@ fn bench_registry_lookup() {
     let ns_per_op = elapsed.as_nanos() as f64 / iterations as f64;
 
     println!("\nRegistry Lookup:");
-    println!("  {} iterations: {:.0} ops/s, {:.1} ns/op", iterations, ops_per_sec, ns_per_op);
+    println!(
+        "  {} iterations: {:.0} ops/s, {:.1} ns/op",
+        iterations, ops_per_sec, ns_per_op
+    );
 }
 
 fn bench_capability_lookup() {
@@ -102,7 +114,10 @@ fn bench_capability_lookup() {
         "test_engine",
         "Test engine",
         EngineVersion::new("1.0.0"),
-        EngineCapabilities::new(vec!["memory_graph".to_string(), "vector_search".to_string()]),
+        EngineCapabilities::new(vec![
+            "memory_graph".to_string(),
+            "vector_search".to_string(),
+        ]),
         vec![0x1000, 0x1001],
         "domain",
     );
@@ -116,7 +131,10 @@ fn bench_capability_lookup() {
     let ns_per_op = elapsed.as_nanos() as f64 / iterations as f64;
 
     println!("\nCapability Lookup:");
-    println!("  {} iterations: {:.0} ops/s, {:.1} ns/op", iterations, ops_per_sec, ns_per_op);
+    println!(
+        "  {} iterations: {:.0} ops/s, {:.1} ns/op",
+        iterations, ops_per_sec, ns_per_op
+    );
 }
 
 fn bench_request_construction() {
@@ -134,7 +152,10 @@ fn bench_request_construction() {
     let ns_per_op = elapsed.as_nanos() as f64 / iterations as f64;
 
     println!("\nRequest Construction:");
-    println!("  {} iterations: {:.0} ops/s, {:.1} ns/op", iterations, ops_per_sec, ns_per_op);
+    println!(
+        "  {} iterations: {:.0} ops/s, {:.1} ns/op",
+        iterations, ops_per_sec, ns_per_op
+    );
 }
 
 fn bench_lifecycle_transition() {
@@ -142,9 +163,15 @@ fn bench_lifecycle_transition() {
     let manager = LifecycleManager::new("test_engine");
 
     // Transition through all states once to warm up
-    manager.transition(LifecycleState::Registered, "warmup").unwrap();
-    manager.transition(LifecycleState::Validating, "warmup").unwrap();
-    manager.transition(LifecycleState::Initializing, "warmup").unwrap();
+    manager
+        .transition(LifecycleState::Registered, "warmup")
+        .unwrap();
+    manager
+        .transition(LifecycleState::Validating, "warmup")
+        .unwrap();
+    manager
+        .transition(LifecycleState::Initializing, "warmup")
+        .unwrap();
     manager.transition(LifecycleState::Ready, "warmup").unwrap();
 
     let start = Instant::now();
@@ -158,7 +185,10 @@ fn bench_lifecycle_transition() {
     let ns_per_op = elapsed.as_nanos() as f64 / iterations as f64;
 
     println!("\nLifecycle Transition:");
-    println!("  {} iterations: {:.0} ops/s, {:.1} ns/op", iterations, ops_per_sec, ns_per_op);
+    println!(
+        "  {} iterations: {:.0} ops/s, {:.1} ns/op",
+        iterations, ops_per_sec, ns_per_op
+    );
 }
 
 fn bench_error_conversion() {
@@ -176,7 +206,10 @@ fn bench_error_conversion() {
     let ns_per_op = elapsed.as_nanos() as f64 / iterations as f64;
 
     println!("\nError Conversion:");
-    println!("  {} iterations: {:.0} ops/s, {:.1} ns/op", iterations, ops_per_sec, ns_per_op);
+    println!(
+        "  {} iterations: {:.0} ops/s, {:.1} ns/op",
+        iterations, ops_per_sec, ns_per_op
+    );
 }
 
 fn bench_bmp_dispatch() {
@@ -194,7 +227,10 @@ fn bench_bmp_dispatch() {
     let ns_per_op = elapsed.as_nanos() as f64 / iterations as f64;
 
     println!("\nBMP Dispatch (simulated):");
-    println!("  {} iterations: {:.0} ops/s, {:.1} ns/op", iterations, ops_per_sec, ns_per_op);
+    println!(
+        "  {} iterations: {:.0} ops/s, {:.1} ns/op",
+        iterations, ops_per_sec, ns_per_op
+    );
 }
 
 fn bench_security_context() {
@@ -203,11 +239,7 @@ fn bench_security_context() {
     let start = Instant::now();
     for i in 0..iterations {
         let tenant = TenantContext::new(format!("tenant_{}", i % 100));
-        let ctx = SecurityContext::new(
-            tenant,
-            format!("user_{}", i % 1000),
-            "jwt",
-        );
+        let ctx = SecurityContext::new(tenant, format!("user_{}", i % 1000), "jwt");
         black_box(ctx);
     }
     let elapsed = start.elapsed();
@@ -215,7 +247,10 @@ fn bench_security_context() {
     let ns_per_op = elapsed.as_nanos() as f64 / iterations as f64;
 
     println!("\nSecurity Context Propagation:");
-    println!("  {} iterations: {:.0} ops/s, {:.1} ns/op", iterations, ops_per_sec, ns_per_op);
+    println!(
+        "  {} iterations: {:.0} ops/s, {:.1} ns/op",
+        iterations, ops_per_sec, ns_per_op
+    );
 }
 
 fn bench_correlation_context() {
@@ -237,5 +272,8 @@ fn bench_correlation_context() {
     let ns_per_op = elapsed.as_nanos() as f64 / iterations as f64;
 
     println!("\nCorrelation Context:");
-    println!("  {} iterations: {:.0} ops/s, {:.1} ns/op", iterations, ops_per_sec, ns_per_op);
+    println!(
+        "  {} iterations: {:.0} ops/s, {:.1} ns/op",
+        iterations, ops_per_sec, ns_per_op
+    );
 }

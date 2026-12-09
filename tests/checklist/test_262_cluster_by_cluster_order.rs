@@ -65,7 +65,10 @@ fn item_262_cluster_by_cluster_order() {
         let row_id = c; // row c is in cluster c (i % 8)
         let q = row(&vectors, dim, row_id).to_vec();
         let hits = search_exact(&index, &engine, &budget, &q, 5);
-        let build_pos = order.iter().position(|&x| x == row_id).expect("order is a permutation");
+        let build_pos = order
+            .iter()
+            .position(|&x| x == row_id)
+            .expect("order is a permutation");
         assert_self_rank1(&hits, build_pos as u32);
     }
 

@@ -11,7 +11,6 @@
 /// (first and last) returns the BIT-IDENTICAL answer, every answer stays
 /// well-formed, and 3 spot queries match a fresh-engine reference (the
 /// scratch never carries stale candidates). Status: ADAPTED.
-
 use crate::cx34::*;
 
 #[test]
@@ -40,7 +39,10 @@ fn item_118_thousand_sequential_queries_no_state_leak() {
     // The bookend answer is bit-identical: no scratch leaked between 1,000
     // queries.
     let last = search_exact(&index, &engine, &budget, &q0, 10);
-    assert_eq!(first, last, "the same query after 999 others must answer identically");
+    assert_eq!(
+        first, last,
+        "the same query after 999 others must answer identically"
+    );
 
     // Fresh-engine parity: the 1,000-query session must match a cold build.
     let fresh_index = build(&vectors, d, &cfg);
@@ -49,6 +51,9 @@ fn item_118_thousand_sequential_queries_no_state_leak() {
         let q = vectors[qi * d..(qi + 1) * d].to_vec();
         let warm = search_exact(&index, &engine, &budget, &q, 10);
         let cold = search_exact(&fresh_index, &fresh_engine, &budget, &q, 10);
-        assert_eq!(warm, cold, "the warm session must match the fresh engine (query {qi})");
+        assert_eq!(
+            warm, cold,
+            "the warm session must match the fresh engine (query {qi})"
+        );
     }
 }

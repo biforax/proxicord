@@ -36,8 +36,16 @@ fn item_289_json_config_fuzz_bounded() {
             }
             // Non-IEEE-754 tokens and overflow numbers.
             2 => {
-                let token = ["NaN", "Infinity", "-Infinity", "1e400", "18446744073709551616",
-                     "\"hello\"", "[]", "{}"][i % 8];
+                let token = [
+                    "NaN",
+                    "Infinity",
+                    "-Infinity",
+                    "1e400",
+                    "18446744073709551616",
+                    "\"hello\"",
+                    "[]",
+                    "{}",
+                ][i % 8];
                 base.replacen(':', &format!(":{token} "), 1)
             }
             // Deep nesting (past serde_json's recursion guard).
@@ -63,10 +71,14 @@ fn item_289_json_config_fuzz_bounded() {
         }
         // No panic reached here — the loop itself is the no-crash pin.
     }
-    assert!(refused > 1500, "most mutants must refuse (got {refused} refusals, {parsed} parses)");
+    assert!(
+        refused > 1500,
+        "most mutants must refuse (got {refused} refusals, {parsed} parses)"
+    );
 
     // The honest config still parses after the storm.
     let cfg: L2Config =
-        serde_json::from_str(&serde_json::to_string(&small_config(400, 16)).unwrap()).expect("parse");
+        serde_json::from_str(&serde_json::to_string(&small_config(400, 16)).unwrap())
+            .expect("parse");
     assert_eq!(cfg.index.nlist, small_config(400, 16).index.nlist);
 }

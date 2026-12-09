@@ -42,7 +42,11 @@ fn item_076_delete_all_one_by_one_ends_empty() {
         .find(|(name, _)| name == "vector_deletes")
         .map(|(_, v)| *v)
         .unwrap_or(0);
-    assert_eq!(deletes, (n / 2) as u64, "each one-by-one purge must count once");
+    assert_eq!(
+        deletes,
+        (n / 2) as u64,
+        "each one-by-one purge must count once"
+    );
 
     // Finish the flood: every remaining id.
     for id in (n / 2) as u32..n as u32 {
@@ -53,8 +57,16 @@ fn item_076_delete_all_one_by_one_ends_empty() {
     for qi in [0usize, 50, n - 1] {
         let q = vectors[qi * d..(qi + 1) * d].to_vec();
         let r = e.search(&q, 10).expect("pipeline search after full flood");
-        assert!(r.hits.is_empty(), "pipeline must answer empty at 100% purge (query {qi})");
-        let re = e.exact_search(&q, 10).expect("exact search after full flood");
-        assert!(re.hits.is_empty(), "exact must answer empty at 100% purge (query {qi})");
+        assert!(
+            r.hits.is_empty(),
+            "pipeline must answer empty at 100% purge (query {qi})"
+        );
+        let re = e
+            .exact_search(&q, 10)
+            .expect("exact search after full flood");
+        assert!(
+            re.hits.is_empty(),
+            "exact must answer empty at 100% purge (query {qi})"
+        );
     }
 }

@@ -195,7 +195,11 @@ impl CorrelationStore {
     }
 
     /// Get recent lifecycle events for an engine.
-    pub fn lifecycle_events(&self, engine_id: &str, limit: usize) -> Vec<LifecycleObservabilityEvent> {
+    pub fn lifecycle_events(
+        &self,
+        engine_id: &str,
+        limit: usize,
+    ) -> Vec<LifecycleObservabilityEvent> {
         self.lifecycle_events
             .lock()
             .unwrap()
@@ -336,9 +340,15 @@ mod tests {
         let store = CorrelationStore::new(100);
 
         // Multiple requests in same trace
-        store.record_context(new_correlation_context("req-1", "trace-1", "engine-a", 0x1000, "tenant-a"));
-        store.record_context(new_correlation_context("req-2", "trace-1", "engine-b", 0x2000, "tenant-a"));
-        store.record_context(new_correlation_context("req-3", "trace-1", "engine-c", 0x3000, "tenant-a"));
+        store.record_context(new_correlation_context(
+            "req-1", "trace-1", "engine-a", 0x1000, "tenant-a",
+        ));
+        store.record_context(new_correlation_context(
+            "req-2", "trace-1", "engine-b", 0x2000, "tenant-a",
+        ));
+        store.record_context(new_correlation_context(
+            "req-3", "trace-1", "engine-c", 0x3000, "tenant-a",
+        ));
 
         let contexts = store.trace_contexts("trace-1");
         assert_eq!(contexts.len(), 3);
@@ -348,9 +358,15 @@ mod tests {
     fn test_engine_contexts() {
         let store = CorrelationStore::new(100);
 
-        store.record_context(new_correlation_context("req-1", "trace-1", "engine-a", 0x1000, "tenant-a"));
-        store.record_context(new_correlation_context("req-2", "trace-2", "engine-a", 0x1001, "tenant-b"));
-        store.record_context(new_correlation_context("req-3", "trace-3", "engine-b", 0x2000, "tenant-a"));
+        store.record_context(new_correlation_context(
+            "req-1", "trace-1", "engine-a", 0x1000, "tenant-a",
+        ));
+        store.record_context(new_correlation_context(
+            "req-2", "trace-2", "engine-a", 0x1001, "tenant-b",
+        ));
+        store.record_context(new_correlation_context(
+            "req-3", "trace-3", "engine-b", 0x2000, "tenant-a",
+        ));
 
         let contexts = store.engine_contexts("engine-a", 10);
         assert_eq!(contexts.len(), 2);

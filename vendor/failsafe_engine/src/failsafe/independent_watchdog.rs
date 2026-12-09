@@ -72,8 +72,10 @@ impl fmt::Display for ResourceSnapshot {
         write!(
             f,
             "Resources(cpu={:.1}%, mem={:.1}%, fd={}/{})",
-            self.cpu_usage_pct, self.memory_usage_pct,
-            self.file_descriptors_used, self.file_descriptors_limit,
+            self.cpu_usage_pct,
+            self.memory_usage_pct,
+            self.file_descriptors_used,
+            self.file_descriptors_limit,
         )
     }
 }
@@ -139,7 +141,9 @@ impl fmt::Display for EmergencyEvent {
         write!(
             f,
             "EmergencyEvent[{}] trigger='{}' action={}",
-            format!("{:?}", self.timestamp), self.trigger, self.action,
+            format!("{:?}", self.timestamp),
+            self.trigger,
+            self.action,
         )
     }
 }
@@ -291,7 +295,7 @@ impl IndependentWatchdog {
     /// Check resource usage (simulated)
     pub fn check_resources(&self) -> ResourceSnapshot {
         let snapshot = ResourceSnapshot {
-            cpu_usage_pct: 0.0,  // Would be real in production
+            cpu_usage_pct: 0.0, // Would be real in production
             memory_usage_pct: 0.0,
             file_descriptors_used: 0,
             file_descriptors_limit: 1024,
@@ -330,7 +334,10 @@ impl IndependentWatchdog {
 
     /// Get current status
     pub fn current_status(&self) -> WatchdogStatus {
-        self.status.lock().map(|s| *s).unwrap_or(WatchdogStatus::Running)
+        self.status
+            .lock()
+            .map(|s| *s)
+            .unwrap_or(WatchdogStatus::Running)
     }
 
     /// Check if emergency has been triggered
@@ -355,7 +362,10 @@ impl IndependentWatchdog {
 
     /// Get emergency events
     pub fn emergency_events(&self) -> Vec<EmergencyEvent> {
-        self.emergency_events.lock().map(|e| e.clone()).unwrap_or_default()
+        self.emergency_events
+            .lock()
+            .map(|e| e.clone())
+            .unwrap_or_default()
     }
 
     /// Get config
@@ -381,7 +391,10 @@ mod tests {
     #[test]
     fn test_watchdog_status_display() {
         assert_eq!(format!("{}", WatchdogStatus::Running), "Running");
-        assert_eq!(format!("{}", WatchdogStatus::EmergencyTriggered), "EmergencyTriggered");
+        assert_eq!(
+            format!("{}", WatchdogStatus::EmergencyTriggered),
+            "EmergencyTriggered"
+        );
     }
 
     #[test]
@@ -437,14 +450,20 @@ mod tests {
     #[test]
     fn test_emergency_action_display() {
         assert_eq!(format!("{}", EmergencyAction::HaltSystem), "HaltSystem");
-        assert_eq!(format!("{}", EmergencyAction::EnterEmergencyReadOnly), "EnterEmergencyReadOnly");
+        assert_eq!(
+            format!("{}", EmergencyAction::EnterEmergencyReadOnly),
+            "EnterEmergencyReadOnly"
+        );
     }
 
     #[test]
     fn test_config_default() {
         let config = IndependentWatchdogConfig::default();
         assert_eq!(config.max_missed_heartbeats, 3);
-        assert_eq!(config.emergency_action, EmergencyAction::EnterEmergencyReadOnly);
+        assert_eq!(
+            config.emergency_action,
+            EmergencyAction::EnterEmergencyReadOnly
+        );
     }
 
     #[test]

@@ -272,14 +272,18 @@ impl HealthMonitor {
 
     /// Get current health status
     pub fn health(&self) -> SubsystemHealth {
-        self.health.lock().map(|h| *h).unwrap_or(SubsystemHealth::Unknown)
+        self.health
+            .lock()
+            .map(|h| *h)
+            .unwrap_or(SubsystemHealth::Unknown)
     }
 
     /// Check if heartbeat is overdue
     pub fn is_heartbeat_overdue(&self) -> bool {
         if let Ok(last) = self.last_heartbeat.lock() {
             if let Some(hb) = last.as_ref() {
-                hb.timestamp.elapsed() > self.config.expected_interval * self.config.max_missed as u32
+                hb.timestamp.elapsed()
+                    > self.config.expected_interval * self.config.max_missed as u32
             } else {
                 false // No heartbeat yet, not overdue
             }
@@ -419,7 +423,11 @@ impl SelfHealer {
     }
 
     /// Determine the best repair action for a subsystem
-    pub fn best_action(&self, subsystem: FailSafeSubsystem, health: SubsystemHealth) -> RepairAction {
+    pub fn best_action(
+        &self,
+        subsystem: FailSafeSubsystem,
+        health: SubsystemHealth,
+    ) -> RepairAction {
         match health {
             SubsystemHealth::Healthy => RepairAction::Skip,
             SubsystemHealth::Unknown => RepairAction::Reinitialize,
@@ -447,7 +455,10 @@ impl SelfHealer {
 
     /// Get repair history
     pub fn history(&self) -> Vec<RepairRecord> {
-        self.repair_history.lock().map(|h| h.clone()).unwrap_or_default()
+        self.repair_history
+            .lock()
+            .map(|h| h.clone())
+            .unwrap_or_default()
     }
 
     /// Check if we've exceeded max repair attempts
@@ -700,7 +711,10 @@ impl FailSafeSelfProtection {
 
     /// Get global health
     pub fn global_health(&self) -> SelfHealth {
-        self.global_health.lock().map(|h| *h).unwrap_or(SelfHealth::Healthy)
+        self.global_health
+            .lock()
+            .map(|h| *h)
+            .unwrap_or(SelfHealth::Healthy)
     }
 
     /// Check if the engine is operational
@@ -1002,13 +1016,19 @@ mod tests {
 
         // Critical degraded → restart
         assert_eq!(
-            healer.best_action(FailSafeSubsystem::InvariantEngine, SubsystemHealth::Degraded),
+            healer.best_action(
+                FailSafeSubsystem::InvariantEngine,
+                SubsystemHealth::Degraded
+            ),
             RepairAction::Restart
         );
 
         // Non-critical degraded → degrade
         assert_eq!(
-            healer.best_action(FailSafeSubsystem::TelemetryFabric, SubsystemHealth::Degraded),
+            healer.best_action(
+                FailSafeSubsystem::TelemetryFabric,
+                SubsystemHealth::Degraded
+            ),
             RepairAction::Degrade
         );
 
@@ -1370,7 +1390,12 @@ mod tests {
         for &sub in FailSafeSubsystem::all() {
             let health = protection.subsystem_health(sub);
             // Should return a valid health status
-            assert!(health == SubsystemHealth::Unknown || health.is_ok() || health == SubsystemHealth::Degraded || health == SubsystemHealth::Failed);
+            assert!(
+                health == SubsystemHealth::Unknown
+                    || health.is_ok()
+                    || health == SubsystemHealth::Degraded
+                    || health == SubsystemHealth::Failed
+            );
         }
     }
 

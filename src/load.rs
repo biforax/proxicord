@@ -301,8 +301,13 @@ pub fn re_measure(
     // would refuse a perfectly good artifact).
     config.pipeline.exact_rerank_top = config.pipeline.exact_rerank_top.max(header.chosen.rerank);
     let retrieval = RetrievalEngine::new(config.pipeline.clone());
-    let protocol = build_protocol(index, header.queries.max(16), header.k, pool_cap)
-        .map_err(|e| refuse("re_measure", format!("cannot build the re-measure protocol: {e}")))?;
+    let protocol =
+        build_protocol(index, header.queries.max(16), header.k, pool_cap).map_err(|e| {
+            refuse(
+                "re_measure",
+                format!("cannot build the re-measure protocol: {e}"),
+            )
+        })?;
     // The SAME estimator the calibration used: in sample-GT mode the
     // re-measure runs on the evidence index over the pool universe (exact,
     // uncensored — see run_calibration). The evidence index is rebuilt from
@@ -344,8 +349,15 @@ pub fn re_measure(
                 )
             })?;
             evidence.prewarm_f16();
-            let ev_protocol = build_protocol(&evidence, header.queries.max(16), header.k, pool_rows)
-                .map_err(|e| refuse("re_measure", format!("cannot build the evidence protocol: {e}")))?;
+            let ev_protocol =
+                build_protocol(&evidence, header.queries.max(16), header.k, pool_rows).map_err(
+                    |e| {
+                        refuse(
+                            "re_measure",
+                            format!("cannot build the evidence protocol: {e}"),
+                        )
+                    },
+                )?;
             let mut base_budget = config.path_budget(ExecutionPath::Balanced);
             base_budget.candidate_top = base_budget.candidate_top.max(ev_protocol.k_search);
             let point = header.chosen;
@@ -432,8 +444,12 @@ pub fn write_header_sidecar_for(
     built: &IvfIndex,
     report: &crate::calibration::CalibrationReport,
 ) -> Result<CalibrationHeader, String> {
-    let index_bytes = std::fs::read(index_path)
-        .map_err(|e| format!("cannot read the index artifact {}: {e}", index_path.display()))?;
+    let index_bytes = std::fs::read(index_path).map_err(|e| {
+        format!(
+            "cannot read the index artifact {}: {e}",
+            index_path.display()
+        )
+    })?;
     let geometry = geometry_of_index(built);
     let mut cfg = crate::engines::config::L2Config::from_shape(report.corpus_n, report.dim);
     cfg.paths.balanced_nprobe = report.chosen.nprobe;
@@ -485,8 +501,7 @@ pub fn load_verified(
             ),
         )
     })?;
-    let header =
-        CalibrationHeader::from_framed(&sidecar_bytes).map_err(|e| refuse("magic", e))?;
+    let header = CalibrationHeader::from_framed(&sidecar_bytes).map_err(|e| refuse("magic", e))?;
 
     let index = IvfIndex::from_bytes(&index_bytes).map_err(|e| {
         refuse(
@@ -652,7 +667,11 @@ mod tests {
 
     /// Shared fixture: build a small index, calibrate it, persist the
     /// artifact + sidecar. Returns (dir, index_path).
-    fn fixture(dir: &Path, name: &str, floor: f64) -> (std::path::PathBuf, crate::calibration::CalibrationReport) {
+    fn fixture(
+        dir: &Path,
+        name: &str,
+        floor: f64,
+    ) -> (std::path::PathBuf, crate::calibration::CalibrationReport) {
         let index_path = dir.join(format!("{name}.index"));
         let d = 16;
         let n = 4000;
@@ -681,8 +700,8 @@ mod tests {
     fn the_full_lifecycle_roundtrip() {
         let dir = tempfile::tempdir().expect("tmp");
         let (index_path, _report) = fixture(dir.path(), "roundtrip", 0.90);
-        let (verified, _header, outcome) = load_verified(&index_path, 0.85, 20_000)
-            .expect("the full load path must pass");
+        let (verified, _header, outcome) =
+            load_verified(&index_path, 0.85, 20_000).expect("the full load path must pass");
         assert_eq!(outcome.passed.len(), 12, "{:?}", outcome.passed);
         assert!(outcome.re_measured_lb >= 0.85);
         assert_eq!(verified.state(), "Verified");

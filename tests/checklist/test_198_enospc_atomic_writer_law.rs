@@ -22,7 +22,11 @@ fn item_198_enospc_atomic_writer_law() {
         .filter_map(|r| r.ok())
         .map(|r| r.file_name().to_string_lossy().to_string())
         .collect();
-    assert_eq!(residue, vec!["idx198.bin".to_string()], "no tmp residue after success");
+    assert_eq!(
+        residue,
+        vec!["idx198.bin".to_string()],
+        "no tmp residue after success"
+    );
     assert_eq!(std::fs::read(&target).expect("read"), b"new-artifact-bytes");
 
     // Failure path: rename over an existing DIRECTORY fails (the ENOSPC

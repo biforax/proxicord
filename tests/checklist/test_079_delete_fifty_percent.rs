@@ -53,8 +53,15 @@ fn item_079_fifty_percent_purge_keeps_recall_and_latency() {
         let t = Instant::now();
         let r = e.exact_search(&q, 10).expect("exact after 50% purge");
         worst = worst.max(t.elapsed().as_micros() as f64);
-        assert_eq!(r.hits.len(), 10, "the exact surface must fill K=10 with live vectors");
-        assert!(r.hits.iter().all(|h| !purged.contains(&h.id)), "no purged id resurfaced");
+        assert_eq!(
+            r.hits.len(),
+            10,
+            "the exact surface must fill K=10 with live vectors"
+        );
+        assert!(
+            r.hits.iter().all(|h| !purged.contains(&h.id)),
+            "no purged id resurfaced"
+        );
         // f64 truth over the live set.
         let mut truth: Vec<(f64, u32)> = live
             .iter()

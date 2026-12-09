@@ -37,7 +37,8 @@ fn item_164_reader_p99_under_write_flood() {
             s.spawn(move || {
                 for b in 0..25 {
                     let off = (w * 25 + b) * 4 * dim;
-                    e.add_vectors(&adds[off..off + 4 * dim], dim).expect("flood add");
+                    e.add_vectors(&adds[off..off + 4 * dim], dim)
+                        .expect("flood add");
                     if b % 5 == 4 {
                         e.merge_shadow().expect("flood merge");
                     }
@@ -60,14 +61,16 @@ fn item_164_reader_p99_under_write_flood() {
     });
 
     engine.merge_shadow().expect("final merge");
-    assert_eq!(engine.index_info().unwrap().n, n + 400, "flood landed in full");
+    assert_eq!(
+        engine.index_info().unwrap().n,
+        n + 400,
+        "flood landed in full"
+    );
 
     // Post-flood bounded-tail check on the same engine.
     let reports = run_readers(engine.clone(), queries, 8, 32, 10);
     let post_p99: f64 = reports.iter().map(|r| r.p99_ms()).fold(0.0f64, f64::max);
-    println!(
-        "item 164: quiet p99={quiet_p99:.2}ms post-flood p99={post_p99:.2}ms"
-    );
+    println!("item 164: quiet p99={quiet_p99:.2}ms post-flood p99={post_p99:.2}ms");
     assert!(
         post_p99 < 5000.0,
         "reader tail unbounded after write flood ({post_p99}ms) — starvation signature"

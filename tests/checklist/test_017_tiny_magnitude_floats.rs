@@ -49,7 +49,7 @@ fn tiny_magnitude_distances_stay_sane_and_ordered() {
     // than the twin-scale distances (which underflow to <= 1e-35).
     let d2_decade = rerank.dist(0, row(&vectors, d, 8));
     assert!(
-        d2_decade > 0.0 && d2_decade >= 1e-38,
+        d2_decade >= 1e-38,
         "the 100x decade gap must produce a real distance, got {d2_decade}"
     );
     for j in 0..8usize {

@@ -28,6 +28,11 @@ fn dim_1_distance_is_the_exact_scalar_square() {
     let expect = [12.25f32, 1.0, 0.0625, 2.25];
     for (i, e) in expect.iter().enumerate() {
         let d2 = index.rerank().dist(i as u32, &q);
-        assert_eq!(d2, *e, "1-D d2(x={v}, q=1.5) = {d2}, must be {e}", v = vectors[i]);
+        assert_eq!(
+            d2,
+            *e,
+            "1-D d2(x={v}, q=1.5) = {d2}, must be {e}",
+            v = vectors[i]
+        );
     }
 }

@@ -19,6 +19,7 @@ function main() {
     throw new Error(`Cargo.toml not found at ${cargoToml}`);
   }
 
+  const platformDir = `${process.platform}-${process.arch}`;
   console.log("[proxicord] Building native Rust engine (cargo build --release --lib --locked)...");
   execFileSync("cargo", ["build", "--release", "--lib", "--locked"], {
     cwd: root,
@@ -30,7 +31,7 @@ function main() {
     throw new Error(`Expected compiled library at ${built}`);
   }
 
-  const destDir = path.join(root, "lib");
+  const destDir = path.join(root, "lib", platformDir);
   fs.mkdirSync(destDir, { recursive: true });
   fs.copyFileSync(built, path.join(destDir, libName));
   console.log(`[proxicord] Staged ${libName} in ${destDir}`);

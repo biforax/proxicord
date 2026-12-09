@@ -8,8 +8,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
-use super::security::SecurityContext;
 use super::request::EngineRequest;
+use super::security::SecurityContext;
 
 /// Tenant-scoped storage for testing isolation.
 ///
@@ -97,10 +97,7 @@ impl TenantScopedCache {
     /// Insert a cache entry.
     pub fn insert(&self, tenant_id: &str, key: &str, value: &str) -> Result<(), String> {
         let mut cache = self.cache.write().map_err(|e| e.to_string())?;
-        cache.insert(
-            (tenant_id.to_string(), key.to_string()),
-            value.to_string(),
-        );
+        cache.insert((tenant_id.to_string(), key.to_string()), value.to_string());
         Ok(())
     }
 
@@ -140,9 +137,7 @@ pub fn validate_tenant_context(
     security: &SecurityContext,
 ) -> Result<(), String> {
     // Check that request namespace matches security context
-    if !request.namespace_id.is_empty()
-        && request.namespace_id != security.tenant.tenant_id
-    {
+    if !request.namespace_id.is_empty() && request.namespace_id != security.tenant.tenant_id {
         return Err(format!(
             "Tenant isolation violation: request namespace {} does not match security tenant {}",
             request.namespace_id, security.tenant.tenant_id
@@ -150,9 +145,7 @@ pub fn validate_tenant_context(
     }
 
     // Check that request identity matches security context
-    if !request.identity_id.is_empty()
-        && request.identity_id != security.identity_id
-    {
+    if !request.identity_id.is_empty() && request.identity_id != security.identity_id {
         return Err(format!(
             "Identity mismatch: request identity {} does not match security identity {}",
             request.identity_id, security.identity_id
@@ -190,19 +183,23 @@ pub fn attempt_cross_tenant_access(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::security::TenantContext;
+    use super::*;
 
     #[test]
     fn test_tenant_scoped_store_isolation() {
         let store = TenantScopedStore::new();
 
         // Tenant A stores data
-        store.store("tenant_a", "memory_1", "secret_a_data").unwrap();
+        store
+            .store("tenant_a", "memory_1", "secret_a_data")
+            .unwrap();
         store.store("tenant_a", "memory_2", "more_a_data").unwrap();
 
         // Tenant B stores data
-        store.store("tenant_b", "memory_1", "secret_b_data").unwrap();
+        store
+            .store("tenant_b", "memory_1", "secret_b_data")
+            .unwrap();
 
         // Tenant A can access its own data
         let a_data = store.retrieve("tenant_a", "memory_1").unwrap();
@@ -258,11 +255,7 @@ mod tests {
 
     #[test]
     fn test_tenant_context_validation() {
-        let security = SecurityContext::new(
-            TenantContext::new("tenant_a"),
-            "user_1",
-            "jwt",
-        );
+        let security = SecurityContext::new(TenantContext::new("tenant_a"), "user_1", "jwt");
 
         // Matching request
         let mut request = EngineRequest::simple(0x1000, "", "");

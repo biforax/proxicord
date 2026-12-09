@@ -802,8 +802,10 @@ mod tests {
         // execute the same `ExecutionEngine` path — the runtime adds a single
         // enum dispatch, never algorithmic change).
         let mut auto = engine();
-        let mut forced =
-            ProxicordEngine::with_backend(engine().config.clone(), crate::runtime::BackendKind::Cpu);
+        let mut forced = ProxicordEngine::with_backend(
+            engine().config.clone(),
+            crate::runtime::BackendKind::Cpu,
+        );
         let dim = 32;
         let n = 3000;
         let vectors = synthetic(n, dim, 6, 6);
@@ -829,8 +831,10 @@ mod tests {
         // runtime falls back to the golden CPU path and returns identical
         // results to the automatic plan.
         let mut auto = engine();
-        let mut forced =
-            ProxicordEngine::with_backend(engine().config.clone(), crate::runtime::BackendKind::Cuda);
+        let mut forced = ProxicordEngine::with_backend(
+            engine().config.clone(),
+            crate::runtime::BackendKind::Cuda,
+        );
         let dim = 32;
         let n = 3000;
         let vectors = synthetic(n, dim, 6, 7);

@@ -28,7 +28,10 @@ fn item_127_zero_selectivity_terminates() {
     let t0 = Instant::now();
     for k in [1usize, 5, 10] {
         let r = e.search(&q, k).expect("search after full purge");
-        assert!(r.hits.is_empty(), "k={k} returned hits on an all-purged index");
+        assert!(
+            r.hits.is_empty(),
+            "k={k} returned hits on an all-purged index"
+        );
         let r2 = e.exact_search(&q, k).expect("exact after full purge");
         assert!(
             r2.hits.is_empty(),

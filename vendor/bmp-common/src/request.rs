@@ -92,8 +92,7 @@ impl EngineRequest {
 
     /// Set a trace ID in the context.
     pub fn with_trace_id(mut self, trace_id: impl Into<String>) -> Self {
-        self.context
-            .insert("trace_id".to_string(), trace_id.into());
+        self.context.insert("trace_id".to_string(), trace_id.into());
         self
     }
 

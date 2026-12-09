@@ -40,7 +40,10 @@ fn item_206_no_32bit_offset_truncation() {
         .load_index(path.to_str().unwrap())
         .map(|_| ())
         .expect_err("a 2^60 count must refuse, not truncate");
-    assert!(!err.to_string().is_empty(), "empty error for the length bomb");
+    assert!(
+        !err.to_string().is_empty(),
+        "empty error for the length bomb"
+    );
 
     // Sanity: the same envelope with the ORIGINAL payload still parses —
     // the mutation, not the envelope, was the problem.

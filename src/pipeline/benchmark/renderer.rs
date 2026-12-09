@@ -69,8 +69,10 @@ impl TermLike for StderrTerm {
     fn write_line(&self, s: &str) -> std::io::Result<()> {
         let mut e = std::io::stderr();
         e.write_all(s.as_bytes())?;
-        e.write_all(b"
-")
+        e.write_all(
+            b"
+",
+        )
     }
     fn write_str(&self, s: &str) -> std::io::Result<()> {
         std::io::stderr().write_all(s.as_bytes())
@@ -122,8 +124,8 @@ fn phase_unit_word(phase: &str, unit: Option<crate::events::Unit>) -> String {
         "kmeans" | "coarse_level" => "iterations".to_string(),
         "opq_train" => "iterations".to_string(),
         "pq_train" => "subquantizers".to_string(),
-        "bit_allocation" | "list_structures" | "binary_store" | "rerank_store"
-        | "save_index" | "train_sample" => String::new(),
+        "bit_allocation" | "list_structures" | "binary_store" | "rerank_store" | "save_index"
+        | "train_sample" => String::new(),
         "encode" => "lists".to_string(),
         _ => unit.map(|u| unit_label(u).to_string()).unwrap_or_default(),
     }
@@ -148,7 +150,10 @@ fn unit_label(u: crate::events::Unit) -> &'static str {
 
 /// The stage step line. NO dot-fillers (owner's ban): space-padded columns.
 fn step_line(ordinal: u8, label: &str, result: &str, duration_ms: u64) -> String {
-    format!("[{ordinal}/10] {label:<34} {result} ({:.1} s)", duration_ms as f64 / 1000.0)
+    format!(
+        "[{ordinal}/10] {label:<34} {result} ({:.1} s)",
+        duration_ms as f64 / 1000.0
+    )
 }
 
 /// Human MB (one decimal) for the no-bars progress lines.
@@ -173,9 +178,9 @@ impl TuiSubscriber {
     /// auto-hide indicatif's default target and drop every line).
     pub fn new_forced() -> Self {
         Self {
-            mp: MultiProgress::with_draw_target(ProgressDrawTarget::term_like(
-                Box::new(StderrTerm),
-            )),
+            mp: MultiProgress::with_draw_target(ProgressDrawTarget::term_like(Box::new(
+                StderrTerm,
+            ))),
             st: Mutex::new(TuiState {
                 bars: false,
                 ..Default::default()
@@ -223,7 +228,11 @@ impl BenchmarkSubscriber for TuiSubscriber {
     fn on_event(&self, event: &BenchmarkEvent) {
         let Ok(mut st) = self.st.lock() else { return };
         match event {
-            BenchmarkEvent::StageStarted { stage, ordinal, label } => {
+            BenchmarkEvent::StageStarted {
+                stage,
+                ordinal,
+                label,
+            } => {
                 let _ = stage;
                 st.stage = Some((*ordinal, label.clone()));
                 st.last_build_pct = 0;
@@ -234,7 +243,12 @@ impl BenchmarkSubscriber for TuiSubscriber {
                     self.line(format!("[{ordinal}/10] {label} — started"));
                 }
             }
-            BenchmarkEvent::StageCompleted { stage, ordinal, status, duration_ms } => {
+            BenchmarkEvent::StageCompleted {
+                stage,
+                ordinal,
+                status,
+                duration_ms,
+            } => {
                 let _ = stage;
                 if st.bars {
                     if let Some(s) = st.spinner.take() {
@@ -266,12 +280,21 @@ impl BenchmarkSubscriber for TuiSubscriber {
                     }
                 }
                 if st.bars && *stage == "10-results" {
-                    for b in [st.download.take(), st.build.take(), st.query.take()].into_iter().flatten() {
+                    for b in [st.download.take(), st.build.take(), st.query.take()]
+                        .into_iter()
+                        .flatten()
+                    {
                         b.finish_and_clear();
                     }
                 }
             }
-            BenchmarkEvent::DatasetInspected { roles, dim, base_vectors, queries, .. } => {
+            BenchmarkEvent::DatasetInspected {
+                roles,
+                dim,
+                base_vectors,
+                queries,
+                ..
+            } => {
                 self.line(format!(
                     "        dim={dim:?} base={base_vectors:?} queries={queries:?}"
                 ));
@@ -285,7 +308,12 @@ impl BenchmarkSubscriber for TuiSubscriber {
                     ));
                 }
             }
-            BenchmarkEvent::IndexProgress { phase, completed, total, unit } => {
+            BenchmarkEvent::IndexProgress {
+                phase,
+                completed,
+                total,
+                unit,
+            } => {
                 if !st.bars {
                     // Throttled line: every 10% boundary or the endpoints.
                     if let (Some(c), Some(t)) = (completed, total) {
@@ -299,10 +327,7 @@ impl BenchmarkSubscriber for TuiSubscriber {
                                 let word = phase_unit_word(phase, *unit);
                                 self.line(format!(
                                     "  build {phase} {}/{} {} ({}%)",
-                                    c,
-                                    t,
-                                    word,
-                                    pct
+                                    c, t, word, pct
                                 ));
                             }
                         }
@@ -377,14 +402,22 @@ impl BenchmarkSubscriber for TuiSubscriber {
                 if !st.bars {
                     let t0 = *st.query_t0.get_or_insert_with(Instant::now);
                     st.query_done = *completed;
-                    let pct = if *total > 0 { completed * 100 / total } else { 0 };
+                    let pct = if *total > 0 {
+                        completed * 100 / total
+                    } else {
+                        0
+                    };
                     let due = pct >= st.last_query_pct.saturating_add(10)
                         || *completed >= *total
                         || st.last_query_pct == 0;
                     if due {
                         st.last_query_pct = pct;
                         let secs = t0.elapsed().as_secs_f64();
-                        let qps = if secs > 0.0 { *completed as f64 / secs } else { 0.0 };
+                        let qps = if secs > 0.0 {
+                            *completed as f64 / secs
+                        } else {
+                            0.0
+                        };
                         self.line(format!(
                             "  query workload {}/{} · {qps:.0} qps",
                             completed, total
@@ -415,13 +448,21 @@ impl BenchmarkSubscriber for TuiSubscriber {
                 bar.set_length(*total);
                 bar.set_position(*completed);
                 let secs = t0.elapsed().as_secs_f64();
-                let qps = if secs > 0.0 { *completed as f64 / secs } else { 0.0 };
+                let qps = if secs > 0.0 {
+                    *completed as f64 / secs
+                } else {
+                    0.0
+                };
                 bar.set_message(format!("{qps:.0} qps"));
             }
             BenchmarkEvent::DownloadStep { message } => {
                 self.line(format!("[download] {message}"));
             }
-            BenchmarkEvent::DownloadProgress { file, completed, total } => {
+            BenchmarkEvent::DownloadProgress {
+                file,
+                completed,
+                total,
+            } => {
                 if !st.bars {
                     // Throttled line with speed (the events already arrive at
                     // most every 8 MiB / 500 ms from the downloader).
@@ -479,9 +520,7 @@ impl BenchmarkSubscriber for TuiSubscriber {
                 };
                 self.line(format!("        run {result} -> {run_dir}"));
             }
-            BenchmarkEvent::MetricUpdated { name, value, .. }
-                if name == "search_pass" =>
-            {
+            BenchmarkEvent::MetricUpdated { name, value, .. } if name == "search_pass" => {
                 // Burst pass boundary (FIX: the pass boundary resets the
                 // denominator — the query bar restarts per pass).
                 self.line(format!(
@@ -493,7 +532,8 @@ impl BenchmarkSubscriber for TuiSubscriber {
                 self.line(format!("  query pass measured: {:.0} qps", value));
             }
             // Not on the interactive surface (execution.log records them).
-            BenchmarkEvent::Progress { .. } | BenchmarkEvent::MetricUpdated { .. }
+            BenchmarkEvent::Progress { .. }
+            | BenchmarkEvent::MetricUpdated { .. }
             | BenchmarkEvent::RcLog { .. } => {}
         }
     }
@@ -516,21 +556,58 @@ mod tests {
         for forced in [false, true] {
             let hub = Arc::new(EventHub::new());
             hub.add(TuiSubscriber::new_arc_forced(forced));
-            hub.emit(BenchmarkEvent::DownloadStep { message: "GET http://x".into() });
+            hub.emit(BenchmarkEvent::DownloadStep {
+                message: "GET http://x".into(),
+            });
             hub.emit(BenchmarkEvent::DownloadProgress {
                 file: "sift.tar.gz".into(),
                 completed: 1024,
                 total: None,
             });
-            hub.emit(BenchmarkEvent::StageStarted { stage: "01-discovery", ordinal: 1, label: "Dataset discovery".into() });
-            hub.emit(BenchmarkEvent::StageCompleted { stage: "01-discovery", ordinal: 1, status: crate::events::StageStatus::Complete, duration_ms: 42 });
-            hub.emit(BenchmarkEvent::IndexProgress { phase: "kmeans".into(), completed: None, total: Some(12), unit: None });
-            hub.emit(BenchmarkEvent::IndexProgress { phase: "kmeans".into(), completed: Some(7), total: Some(12), unit: Some(crate::events::Unit::Count) });
-            hub.emit(BenchmarkEvent::IndexProgress { phase: "encode".into(), completed: Some(40), total: Some(64), unit: Some(crate::events::Unit::Lists) });
-            hub.emit(BenchmarkEvent::QueryProgress { completed: 100, total: 1000 });
-            hub.emit(BenchmarkEvent::Warning { message: "tight disk".into() });
-            hub.emit(BenchmarkEvent::Failed { stage: Some("01-discovery"), message: "boom".into() });
-            hub.emit(BenchmarkEvent::Completed { run_dir: "proxicord-results/x".into(), status: super::super::event::RunStatus::Succeeded });
+            hub.emit(BenchmarkEvent::StageStarted {
+                stage: "01-discovery",
+                ordinal: 1,
+                label: "Dataset discovery".into(),
+            });
+            hub.emit(BenchmarkEvent::StageCompleted {
+                stage: "01-discovery",
+                ordinal: 1,
+                status: crate::events::StageStatus::Complete,
+                duration_ms: 42,
+            });
+            hub.emit(BenchmarkEvent::IndexProgress {
+                phase: "kmeans".into(),
+                completed: None,
+                total: Some(12),
+                unit: None,
+            });
+            hub.emit(BenchmarkEvent::IndexProgress {
+                phase: "kmeans".into(),
+                completed: Some(7),
+                total: Some(12),
+                unit: Some(crate::events::Unit::Count),
+            });
+            hub.emit(BenchmarkEvent::IndexProgress {
+                phase: "encode".into(),
+                completed: Some(40),
+                total: Some(64),
+                unit: Some(crate::events::Unit::Lists),
+            });
+            hub.emit(BenchmarkEvent::QueryProgress {
+                completed: 100,
+                total: 1000,
+            });
+            hub.emit(BenchmarkEvent::Warning {
+                message: "tight disk".into(),
+            });
+            hub.emit(BenchmarkEvent::Failed {
+                stage: Some("01-discovery"),
+                message: "boom".into(),
+            });
+            hub.emit(BenchmarkEvent::Completed {
+                run_dir: "proxicord-results/x".into(),
+                status: super::super::event::RunStatus::Succeeded,
+            });
         }
     }
 
@@ -549,10 +626,16 @@ mod tests {
     #[test]
     fn phase_units_are_labeled_from_the_engine_semantics() {
         // FIX 1(b): the done/total is self-explanatory, never bare `0/12`.
-        assert_eq!(phase_unit_word("kmeans", Some(crate::events::Unit::Count)), "iterations");
+        assert_eq!(
+            phase_unit_word("kmeans", Some(crate::events::Unit::Count)),
+            "iterations"
+        );
         assert_eq!(phase_unit_word("opq_train", None), "iterations");
         assert_eq!(phase_unit_word("pq_train", None), "subquantizers");
-        assert_eq!(phase_unit_word("encode", Some(crate::events::Unit::Lists)), "lists");
+        assert_eq!(
+            phase_unit_word("encode", Some(crate::events::Unit::Lists)),
+            "lists"
+        );
         assert_eq!(phase_unit_word("assign", None), "");
     }
 

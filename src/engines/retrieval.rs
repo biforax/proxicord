@@ -183,7 +183,10 @@ pub fn rerank_band_budget_from(
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::sync::atomic::{AtomicU8, Ordering as AtomicOrdering};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 /// Read-once cache for the experimental `L2_SCAN_BOUNDED` opt-in.
 ///
@@ -277,7 +280,9 @@ fn consume_simd_enabled() -> bool {
             // machines, so shipping it on cannot break any x86-64 box.
             // `L2_CONSUME_SIMD=0|false|off` restores the scalar loop.
             let on = !std::env::var("L2_CONSUME_SIMD")
-                .map(|v| v == "0" || v.eq_ignore_ascii_case("false") || v.eq_ignore_ascii_case("off"))
+                .map(|v| {
+                    v == "0" || v.eq_ignore_ascii_case("false") || v.eq_ignore_ascii_case("off")
+                })
                 .unwrap_or(false);
             CONSUME_SIMD.store(if on { 2 } else { 1 }, AtomicOrdering::Relaxed);
             on
@@ -487,8 +492,8 @@ impl EscalationPermit {
         let Ok(mut pool) = ESCALATION_POOL.lock() else {
             return None; // a poisoned pool fails open to the base band
         };
-        let deadline = (wait_us > 0)
-            .then(|| std::time::Instant::now() + std::time::Duration::from_micros(wait_us));
+        let deadline =
+            (wait_us > 0).then(|| Instant::now() + std::time::Duration::from_micros(wait_us));
         // Fast path: an uncontended pool admits without touching the queue
         // (the zero-cost case every non-saturated query takes). The arrival
         // still consumes its sequence number — `next_seq` counts ALL
@@ -514,7 +519,7 @@ impl EscalationPermit {
                 pool.leave(seq);
                 return None; // deny immediately: the pool is full
             };
-            let now = std::time::Instant::now();
+            let now = Instant::now();
             if now >= deadline {
                 pool.leave(seq);
                 return None; // bounded wait expired: complete at the base band
@@ -693,7 +698,9 @@ fn consume_buffer_enabled() -> bool {
             // scratch. Requires the SIMD lane; `L2_CONSUME_BUFFER=0|false|off`
             // restores the sift-down heap accepts.
             let on = !std::env::var("L2_CONSUME_BUFFER")
-                .map(|v| v == "0" || v.eq_ignore_ascii_case("false") || v.eq_ignore_ascii_case("off"))
+                .map(|v| {
+                    v == "0" || v.eq_ignore_ascii_case("false") || v.eq_ignore_ascii_case("off")
+                })
                 .unwrap_or(false);
             CONSUME_BUFFER.store(if on { 2 } else { 1 }, AtomicOrdering::Relaxed);
             on
@@ -1513,12 +1520,16 @@ impl RetrievalEngine {
         // query-independent), the tier-R pass runs per query on its own
         // compacted subset.
         let tt_enabled = two_tier_query_enabled();
-        let fq_fused = if tt_enabled { index.filter_quant() } else { None };
+        let fq_fused = if tt_enabled {
+            index.filter_quant()
+        } else {
+            None
+        };
         if tt_enabled && fq_fused.is_none() {
             two_tier_log_plain_index();
         }
         let tt_active = fq_fused.is_some();
-        let t_pq_scan = std::time::Instant::now();
+        let t_pq_scan = Instant::now();
 
         // Per-query shared LUT (built once; the scan is pure gathers). With
         // OPQ the LUT is filled from the rotated query `R q` (shared-LUT codes
@@ -1607,9 +1618,7 @@ impl RetrievalEngine {
                 );
                 let total_scanned: usize = orders[qi]
                     .iter()
-                    .map(|&(_, c)| {
-                        (index.list_offsets()[c + 1] - index.list_offsets()[c]) as usize
-                    })
+                    .map(|&(_, c)| (index.list_offsets()[c + 1] - index.list_offsets()[c]) as usize)
                     .sum();
                 tt_f_eff[qi] = tt_keep_override().unwrap_or_else(|| {
                     if total_scanned == 0 {
@@ -1712,8 +1721,12 @@ impl RetrievalEngine {
         // Fixed 4-lane coarse-key pool for the mq tier-F interleave (named
         // buffers keep the simultaneous &mut borrows provably disjoint - the
         // same discipline as the v4 lane's mq_s0..3).
-        let (mut cq0, mut cq1, mut cq2, mut cq3) =
-            (Vec::<u32>::new(), Vec::<u32>::new(), Vec::<u32>::new(), Vec::<u32>::new());
+        let (mut cq0, mut cq1, mut cq2, mut cq3) = (
+            Vec::<u32>::new(),
+            Vec::<u32>::new(),
+            Vec::<u32>::new(),
+            Vec::<u32>::new(),
+        );
         let mut mq_luts_lo: Vec<&[u8]> = Vec::with_capacity(4);
         let mut mq_luts_hi: Vec<&[u8]> = Vec::with_capacity(4);
         // M8-P2: scan chunk size — 2..=4 (env `L2_MQ_GROUP`, default 2), or 1
@@ -1883,12 +1896,7 @@ impl RetrievalEngine {
                                     &mut tt_f32,
                                 );
                                 cq0.clear();
-                                cq0.extend(
-                                    tt_f32
-                                        .iter()
-                                        .take(list_len)
-                                        .map(|&d| d.to_bits()),
-                                );
+                                cq0.extend(tt_f32.iter().take(list_len).map(|&d| d.to_bits()));
                                 do_consume_insert(qi, &cq0);
                             }
                         }
@@ -2082,7 +2090,9 @@ impl RetrievalEngine {
                 exact_top,
             );
             stats.stage_times_us = outcome.stage_times_us.clone();
-            stats.stage_times_us.push(("pq_refined".to_string(), pq_scan_us_per_q));
+            stats
+                .stage_times_us
+                .push(("pq_refined".to_string(), pq_scan_us_per_q));
             record_cascade_stats(&mut stats, &outcome);
             stats.rerank_count = outcome
                 .stage_entries
@@ -2363,7 +2373,11 @@ impl RetrievalEngine {
         //     pool <= P + keep_min * extension scan; `L2_TT_KEEP` still pins
         //     the fraction in both phases.
         let tt_enabled = two_tier_query_enabled();
-        let fq_opt = if tt_enabled { index.filter_quant() } else { None };
+        let fq_opt = if tt_enabled {
+            index.filter_quant()
+        } else {
+            None
+        };
         if tt_enabled && fq_opt.is_none() {
             two_tier_log_plain_index();
         }
@@ -2433,17 +2447,15 @@ impl RetrievalEngine {
         // keeps its meaning as the DEFAULT-lane recall-ceiling experiment; a
         // fitted table governs its own lane (a ceiling experiment there is a
         // table edit, the inspectable artifact).
-        let policy_rr_floor = crate::engines::adaptive_op::active_policy()
-            .map_or(0, |p| p.widest_rr());
+        let policy_rr_floor =
+            crate::engines::adaptive_op::active_policy().map_or(0, |p| p.widest_rr());
         let exact_rerank_cap = self.pipeline_config.exact_rerank_top.max(policy_rr_floor);
         let exact_top = budget.rerank_top.min(exact_rerank_cap);
         // M4.5: the merged heap is capped at the escalation rerank budget (the
         // widest bound any decision can require); the exact stage receives
         // `exact_top` when no signal fires and `esc_rerank` when one does —
         // both branches bit-identical to the old two-pass behavior.
-        let esc_rerank = esc_rerank
-            .max(exact_top)
-            .min(exact_rerank_cap);
+        let esc_rerank = esc_rerank.max(exact_top).min(exact_rerank_cap);
         let rescue = partial_rescue_config().filter(|_| {
             index.rerank_precision() == crate::engines::config::RerankPrecision::F16
                 && !index.residual
@@ -2486,10 +2498,8 @@ impl RetrievalEngine {
         // same contract as `search_inner` — the plain bounded lane with
         // norm correction off (this lane has no adaptive best_pq tracking).
         // See the CONSUME_SIMD doc comment for the bit-identical-set argument.
-        let consume_fast = bounded
-            && !norm_correction_enabled()
-            && consume_simd_enabled()
-            && consume_simd_avx2();
+        let consume_fast =
+            bounded && !norm_correction_enabled() && consume_simd_enabled() && consume_simd_avx2();
         // Superset-buffer accumulator (kernel-opt lane, `L2_CONSUME_BUFFER=1`,
         // requires the SIMD filter lane): appends replace sift-down accepts;
         // the cap-best set is restored by select_nth at drain. Storage is the
@@ -2517,9 +2527,12 @@ impl RetrievalEngine {
         } else {
             Vec::new()
         };
-        let mut heap: BinaryHeap<ScoredKey> = BinaryHeap::with_capacity(
-            if bounded && !consume_buffer { heap_cap } else { 0 },
-        );
+        let mut heap: BinaryHeap<ScoredKey> =
+            BinaryHeap::with_capacity(if bounded && !consume_buffer {
+                heap_cap
+            } else {
+                0
+            });
         let mut list_heap: BinaryHeap<ScoredKey> = BinaryHeap::new();
         // Hoisted full-heap max (valid while `heap.len() >= heap_cap`; the
         // max of a full bounded heap is monotonically non-increasing).
@@ -2625,8 +2638,10 @@ impl RetrievalEngine {
                 // margin signal, but decided by instantaneous load instead
                 // of the boundary geometry. The permit is held until the
                 // search ends (the continuation + escalated rerank window).
-                let permit = match EscalationPermit::try_acquire(esc_concurrency_cap, escalation_wait_us())
-        {
+                let permit = match EscalationPermit::try_acquire(
+                    esc_concurrency_cap,
+                    escalation_wait_us(),
+                ) {
                     Some(p) => p,
                     None => {
                         if boundary_trace_enabled() {
@@ -2693,7 +2708,13 @@ impl RetrievalEngine {
                     // so pruning with it removes a subset of the heap's prunes
                     // — and pruning is lossless, so the result set is
                     // unchanged either way.
-                    if lb > if consume_buffer { hf_max_d } else { heap.peek().map(|k| k.0.dist).unwrap_or(f32::INFINITY) } {
+                    if lb
+                        > if consume_buffer {
+                            hf_max_d
+                        } else {
+                            heap.peek().map(|k| k.0.dist).unwrap_or(f32::INFINITY)
+                        }
+                    {
                         cert_skipped += 1;
                         continue;
                     }
@@ -2760,7 +2781,7 @@ impl RetrievalEngine {
                 if let Some(fq) = fq_opt {
                     fq.fill_adc_lut(qres, &mut scratch.tt.f_lut_buf);
                     if !crate::engines::quantization::coarse_kernel_phase1() {
-                            crate::engines::quantization::convert_coarse_lut(
+                        crate::engines::quantization::convert_coarse_lut(
                             &scratch.tt.f_lut_buf,
                             &mut scratch.tt.coarse_lut_lo,
                             &mut scratch.tt.coarse_lut_hi,
@@ -2882,9 +2903,7 @@ impl RetrievalEngine {
                     if consume_buffer {
                         if !hf_bound_ok {
                             // Lazy bound: the exact max of the kept superset.
-                            let key = |s: &Scored| {
-                                (s.dist.to_bits() as u64) << 32 | s.id as u64
-                            };
+                            let key = |s: &Scored| (s.dist.to_bits() as u64) << 32 | s.id as u64;
                             if let Some(bm) = kept.iter().max_by_key(|s| key(s)) {
                                 hf_max_d = bm.dist;
                                 hf_max_id = bm.id;
@@ -2920,8 +2939,7 @@ impl RetrievalEngine {
                         if accum.scanned_total + 8 > budget.max_scored_vectors {
                             break;
                         }
-                        let budget_blocks =
-                            (budget.max_scored_vectors - accum.scanned_total) / 8;
+                        let budget_blocks = (budget.max_scored_vectors - accum.scanned_total) / 8;
                         let blocks = (((n_survivors - j) / 8).min(16)).min(budget_blocks);
                         if blocks == 0 {
                             break;
@@ -2948,7 +2966,8 @@ impl RetrievalEngine {
                             }
                             if trace {
                                 C_BLOCKS.fetch_add(1, AtomicOrdering::Relaxed);
-                                C_ACCEPTS.fetch_add(mask.count_ones() as u64, AtomicOrdering::Relaxed);
+                                C_ACCEPTS
+                                    .fetch_add(mask.count_ones() as u64, AtomicOrdering::Relaxed);
                             }
                             // Slow block: handle only the masked lanes,
                             // ascending, against the live accept state. The
@@ -3125,9 +3144,7 @@ impl RetrievalEngine {
             pipeline_budget,
             exact_final,
         );
-        if budget.time_budget_us > 0
-            && t0.elapsed().as_micros() as u64 >= budget.time_budget_us
-        {
+        if budget.time_budget_us > 0 && t0.elapsed().as_micros() as u64 >= budget.time_budget_us {
             // The pipeline may have returned the best approximate prefix
             // after the deadline. Count this explicitly as a fail-open query;
             // callers must never mistake it for a full exact rerank.
@@ -3135,7 +3152,9 @@ impl RetrievalEngine {
             stats.fallback_used = true;
         }
         stats.stage_times_us = outcome.stage_times_us.clone();
-        stats.stage_times_us.push(("pq_refined".to_string(), pq_scan_us));
+        stats
+            .stage_times_us
+            .push(("pq_refined".to_string(), pq_scan_us));
         record_cascade_stats(&mut stats, &outcome);
         let rerank_entry = outcome
             .stage_entries
@@ -3217,7 +3236,11 @@ impl RetrievalEngine {
         // v4 loop. The tier-F LUT comes from the SAME rotated query as the
         // tier-R LUT (shared-LUT discipline, spec 6).
         let tt_enabled = two_tier_query_enabled();
-        let fq_opt = if tt_enabled { index.filter_quant() } else { None };
+        let fq_opt = if tt_enabled {
+            index.filter_quant()
+        } else {
+            None
+        };
         if tt_enabled && fq_opt.is_none() {
             two_tier_log_plain_index();
         }
@@ -3338,7 +3361,10 @@ impl RetrievalEngine {
         let scan_capacity: usize = if bounded {
             0
         } else if let Some(quota) = list_quota {
-            order.len().saturating_mul(quota).min(budget.max_scored_vectors)
+            order
+                .len()
+                .saturating_mul(quota)
+                .min(budget.max_scored_vectors)
         } else {
             order
                 .iter()
@@ -3519,7 +3545,7 @@ impl RetrievalEngine {
                 if let Some(fq) = fq_opt {
                     fq.fill_adc_lut(qres, &mut scratch.tt.f_lut_buf);
                     if !crate::engines::quantization::coarse_kernel_phase1() {
-                            crate::engines::quantization::convert_coarse_lut(
+                        crate::engines::quantization::convert_coarse_lut(
                             &scratch.tt.f_lut_buf,
                             &mut scratch.tt.coarse_lut_lo,
                             &mut scratch.tt.coarse_lut_hi,
@@ -3875,14 +3901,14 @@ impl RetrievalEngine {
             pipeline_budget,
             exact_top_eff,
         );
-        if budget.time_budget_us > 0
-            && t0.elapsed().as_micros() as u64 >= budget.time_budget_us
-        {
+        if budget.time_budget_us > 0 && t0.elapsed().as_micros() as u64 >= budget.time_budget_us {
             stats.budget_exhausted = true;
             stats.fallback_used = true;
         }
         stats.stage_times_us = outcome.stage_times_us.clone();
-        stats.stage_times_us.push(("pq_refined".to_string(), pq_scan_us));
+        stats
+            .stage_times_us
+            .push(("pq_refined".to_string(), pq_scan_us));
         record_cascade_stats(&mut stats, &outcome);
         stats.rerank_count = outcome
             .stage_entries
@@ -4003,10 +4029,16 @@ fn two_tier_consume(
     two_tier_keep_select(keys, keep_n, keep_pos, keep_ties);
     let n_kept = keep_pos.len();
     prefetch_hook::fine_planes(index, list, keep_pos);
-    index
-        .quant
-        .subset_descriptors_into(n_kept, subset_descs);
-    extract_subset_planes_into(index, list, list_len, keep_pos, subset_descs, full_descs, subset);
+    index.quant.subset_descriptors_into(n_kept, subset_descs);
+    extract_subset_planes_into(
+        index,
+        list,
+        list_len,
+        keep_pos,
+        subset_descs,
+        full_descs,
+        subset,
+    );
     fine_dists.clear();
     fine_dists.resize(n_kept, 0.0);
     index
@@ -4051,12 +4083,8 @@ fn two_tier_scan_list(
         let f_lut: &[f32] = &tt.f_lut_buf;
         fq.scan_planes(f_lut, f_region, &tt.f_descs, list_len, &mut tt.coarse_f32);
         tt.coarse_out.clear();
-        tt.coarse_out.extend(
-            tt.coarse_f32
-                .iter()
-                .take(list_len)
-                .map(|&d| d.to_bits()),
-        );
+        tt.coarse_out
+            .extend(tt.coarse_f32.iter().take(list_len).map(|&d| d.to_bits()));
     } else {
         // Phase-2: gather-free pshufb u16 kernel over the per-query tables.
         let (lo, hi): (&[u8], &[u8]) = (&tt.coarse_lut_lo, &tt.coarse_lut_hi);
@@ -4140,8 +4168,8 @@ mod tests {
         assert_eq!(slot_count(), 1, "the capped holder consumed one slot");
 
         // (2) A cap-0 permit acquires WITHOUT consuming a slot.
-        let unlimited = EscalationPermit::try_acquire(0, 0)
-            .expect("the cap-0 legacy path must always succeed");
+        let unlimited =
+            EscalationPermit::try_acquire(0, 0).expect("the cap-0 legacy path must always succeed");
         assert_eq!(slot_count(), 1, "a cap-0 permit must not consume a slot");
 
         // (3) Its drop must NOT release anything: the capped holder's slot
@@ -4165,7 +4193,11 @@ mod tests {
 
         // (5) Releasing the real holder frees exactly one slot...
         drop(holder);
-        assert_eq!(slot_count(), 0, "the capped holder's drop releases exactly its slot");
+        assert_eq!(
+            slot_count(),
+            0,
+            "the capped holder's drop releases exactly its slot"
+        );
         // ...and a fresh capped acquisition succeeds (no leak, no
         // double-release from the cap-0 drop that preceded it).
         let again = EscalationPermit::try_acquire(CAP, 2_000_000)
@@ -4219,10 +4251,7 @@ mod tests {
                 // can register first — each is gated behind this one).
                 let permit = EscalationPermit::try_acquire(CAP, 2_000_000)
                     .expect("every queued waiter must be admitted within its budget");
-                admissions
-                    .lock()
-                    .expect("admissions lock")
-                    .push(t);
+                admissions.lock().expect("admissions lock").push(t);
                 // Hold the slot so the later tickets genuinely queue.
                 std::thread::sleep(std::time::Duration::from_millis(2));
                 drop(permit);
@@ -4289,7 +4318,11 @@ mod tests {
         );
         {
             let pool = ESCALATION_POOL.lock().expect("pool lock");
-            assert_eq!(pool.queue.len(), 1, "the denial must not disturb the queued waiter");
+            assert_eq!(
+                pool.queue.len(),
+                1,
+                "the denial must not disturb the queued waiter"
+            );
             assert_eq!(pool.in_flight, 1, "the holder must still hold the slot");
         }
         holder.join().expect("holder must not panic");
@@ -4630,18 +4663,16 @@ mod tests {
         // scaling gate actually runs. Holds TT_ENV_LOCK for the same reason
         // (a concurrent L2_TWO_TIER flip changes the candidate set).
         let _tt_env_guard = TT_ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        use crate::core::types::Query;
         use crate::engines::execution::ExecutionEngine;
         use crate::engines::routing::RoutingEngine;
-        use crate::core::types::Query;
         let dim = 32;
         let n = 8000;
         let index = build_index(n, dim, 8, 7);
         let cfg = L2Config::default();
         let routing = RoutingEngine::new(cfg.routing.clone());
-        let execution = ExecutionEngine::new(
-            RetrievalEngine::new(cfg.pipeline.clone()),
-            cfg.clone(),
-        );
+        let execution =
+            ExecutionEngine::new(RetrievalEngine::new(cfg.pipeline.clone()), cfg.clone());
         use rand::Rng;
         use rand::SeedableRng;
         let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(777);
@@ -5965,8 +5996,7 @@ mod tests {
                                     "[audit] CODE MISMATCH list0 j{j} g{g}: stored {nib} vs encode {stored}"
                                 );
                             }
-                            expected += lo[g * 16 + nib] as u32
-                                + ((hi[g * 16 + nib] as u32) << 8);
+                            expected += lo[g * 16 + nib] as u32 + ((hi[g * 16 + nib] as u32) << 8);
                         }
                         println!(
                             "[audit] list0 j{j}: scan {} vs nibble-decode {} (f32 {})",

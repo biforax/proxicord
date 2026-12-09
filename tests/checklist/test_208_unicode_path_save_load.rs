@@ -4,7 +4,7 @@
 //! text — the std filesystem layer handles UTF-16 on Windows; the engine
 //! must round-trip the artifact intact and answer queries.
 
-use crate::common::{synthetic};
+use crate::common::synthetic;
 use proxicord::api::ProxicordEngine;
 
 #[test]
@@ -19,7 +19,8 @@ fn item_208_unicode_path_save_load() {
     let fancy = dir.path().join("my vector index 🚀");
     std::fs::create_dir_all(&fancy).expect("mkdir with spaces + emoji");
     let path = fancy.join("test idx №42.bin");
-    e.save_index(Some(path.to_str().unwrap())).expect("save through unicode path");
+    e.save_index(Some(path.to_str().unwrap()))
+        .expect("save through unicode path");
 
     let mut fresh = ProxicordEngine::new(crate::common::small_config(n, dim));
     fresh
@@ -29,5 +30,8 @@ fn item_208_unicode_path_save_load() {
     let q = &corpus[7 * dim..8 * dim];
     let before = e.search(q, 10).expect("search original");
     let after = fresh.search(q, 10).expect("search reloaded");
-    assert_eq!(before.hits, after.hits, "unicode-path round trip must be lossless");
+    assert_eq!(
+        before.hits, after.hits,
+        "unicode-path round trip must be lossless"
+    );
 }

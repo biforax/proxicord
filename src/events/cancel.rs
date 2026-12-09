@@ -94,6 +94,11 @@ fn install_handler() -> bool {
     ok
 }
 
+#[cfg(not(any(windows, unix)))]
+fn install_handler() -> bool {
+    false
+}
+
 /// The OS handler can only set an atomic flag (async-signal-safe). A watcher
 /// thread transfers presses into the current token so handlers never touch
 /// locks or allocation.

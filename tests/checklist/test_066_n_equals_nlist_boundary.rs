@@ -34,7 +34,11 @@ fn item_066_nlist_capped_at_max_two_n_quarter() {
     cfg8.index.nlist = 8;
     let vectors8 = corpus(8, d, 2066);
     let index8 = build(&vectors8, d, &cfg8);
-    assert_eq!(nlist_built(&index8, d), 2, "n=8 must clamp to the minimum 2 lists");
+    assert_eq!(
+        nlist_built(&index8, d),
+        2,
+        "n=8 must clamp to the minimum 2 lists"
+    );
 
     // n=32 requesting 32: capped at 8.
     let mut cfg32 = fast_cfg(32, d);

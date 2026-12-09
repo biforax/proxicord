@@ -7,7 +7,6 @@
 /// panic, no index touching. Also pinned: a size-1 batch right after still
 /// answers normally — the empty batch leaves nothing poisoned. Status:
 /// IMPLEMENTED.
-
 use crate::cx34::*;
 use proxicord::engines::execution::ExecutionEngine;
 use proxicord::engines::routing::RoutingEngine;
@@ -26,7 +25,10 @@ fn item_113_empty_batch_is_an_immediate_noop() {
     let t = Instant::now();
     let out = ex.execute_batch(&index, &routing, &[]);
     let elapsed = t.elapsed();
-    assert!(out.is_empty(), "an empty batch must return an empty response");
+    assert!(
+        out.is_empty(),
+        "an empty batch must return an empty response"
+    );
     assert!(
         elapsed < std::time::Duration::from_millis(100),
         "the empty batch must be immediate (took {elapsed:?})"
@@ -43,6 +45,9 @@ fn item_113_empty_batch_is_an_immediate_noop() {
     for (i, r) in out.into_iter().enumerate() {
         let r = r.expect("post-empty-batch item");
         assert_eq!(r.hits.len(), 5);
-        assert_eq!(r.hits[0].id as usize, want_rows[i], "self rank 1 after the empty batch");
+        assert_eq!(
+            r.hits[0].id as usize, want_rows[i],
+            "self rank 1 after the empty batch"
+        );
     }
 }

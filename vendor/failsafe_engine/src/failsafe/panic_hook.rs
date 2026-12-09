@@ -5,12 +5,12 @@
 //!
 //! Also provides a `report_error!` macro for manual error reporting.
 
-use std::panic::{PanicHookInfo, set_hook};
+use std::panic::{set_hook, PanicHookInfo};
 use std::sync::{Arc, Mutex, Once, OnceLock};
 use std::thread;
 
 use crate::failsafe::notification::{
-    NotificationEngine, NotificationSeverity, ErrorLocation, RemediationStep,
+    ErrorLocation, NotificationEngine, NotificationSeverity, RemediationStep,
 };
 
 /// Global state for the panic hook
@@ -120,11 +120,7 @@ pub fn get_engine() -> Option<Arc<Mutex<Option<NotificationEngine>>>> {
 }
 
 /// Send an error notification using the global engine
-pub fn global_report_error(
-    error_type: &str,
-    message: &str,
-    severity: NotificationSeverity,
-) {
+pub fn global_report_error(error_type: &str, message: &str, severity: NotificationSeverity) {
     if let Some(engine_arc) = get_engine() {
         if let Ok(guard) = engine_arc.lock() {
             if let Some(ref engine) = *guard {
@@ -181,14 +177,9 @@ fn extract_panic_message(info: &PanicHookInfo) -> String {
 /// Extract panic location as ErrorLocation
 fn extract_panic_location(info: &PanicHookInfo) -> Option<ErrorLocation> {
     info.location().map(|loc| {
-        ErrorLocation::new(
-            loc.file(),
-            loc.line(),
-            "panicked",
-            "unknown",
-        )
-        .with_error("Panic", &extract_panic_message(info))
-        .with_confidence(0.95)
+        ErrorLocation::new(loc.file(), loc.line(), "panicked", "unknown")
+            .with_error("Panic", &extract_panic_message(info))
+            .with_confidence(0.95)
     })
 }
 
@@ -209,27 +200,37 @@ fn truncate(s: &str, max_len: usize) -> String {
 macro_rules! report_error {
     ($error_type:expr, $message:expr, Critical) => {
         $crate::failsafe::panic_hook::global_report_error(
-            $error_type, $message, $crate::failsafe::notification::NotificationSeverity::Critical,
+            $error_type,
+            $message,
+            $crate::failsafe::notification::NotificationSeverity::Critical,
         );
     };
     ($error_type:expr, $message:expr, Error) => {
         $crate::failsafe::panic_hook::global_report_error(
-            $error_type, $message, $crate::failsafe::notification::NotificationSeverity::Error,
+            $error_type,
+            $message,
+            $crate::failsafe::notification::NotificationSeverity::Error,
         );
     };
     ($error_type:expr, $message:expr, Warning) => {
         $crate::failsafe::panic_hook::global_report_error(
-            $error_type, $message, $crate::failsafe::notification::NotificationSeverity::Warning,
+            $error_type,
+            $message,
+            $crate::failsafe::notification::NotificationSeverity::Warning,
         );
     };
     ($error_type:expr, $message:expr, Info) => {
         $crate::failsafe::panic_hook::global_report_error(
-            $error_type, $message, $crate::failsafe::notification::NotificationSeverity::Info,
+            $error_type,
+            $message,
+            $crate::failsafe::notification::NotificationSeverity::Info,
         );
     };
     ($error_type:expr, $message:expr, Emergency) => {
         $crate::failsafe::panic_hook::global_report_error(
-            $error_type, $message, $crate::failsafe::notification::NotificationSeverity::Emergency,
+            $error_type,
+            $message,
+            $crate::failsafe::notification::NotificationSeverity::Emergency,
         );
     };
     ($error_type:expr, $message:expr, $severity:expr) => {
@@ -237,7 +238,9 @@ macro_rules! report_error {
     };
     ($error_type:expr, $message:expr) => {
         $crate::failsafe::panic_hook::global_report_error(
-            $error_type, $message, $crate::failsafe::notification::NotificationSeverity::Critical,
+            $error_type,
+            $message,
+            $crate::failsafe::notification::NotificationSeverity::Critical,
         );
     };
 }
@@ -280,19 +283,39 @@ macro_rules! report_recovery {
 #[macro_export]
 macro_rules! safety_alert {
     (Critical, $component:expr, $type:expr, $msg:expr) => {
-        $crate::failsafe::panic_hook::global_report_error($type, $msg, $crate::failsafe::notification::NotificationSeverity::Critical);
+        $crate::failsafe::panic_hook::global_report_error(
+            $type,
+            $msg,
+            $crate::failsafe::notification::NotificationSeverity::Critical,
+        );
     };
     (Error, $component:expr, $type:expr, $msg:expr) => {
-        $crate::failsafe::panic_hook::global_report_error($type, $msg, $crate::failsafe::notification::NotificationSeverity::Error);
+        $crate::failsafe::panic_hook::global_report_error(
+            $type,
+            $msg,
+            $crate::failsafe::notification::NotificationSeverity::Error,
+        );
     };
     (Warning, $component:expr, $type:expr, $msg:expr) => {
-        $crate::failsafe::panic_hook::global_report_error($type, $msg, $crate::failsafe::notification::NotificationSeverity::Warning);
+        $crate::failsafe::panic_hook::global_report_error(
+            $type,
+            $msg,
+            $crate::failsafe::notification::NotificationSeverity::Warning,
+        );
     };
     (Info, $component:expr, $type:expr, $msg:expr) => {
-        $crate::failsafe::panic_hook::global_report_error($type, $msg, $crate::failsafe::notification::NotificationSeverity::Info);
+        $crate::failsafe::panic_hook::global_report_error(
+            $type,
+            $msg,
+            $crate::failsafe::notification::NotificationSeverity::Info,
+        );
     };
     (Emergency, $component:expr, $type:expr, $msg:expr) => {
-        $crate::failsafe::panic_hook::global_report_error($type, $msg, $crate::failsafe::notification::NotificationSeverity::Emergency);
+        $crate::failsafe::panic_hook::global_report_error(
+            $type,
+            $msg,
+            $crate::failsafe::notification::NotificationSeverity::Emergency,
+        );
     };
 }
 
@@ -366,7 +389,7 @@ mod tests {
 
     #[test]
     fn test_get_engine_not_installed() {
-    // get_engine returns None or the installed engine, either way no panic
-    let _ = get_engine();
+        // get_engine returns None or the installed engine, either way no panic
+        let _ = get_engine();
     }
 }

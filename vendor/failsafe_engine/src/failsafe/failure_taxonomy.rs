@@ -67,10 +67,10 @@ impl FailureSeverity {
     /// Returns the maximum detection latency for this severity.
     pub fn max_detection_latency_ms(&self) -> u64 {
         match self {
-            FailureSeverity::Info => u64::MAX, // Best-effort
+            FailureSeverity::Info => u64::MAX,  // Best-effort
             FailureSeverity::Warning => 10_000, // 10 seconds
-            FailureSeverity::Error => 1_000, // 1 second
-            FailureSeverity::Critical => 100, // 100 milliseconds
+            FailureSeverity::Error => 1_000,    // 1 second
+            FailureSeverity::Critical => 100,   // 100 milliseconds
             FailureSeverity::Catastrophic => 0, // Immediate
         }
     }
@@ -486,14 +486,8 @@ mod tests {
             FailureType::CpuOverload.category(),
             FailureCategory::Hardware
         );
-        assert_eq!(
-            FailureType::Panic.category(),
-            FailureCategory::Software
-        );
-        assert_eq!(
-            FailureType::Corruption.category(),
-            FailureCategory::Data
-        );
+        assert_eq!(FailureType::Panic.category(), FailureCategory::Software);
+        assert_eq!(FailureType::Corruption.category(), FailureCategory::Data);
         assert_eq!(
             FailureType::InvariantViolation.category(),
             FailureCategory::Logic
@@ -502,10 +496,7 @@ mod tests {
             FailureType::ApiTimeout.category(),
             FailureCategory::External
         );
-        assert_eq!(
-            FailureType::ClockSkew.category(),
-            FailureCategory::Temporal
-        );
+        assert_eq!(FailureType::ClockSkew.category(), FailureCategory::Temporal);
         assert_eq!(
             FailureType::CascadingFailure.category(),
             FailureCategory::Compound
@@ -555,9 +546,6 @@ mod tests {
             FailureState::Undetected.next(),
             Some(FailureState::Detected)
         );
-        assert_eq!(
-            FailureState::Recovered.next(),
-            None
-        );
+        assert_eq!(FailureState::Recovered.next(), None);
     }
 }

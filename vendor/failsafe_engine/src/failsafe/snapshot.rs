@@ -278,7 +278,9 @@ impl SnapshotStore {
 
     /// Get a mutable snapshot by ID
     pub fn get_mut(&mut self, id: SnapshotId) -> Result<&mut Snapshot, SnapshotError> {
-        self.snapshots.get_mut(&id).ok_or(SnapshotError::NotFound(id))
+        self.snapshots
+            .get_mut(&id)
+            .ok_or(SnapshotError::NotFound(id))
     }
 
     /// Get the latest snapshot
@@ -477,10 +479,9 @@ impl AtomicPublisher {
     /// Atomically publish a snapshot (store and mark as published)
     pub fn publish(&mut self, snapshot: Snapshot) -> Result<Snapshot, SnapshotError> {
         let id = snapshot.id;
-        let mut store = self
-            .store
-            .lock()
-            .map_err(|_| SnapshotError::PublishFailed("Failed to acquire store lock".to_string()))?;
+        let mut store = self.store.lock().map_err(|_| {
+            SnapshotError::PublishFailed("Failed to acquire store lock".to_string())
+        })?;
 
         // Store the snapshot
         store.store(snapshot)?;
@@ -494,10 +495,9 @@ impl AtomicPublisher {
 
     /// Rollback (unpublish and remove) a snapshot
     pub fn rollback(&mut self, id: SnapshotId) -> Result<(), SnapshotError> {
-        let mut store = self
-            .store
-            .lock()
-            .map_err(|_| SnapshotError::PublishFailed("Failed to acquire store lock".to_string()))?;
+        let mut store = self.store.lock().map_err(|_| {
+            SnapshotError::PublishFailed("Failed to acquire store lock".to_string())
+        })?;
 
         store.remove(id)?;
         self.published.remove(&id);
@@ -758,9 +758,9 @@ impl SnapshotSystem {
         let chain = store.get_chain(snapshot.id)?;
 
         // Find the base (first full) snapshot
-        let base = chain.last().ok_or_else(|| {
-            SnapshotError::RestoreFailed("No base snapshot in chain".to_string())
-        })?;
+        let base = chain
+            .last()
+            .ok_or_else(|| SnapshotError::RestoreFailed("No base snapshot in chain".to_string()))?;
 
         if base.version_info.is_incremental {
             return Err(SnapshotError::RestoreFailed(
@@ -989,13 +989,25 @@ mod tests {
         let mut store = SnapshotStore::new(SnapshotStoreConfig::default());
 
         store
-            .store(Snapshot::new_full(1, make_test_state(1), make_test_metadata("a")))
+            .store(Snapshot::new_full(
+                1,
+                make_test_state(1),
+                make_test_metadata("a"),
+            ))
             .unwrap();
         store
-            .store(Snapshot::new_full(2, make_test_state(2), make_test_metadata("b")))
+            .store(Snapshot::new_full(
+                2,
+                make_test_state(2),
+                make_test_metadata("b"),
+            ))
             .unwrap();
         store
-            .store(Snapshot::new_full(3, make_test_state(3), make_test_metadata("c")))
+            .store(Snapshot::new_full(
+                3,
+                make_test_state(3),
+                make_test_metadata("c"),
+            ))
             .unwrap();
 
         let latest = store.latest().unwrap();
@@ -1217,7 +1229,9 @@ mod tests {
 
     #[test]
     fn test_publisher_publish() {
-        let store = Arc::new(Mutex::new(SnapshotStore::new(SnapshotStoreConfig::default())));
+        let store = Arc::new(Mutex::new(SnapshotStore::new(
+            SnapshotStoreConfig::default(),
+        )));
         let mut publisher = AtomicPublisher::new(store);
 
         let snap = Snapshot::new_full(1, make_test_state(1), make_test_metadata("test"));
@@ -1230,7 +1244,9 @@ mod tests {
 
     #[test]
     fn test_publisher_rollback() {
-        let store = Arc::new(Mutex::new(SnapshotStore::new(SnapshotStoreConfig::default())));
+        let store = Arc::new(Mutex::new(SnapshotStore::new(
+            SnapshotStoreConfig::default(),
+        )));
         let mut publisher = AtomicPublisher::new(store.clone());
 
         let snap = Snapshot::new_full(1, make_test_state(1), make_test_metadata("test"));
@@ -1249,7 +1265,9 @@ mod tests {
 
     #[test]
     fn test_publisher_published_ids() {
-        let store = Arc::new(Mutex::new(SnapshotStore::new(SnapshotStoreConfig::default())));
+        let store = Arc::new(Mutex::new(SnapshotStore::new(
+            SnapshotStoreConfig::default(),
+        )));
         let mut publisher = AtomicPublisher::new(store);
 
         let s1 = Snapshot::new_full(1, make_test_state(1), make_test_metadata("a"));
