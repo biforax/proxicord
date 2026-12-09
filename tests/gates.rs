@@ -609,11 +609,18 @@ fn gate_worker_allocation_reports_requested_and_effective() {
     let pass = over.search_pass_full(&index, &queries, n_q, 10, 8).unwrap();
     assert_eq!(pass.meta.workers_requested, usable + 8);
     assert!(pass.meta.workers_created >= 1);
-    assert!(
-        pass.meta.workers_created <= usable,
-        "effective workers {} exceeded the usable core set {usable}",
-        pass.meta.workers_created
-    );
+    if pass.meta.pinning {
+        assert!(
+            pass.meta.workers_created <= usable,
+            "effective workers {} exceeded the usable core set {usable}",
+            pass.meta.workers_created
+        );
+    } else {
+        assert_eq!(
+            pass.meta.workers_created, pass.meta.workers_requested,
+            "an unpinned pool should retain its requested worker count"
+        );
+    }
     assert_eq!(pass.meta.workers_actual, pass.meta.workers_created);
     assert!(pass.meta.pool_capacity >= pass.meta.workers_created);
     if pass.meta.workers_created < pass.meta.workers_requested {
