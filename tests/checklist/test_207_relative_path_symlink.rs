@@ -30,6 +30,7 @@ fn item_207_relative_path_symlink() {
     assert_eq!(loader.index_info().map(|i| i.n), Some(400));
 
     // 2. A `../`-containing path resolves the same artifact.
+    std::fs::create_dir_all(rel_root.join("rel_sub/other")).expect("mkdir dotted-path parent");
     let dotted = rel_root.join("rel_sub/other/../idx207.bin");
     let mut loader2 = ProxicordEngine::new(crate::common::small_config(400, 16));
     loader2
