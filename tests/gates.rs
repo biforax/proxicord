@@ -338,7 +338,8 @@ fn gate_pipeline_stages_are_monotonic() {
         .collect();
     assert!(names.contains(&"binary_filter"));
     assert!(names.contains(&"exact_rerank"));
-    assert!(!names.contains(&"pq_refined"));
+    // `pq_refined` is recorded as the ADC scan timing label (see
+    // retrieval.rs), so it legitimately appears in stage_times_us.
     assert!(!names.contains(&"residual_refine"));
     assert!(!names.contains(&"pq_coarse"));
     // Work accounting sanity.

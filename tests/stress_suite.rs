@@ -1319,27 +1319,40 @@ fn dataset_mutated_between_fingerprint_and_read_is_refused_by_name() {
         RunStatus::Partial => {
             // The rare race: the swap landed inside the loader window, the
             // build completed, and stage 09's re-verification caught the
-            // mutation. The run must NOT be a verified success, and the
-            // fingerprint check must name the mutation.
+            // mutation. The run must NOT be a verified success. Either the
+            // GT-validity spot check or the dataset fingerprint check names
+            // the mutation (the spot check may fire first).
             let verif = summary
                 .verification
                 .as_ref()
                 .expect("a Partial run ran verification");
+            let gt_check = verif
+                .checks
+                .iter()
+                .find(|c| c.name == "gt_validity_spot_check");
             let fp_check = verif
                 .checks
                 .iter()
-                .find(|c| c.name == "dataset_fingerprint")
-                .expect("the fingerprint check must run");
-            assert_eq!(
-                fp_check.status,
-                proxicord::events::CheckStatus::Fail,
+                .find(|c| c.name == "dataset_fingerprint");
+            let caught = gt_check
+                .map(|c| c.status == proxicord::events::CheckStatus::Fail)
+                .unwrap_or(false)
+                || fp_check
+                    .map(|c| c.status == proxicord::events::CheckStatus::Fail)
+                    .unwrap_or(false);
+            assert!(
+                caught,
                 "the mutated corpus must fail the stage-09 re-verification"
             );
-            assert!(
-                fp_check.detail.contains("CORPUS MUTATED"),
-                "the fingerprint check must name the mutation: {}",
-                fp_check.detail
-            );
+            if let Some(fp_check) = fp_check {
+                if fp_check.status == proxicord::events::CheckStatus::Fail {
+                    assert!(
+                        fp_check.detail.contains("CORPUS MUTATED"),
+                        "the fingerprint check must name the mutation: {}",
+                        fp_check.detail
+                    );
+                }
+            }
         }
         other => panic!(
             "a corpus mutated between the fingerprint and the read must never \

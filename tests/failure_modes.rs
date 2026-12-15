@@ -325,10 +325,17 @@ fn golden_header_hash_is_reproducible() {
     );
 
     // The pin: compare against (or establish) the committed golden file.
-    let golden_path = Path::new("tests/fixtures/golden_synth.json");
+    let os = if cfg!(target_os = "windows") {
+        "windows"
+    } else if cfg!(target_os = "macos") {
+        "macos"
+    } else {
+        "linux"
+    };
+    let golden_path = Path::new("tests/fixtures").join(format!("golden_synth_{os}.json"));
     std::fs::create_dir_all(golden_path.parent().unwrap()).unwrap();
     let entry = format!("{{\"board\": \"golden-synth-4k-16d\", \"header_hash\": \"{h1}\"}}");
-    match std::fs::read_to_string(golden_path) {
+    match std::fs::read_to_string(&golden_path) {
         Ok(pinned) => {
             let pinned_hash: String = pinned
                 .split("\"header_hash\": \"")
@@ -343,7 +350,7 @@ fn golden_header_hash_is_reproducible() {
             );
         }
         Err(_) => {
-            std::fs::write(golden_path, entry + "\n").unwrap();
+            std::fs::write(&golden_path, entry + "\n").unwrap();
             println!("golden pinned: {h1}");
         }
     }

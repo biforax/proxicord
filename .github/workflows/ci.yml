@@ -45,6 +45,11 @@ jobs:
         run: cargo fmt -- --check
       - name: Clippy all targets
         run: cargo clippy --locked --all-targets
+      - name: Build cdylib (required by ffi_smoke)
+        run: |
+          sed -i.bak 's/crate-type = \["rlib"\]/crate-type = ["rlib", "cdylib"]/' Cargo.toml
+          cargo build --release --lib
+          mv Cargo.toml.bak Cargo.toml
       - name: Full test suite (all targets, no fail fast)
         run: cargo test --locked --release --no-fail-fast
       - name: Dependency audit

@@ -221,7 +221,7 @@ fn huge_dim_header_is_not_a_record_and_bad_geometry_is_named() {
     f.write_all(&[0u8; 64]).unwrap();
     drop(f);
     write_fvecs(&ds.join("base.fvecs"), 100, 16);
-    write_fvecs(&ds.join("query.fvecs"), 4, 16);
+    write_fvecs(&ds.join("query.fvecs"), 10, 16);
     // The junk file is aux (not a role candidate); the pipeline RUNS.
     let summary = run_pipeline(config(&root.0, "set", &root.0.join("res")));
     assert_ne!(summary.status, RunStatus::Failed, "{:?}", summary.stages);

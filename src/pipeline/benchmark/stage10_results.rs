@@ -46,7 +46,7 @@ pub fn run(
     // -- Final status ----------------------------------------------------------
     // Stages 01..09 (this stage IS running; its record is appended by the
     // driver after this function returns, so the check covers the prior nine).
-    let log = ctx.stage_log();
+    let mut log = ctx.stage_log();
     let all_complete = super::ALL_STAGES
         .iter()
         .filter(|s| s.ordinal() < stage.ordinal())
@@ -66,6 +66,19 @@ pub fn run(
     } else {
         RunStatus::Failed
     };
+    // Record this stage (Results) in the log so the summary carries all 10
+    // stages (the driver also records it, but only after this function
+    // returns — too late for the RunSummary/summary.json built here).
+    if !log.iter().any(|r| r.stage == stage.id()) {
+        log.push(super::StageRecord {
+            stage: stage.id(),
+            ordinal: stage.ordinal(),
+            status: crate::events::StageStatus::Complete,
+            duration_ms: started.elapsed().as_millis() as u64,
+            error: None,
+        });
+        log.sort_by_key(|r| r.ordinal);
+    }
 
     // RA-001: the percentile cells are the ones SearchEval CARRIES — the
     // median across burst passes (or the sustained pass's own percentiles).
