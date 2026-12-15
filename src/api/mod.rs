@@ -218,7 +218,28 @@ impl ProxicordEngine {
 
     /// Train and publish an index over row-major `vectors` (`n * dim` f32s).
     pub fn build(&mut self, vectors: Vec<f32>, dim: usize) -> Result<BuildResult, String> {
-        let n = vectors.len() / dim.max(1);
+        // Validate before constructing a VectorSet: VectorSet assumes the buffer
+        // is divisible by dim, so an unvalidated build would trip its debug
+        // invariant (and silently mis-shape the index in release).
+        if dim == 0 {
+            return Err("dim must be positive".to_string());
+        }
+        if vectors.is_empty() {
+            return Err("empty dataset".to_string());
+        }
+        if !vectors.len().is_multiple_of(dim) {
+            return Err(format!(
+                "vector buffer length {} is not divisible by dim {dim}",
+                vectors.len()
+            ));
+        }
+        if vectors.iter().any(|v| !v.is_finite()) {
+            return Err("vector batch contains non-finite values".to_string());
+        }
+        if vectors.len() / dim > u32::MAX as usize {
+            return Err("vector count exceeds u32 row-ID capacity".to_string());
+        }
+        let n = vectors.len() / dim;
         let _op = crate::events::OperationGuard::begin(
             crate::events::OperationId::Build,
             Some(format!("{n} vectors x {dim} dims")),
