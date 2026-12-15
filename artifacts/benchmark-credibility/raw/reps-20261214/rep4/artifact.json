@@ -1,0 +1,11 @@
+{
+  "ann_mb": 40.37355422973633,
+  "bytes": 170482356,
+  "dim": 128,
+  "hash": "fnv1a64(size+head1MB+tail1MB):fcaeb4af2268ad25",
+  "n": 1000000,
+  "nlist": 2048,
+  "path": "results/reps/rep4\\sift1m\\audit_dir\\20261214-200736\\artifacts\\sift1m.index",
+  "provenance": "fresh",
+  "rerank_store_mb": 122.0703125
+}

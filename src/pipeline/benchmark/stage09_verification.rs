@@ -633,7 +633,10 @@ mod tests {
 
         // (b) one corrupted GT row is a named refusal.
         let mut corrupt = true_gt.clone();
-        corrupt[2] = vec![99; 10];
+        // Distinct in-range wrong ids that drop the true nearest rows (ids 2
+        // and 3 for this query). Not a duplicate or out-of-range list — each
+        // has its own named refusal — so this exercises the distance mismatch.
+        corrupt[2] = vec![0, 1, 4, 5, 6, 7, 8, 9, 10, 11];
         write_ivecs(&gt_path, &corrupt);
         let err = super::gt_spot_check(&prep).unwrap_err();
         assert!(err.contains("GT spot-check FAILED"), "{err}");
@@ -656,6 +659,184 @@ mod tests {
         };
         let err8 = super::gt_spot_check(&prep8).unwrap_err();
         assert!(err8.contains("frankenstein"), "{err8}");
+    }
+
+    /// The spot-check's malformed-input classes: tied distances must PASS
+    /// (any tied top-K id set is valid), while duplicate ids, a malformed row
+    /// header, and incorrect result lengths must each be a named refusal.
+    #[test]
+    fn gt_spot_check_handles_ties_duplicates_and_malformed_rows() {
+        const K: usize = 10;
+        fn write_fvecs(path: &std::path::Path, rows: &[Vec<f32>]) {
+            let mut out = Vec::new();
+            for r in rows {
+                out.extend_from_slice(&(r.len() as i32).to_le_bytes());
+                for v in r {
+                    out.extend_from_slice(&v.to_le_bytes());
+                }
+            }
+            std::fs::write(path, &out).unwrap();
+        }
+        fn write_ivecs(path: &std::path::Path, rows: &[Vec<i32>]) {
+            let mut out = Vec::new();
+            for r in rows {
+                out.extend_from_slice(&(r.len() as i32).to_le_bytes());
+                for v in r {
+                    out.extend_from_slice(&v.to_le_bytes());
+                }
+            }
+            std::fs::write(path, &out).unwrap();
+        }
+        // 16 base points on the unit circle; every query is the origin, so
+        // EVERY base row is at distance 1.0 — all K-boundary ids are tied.
+        let base: Vec<Vec<f32>> = (0..16)
+            .map(|i| {
+                let a = i as f32 * 0.3;
+                vec![a.cos(), a.sin(), 0.0, 0.0]
+            })
+            .collect();
+        let queries: Vec<Vec<f32>> = (0..10).map(|_| vec![0.0, 0.0, 0.0, 0.0]).collect();
+        let tie_gt: Vec<Vec<i32>> = (0..10)
+            .map(|j| (0..K).map(|k| ((j + k) % base.len()) as i32).collect())
+            .collect();
+
+        let g = TempDir::new("px_stage09_gtclasses");
+        let base_path = g.dir.join("base.fvecs");
+        let query_path = g.dir.join("query.fvecs");
+        let gt_path = g.dir.join("gt.ivecs");
+        write_fvecs(&base_path, &base);
+        write_fvecs(&query_path, &queries);
+        write_ivecs(&gt_path, &tie_gt);
+        let fp = |p: &std::path::Path| super::super::FileFingerprint {
+            path: p.to_path_buf(),
+            size_bytes: std::fs::metadata(p).unwrap().len(),
+            hash: "test".into(),
+        };
+        let prep = Prepared {
+            base_path: base_path.clone(),
+            query_path: Some(query_path),
+            gt_path: Some(gt_path.clone()),
+            base_fp: fp(&base_path),
+            query_fp: None,
+            gt_fp: None,
+            converted: false,
+            notes: vec![],
+        };
+
+        // (a) Tied distances: any valid tied id set must pass.
+        let ok = super::gt_spot_check(&prep).unwrap();
+        assert!(ok.contains("matches the GT file"), "{ok}");
+
+        // (b) A duplicate id inside the top-K is malformed.
+        let mut dup = tie_gt.clone();
+        dup[2][K - 1] = dup[2][0];
+        write_ivecs(&gt_path, &dup);
+        let err = super::gt_spot_check(&prep).unwrap_err();
+        assert!(err.contains("duplicate id"), "{err}");
+
+        // (f) A GT id outside the indexed base is malformed.
+        let mut oob = tie_gt.clone();
+        oob[2][K - 1] = 99;
+        write_ivecs(&gt_path, &oob);
+        let err = super::gt_spot_check(&prep).unwrap_err();
+        assert!(err.contains("outside the indexed base"), "{err}");
+
+        // (c) A malformed row header (dim != file dim) is a named refusal.
+        write_ivecs(&gt_path, &tie_gt);
+        {
+            use std::io::{Seek, Write};
+            let mut f = std::fs::OpenOptions::new().write(true).open(&gt_path).unwrap();
+            // Row 2's header (sampled: ids 0,2,4,6,8), rec len = 4 + 10*4.
+            f.seek(std::io::SeekFrom::Start(2 * (4 + K as u64 * 4)))
+                .unwrap();
+            f.write_all(&5i32.to_le_bytes()).unwrap();
+        }
+        let err = super::gt_spot_check(&prep).unwrap_err();
+        assert!(err.contains("malformed") && err.contains("header dim"), "{err}");
+
+        // (d) Incorrect result length: rows shorter than the K-id check.
+        let short: Vec<Vec<i32>> = (0..10).map(|_| vec![0i32; K - 1]).collect();
+        write_ivecs(&gt_path, &short);
+        let err = super::gt_spot_check(&prep).unwrap_err();
+        assert!(err.contains("fewer than the") && err.contains("incorrect result length"), "{err}");
+
+        // (e) Incorrect file length: fewer GT rows than workload queries.
+        write_ivecs(&gt_path, &tie_gt[..9]);
+        let err = super::gt_spot_check(&prep).unwrap_err();
+        assert!(err.contains("cannot describe this workload"), "{err}");
+    }
+
+    /// Non-finite vectors and a wrong distance metric must be refused by name;
+    /// the validator must never accept a fabricated or metric-mismatched GT.
+    #[test]
+    fn gt_spot_check_refuses_non_finite_and_wrong_metric() {
+        fn write_fvecs_bytes(path: &std::path::Path, rows: &[Vec<f32>]) {
+            let mut out = Vec::new();
+            for r in rows {
+                out.extend_from_slice(&(r.len() as i32).to_le_bytes());
+                for v in r {
+                    out.extend_from_slice(&v.to_le_bytes());
+                }
+            }
+            std::fs::write(path, &out).unwrap();
+        }
+        fn write_ivecs(path: &std::path::Path, rows: &[Vec<i32>]) {
+            let mut out = Vec::new();
+            for r in rows {
+                out.extend_from_slice(&(r.len() as i32).to_le_bytes());
+                for v in r {
+                    out.extend_from_slice(&v.to_le_bytes());
+                }
+            }
+            std::fs::write(path, &out).unwrap();
+        }
+        // 16 base points (i, 10). Query at the origin: L2 top-10 is ids 0..9;
+        // dot-product top-10 is ids 6..15. A GT built with the wrong metric
+        // therefore selects a different distance multiset and must fail.
+        let base: Vec<Vec<f32>> = (0..16).map(|i| vec![i as f32, 10.0]).collect();
+        let queries: Vec<Vec<f32>> = (0..10).map(|_| vec![0.0, 0.0]).collect();
+        let wrong_metric_gt: Vec<Vec<i32>> =
+            (0..10).map(|_| (6..16).map(|i| i as i32).collect()).collect();
+        let g = TempDir::new("px_stage09_gtnonfinite");
+        let base_path = g.dir.join("base.fvecs");
+        let query_path = g.dir.join("query.fvecs");
+        let gt_path = g.dir.join("gt.ivecs");
+        write_fvecs_bytes(&base_path, &base);
+        write_fvecs_bytes(&query_path, &queries);
+        write_ivecs(&gt_path, &wrong_metric_gt);
+        let fp = |p: &std::path::Path| super::super::FileFingerprint {
+            path: p.to_path_buf(),
+            size_bytes: std::fs::metadata(p).unwrap().len(),
+            hash: "test".into(),
+        };
+        let prep = Prepared {
+            base_path: base_path.clone(),
+            query_path: Some(query_path.clone()),
+            gt_path: Some(gt_path.clone()),
+            base_fp: fp(&base_path),
+            query_fp: None,
+            gt_fp: None,
+            converted: false,
+            notes: vec![],
+        };
+        // Incorrect distance metric (dot-product GT for an L2 corpus).
+        let err = super::gt_spot_check(&prep).unwrap_err();
+        assert!(err.contains("does not describe"), "{err}");
+
+        // Non-finite query value is refused by name.
+        let mut bad_queries = queries.clone();
+        bad_queries[2][1] = f32::NAN;
+        write_fvecs_bytes(&query_path, &bad_queries);
+        let err = super::gt_spot_check(&prep).unwrap_err();
+        assert!(err.contains("query row") && err.contains("non-finite"), "{err}");
+        write_fvecs_bytes(&query_path, &queries);
+
+        // Non-finite base value is refused by name.
+        let mut bad_base = base.clone();
+        bad_base[3][0] = f32::INFINITY;
+        write_fvecs_bytes(&base_path, &bad_base);
+        let err = super::gt_spot_check(&prep).unwrap_err();
+        assert!(err.contains("base row 3") && err.contains("non-finite"), "{err}");
     }
 
     /// A minimal Inspection (verification reads none of it today).
@@ -687,9 +868,10 @@ mod tests {
 }
 
 /// The GT-validity spot check: 5 sampled queries, exact top-10 by streaming
-/// squared-L2 over the ACTUAL indexed base, compared (as id sets) against the
-/// GT file's rows. Bounded memory (row-at-a-time streaming); a mismatch is a
-/// named refusal.
+/// squared-L2 over the ACTUAL indexed base, compared as exact distance
+/// multisets against the GT file's rows (ties tolerated, malformed or
+/// non-finite inputs refused by name). Bounded memory (row-at-a-time
+/// streaming); a mismatch is a named refusal.
 fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
     use std::collections::BinaryHeap;
     use std::io::{Read, Seek};
@@ -709,6 +891,16 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
         return Err(format!(
             "GT spot-check: query dim {qdim} != base dim {bdim} — the GT cannot describe \
              this base (frankenstein dataset)"
+        ));
+    }
+    // The indexed base row count: GT ids outside [0, base_len) are malformed.
+    let base_len = {
+        let meta = std::fs::metadata(&prep.base_path).map_err(|e| e.to_string())?;
+        (meta.len() / (4 + bdim as u64 * 4)) as usize
+    };
+    if base_len < K {
+        return Err(format!(
+            "GT spot-check: the base has {base_len} rows — fewer than the {K}-id spot check"
         ));
     }
 
@@ -750,19 +942,52 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
             .seek(std::io::SeekFrom::Start(offset))
             .map_err(|e| e.to_string())?;
         let mut hdr = [0u8; 4];
-        gt_file.read_exact(&mut hdr).map_err(|e| e.to_string())?;
+        gt_file.read_exact(&mut hdr).map_err(|e| {
+            format!("GT spot-check: GT row {qi} is truncated ({e})")
+        })?;
         let d = i32::from_le_bytes(hdr) as usize;
         if d != gt_dim {
-            return Err(format!("GT spot-check: GT row {qi} dim {d} != {gt_dim}"));
+            return Err(format!(
+                "GT spot-check: GT row {qi} is malformed: header dim {d} != file dim {gt_dim}"
+            ));
+        }
+        if d < K {
+            return Err(format!(
+                "GT spot-check: GT row {qi} has only {d} ids — fewer than the {K}-id spot \
+                 check (incorrect result length)"
+            ));
         }
         let mut buf = vec![0u8; d * 4];
-        gt_file.read_exact(&mut buf).map_err(|e| e.to_string())?;
-        expected.push(
-            buf.chunks_exact(4)
-                .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
-                .collect(),
-        );
+        gt_file.read_exact(&mut buf).map_err(|e| {
+            format!("GT spot-check: GT row {qi} is truncated ({e})")
+        })?;
+        let row: Vec<i32> = buf
+            .chunks_exact(4)
+            .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        // Only the first K ids back the spot check; a duplicate id there is a
+        // malformed GT row (it cannot describe K distinct neighbours).
+        let mut head: Vec<i32> = row[..K].to_vec();
+        head.sort_unstable();
+        if let Some(dup) = head.windows(2).find(|w| w[0] == w[1]) {
+            return Err(format!(
+                "GT spot-check: GT row {qi} is malformed: duplicate id {} in the top-{K}",
+                dup[0]
+            ));
+        }
+        if let Some(&bad) = head.iter().find(|&&id| id < 0 || id as usize >= base_len) {
+            return Err(format!(
+                "GT spot-check: GT row {qi} has id {bad} outside the indexed base [0, {base_len})"
+            ));
+        }
+        expected.push(row);
     }
+    // Exact distances of each sampled GT row's first K ids, filled during the
+    // single base pass below (NaN = an id that was not found).
+    let mut gt_dists: Vec<Vec<f64>> = expected
+        .iter()
+        .map(|_row| vec![f64::NAN; K])
+        .collect();
 
     // The sampled query vectors.
     let mut q_file = std::fs::File::open(prep.query_path.as_ref().unwrap()).map_err(|e| e.to_string())?;
@@ -780,11 +1005,16 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
         }
         let mut buf = vec![0u8; d * 4];
         q_file.read_exact(&mut buf).map_err(|e| e.to_string())?;
-        sampled.push(
-            buf.chunks_exact(4)
-                .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
-                .collect(),
-        );
+        let qvec: Vec<f32> = buf
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        if let Some(&bad) = qvec.iter().find(|v| !v.is_finite()) {
+            return Err(format!(
+                "GT spot-check: query row {qi} contains a non-finite value ({bad})"
+            ));
+        }
+        sampled.push(qvec);
     }
 
     // Stream the base: exact squared-L2 top-K per sampled query (bounded
@@ -809,8 +1039,18 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
             .chunks_exact(4)
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect();
+        if let Some(&bad) = vec_f.iter().find(|v| !v.is_finite()) {
+            return Err(format!(
+                "GT spot-check: base row {id} contains a non-finite value ({bad})"
+            ));
+        }
         for (si, q) in sampled.iter().enumerate() {
             let dist = sq_l2(q, &vec_f);
+            if !dist.is_finite() {
+                return Err(format!(
+                    "GT spot-check: non-finite distance for base row {id}"
+                ));
+            }
             let heap = &mut heaps[si];
             if heap.len() < K {
                 heap.push(Near { dist, id: id as u32 });
@@ -820,39 +1060,69 @@ fn gt_spot_check(prep: &Prepared) -> Result<String, String> {
                     heap.push(Near { dist, id: id as u32 });
                 }
             }
+            // Record the exact distance of every GT id for this query.
+            for (j, &gid) in expected[si].iter().take(K).enumerate() {
+                if gid == id as i32 {
+                    gt_dists[si][j] = dist;
+                }
+            }
         }
         id += 1;
     }
-    if (id as usize) < bdim.min(1) {
-        return Err("GT spot-check: the base file ended early (truncated)".into());
+    if id == 0 {
+        return Err("GT spot-check: the base file is empty or truncated".into());
     }
 
-    // Compare: id SETS (distance ties may reorder within the top-k).
+    // Compare the exact DISTANCE multiset of the re-derived top-K against the
+    // GT row's first K ids. Distance ties at the K boundary legitimately admit
+    // different ids, so an id-set comparison would report a false failure;
+    // equal distance vectors are the honest check. Distinct distances still
+    // make a wrong id set fail (the vectors differ).
     for (si, heap) in heaps.iter().enumerate() {
-        let mut got: Vec<i32> = heap
+        let mut got_dists: Vec<f64> = heap
             .clone()
             .into_sorted_vec()
             .iter()
-            .map(|n| n.id as i32)
+            .map(|n| n.dist)
             .collect();
-        got.sort_unstable();
-        let mut want = expected[si].clone();
-        want.sort_unstable();
-        if got != want {
+        got_dists.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        if gt_dists[si].iter().any(|d| d.is_nan()) {
+            return Err(format!(
+                "GT spot-check FAILED for sampled query {} (workload row {}): a GT id was not \
+                 found in the indexed base",
+                si + 1,
+                sample_ids[si]
+            ));
+        }
+        let mut want_dists = gt_dists[si].clone();
+        if want_dists.iter().any(|d| !d.is_finite()) {
+            return Err(format!(
+                "GT spot-check FAILED for sampled query {} (workload row {}): a GT distance is \
+                 non-finite",
+                si + 1,
+                sample_ids[si]
+            ));
+        }
+        want_dists.sort_by(|a, b| a.total_cmp(b));
+        let close = got_dists
+            .iter()
+            .zip(&want_dists)
+            .all(|(a, b)| (a - b).abs() <= 1e-4 * (1.0 + a.abs()));
+        if !close {
             return Err(format!(
                 "GT spot-check FAILED for sampled query {} (workload row {}): the exact top-{K} \
                  over the indexed base does not match the GT row — the GT does not describe \
-                 this base/workload pair (got {:?}, want {:?})",
+                 this base/workload pair (got distances {:?}, want {:?})",
                 si + 1,
                 sample_ids[si],
-                &got[..3.min(got.len())],
-                &want[..3.min(want.len())]
+                &got_dists[..3.min(got_dists.len())],
+                &want_dists[..3.min(want_dists.len())]
             ));
         }
     }
     Ok(format!(
         "GT validity spot-check: exact top-{K} re-derived for {SAMPLE} sampled queries matches \
-         the GT file (ids compared as sets; base {} rows)",
+         the GT file (distance multiset compared; ties tolerated; base {} rows)",
         id
     ))
 }

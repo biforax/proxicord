@@ -1,0 +1,735 @@
+{
+  "completed_queries": 2759686,
+  "cpu_utilization_pct_avg": 63.5961716070736,
+  "duration_target_sec": 600,
+  "elapsed_sec": 600.2980802,
+  "errors_count": 0,
+  "errors_sample": [],
+  "gt_file": "datasets/sift1m/sift_groundtruth.ivecs",
+  "index": "artifacts/pitch/sift1m_spill2.index",
+  "k": 100,
+  "kind": "sustained_workload",
+  "max_us": 132512,
+  "nprobe": 96,
+  "p50_us": 1875,
+  "p95_us": 7354,
+  "p99_us": 21072,
+  "qps": 4597.192779761284,
+  "queries_file": "datasets/sift1m/sift_query.fvecs",
+  "recall@10_mean": 0.9987965297500957,
+  "rerank": 2000,
+  "rss_final_mib": 222.9921875,
+  "rss_peak_mib": 207.87890625,
+  "temperature_frequency": "not available without external OS sensor tooling",
+  "timeline": [
+    {
+      "completed": 6336,
+      "elapsed_sec": 0.5105117,
+      "qps_so_far": 12411.076964543614,
+      "rss_mib": 185.92578125
+    },
+    {
+      "completed": 85760,
+      "elapsed_sec": 10.1865608,
+      "qps_so_far": 8418.935662760683,
+      "rss_mib": 186.5234375
+    },
+    {
+      "completed": 87808,
+      "elapsed_sec": 10.6930477,
+      "qps_so_far": 8211.690667011615,
+      "rss_mib": 186.59765625
+    },
+    {
+      "completed": 128256,
+      "elapsed_sec": 20.4103675,
+      "qps_so_far": 6283.865295419105,
+      "rss_mib": 187.02734375
+    },
+    {
+      "completed": 130752,
+      "elapsed_sec": 20.9117857,
+      "qps_so_far": 6252.550684851366,
+      "rss_mib": 187.02734375
+    },
+    {
+      "completed": 170944,
+      "elapsed_sec": 30.0157341,
+      "qps_so_far": 5695.1463999009775,
+      "rss_mib": 187.78515625
+    },
+    {
+      "completed": 173184,
+      "elapsed_sec": 30.5204873,
+      "qps_so_far": 5674.352388207118,
+      "rss_mib": 187.85546875
+    },
+    {
+      "completed": 216960,
+      "elapsed_sec": 40.264648,
+      "qps_so_far": 5388.349601367433,
+      "rss_mib": 188.3203125
+    },
+    {
+      "completed": 219136,
+      "elapsed_sec": 40.7760196,
+      "qps_so_far": 5374.139068738333,
+      "rss_mib": 188.32421875
+    },
+    {
+      "completed": 262144,
+      "elapsed_sec": 50.4391182,
+      "qps_so_far": 5197.235981813814,
+      "rss_mib": 188.48046875
+    },
+    {
+      "completed": 264384,
+      "elapsed_sec": 50.9495012,
+      "qps_so_far": 5189.138142141419,
+      "rss_mib": 188.484375
+    },
+    {
+      "completed": 307392,
+      "elapsed_sec": 60.1281244,
+      "qps_so_far": 5112.283196380561,
+      "rss_mib": 188.92578125
+    },
+    {
+      "completed": 309632,
+      "elapsed_sec": 60.6325507,
+      "qps_so_far": 5106.6959318932295,
+      "rss_mib": 188.9453125
+    },
+    {
+      "completed": 355136,
+      "elapsed_sec": 70.3609799,
+      "qps_so_far": 5047.343008933848,
+      "rss_mib": 190.6640625
+    },
+    {
+      "completed": 357440,
+      "elapsed_sec": 70.864277,
+      "qps_so_far": 5044.0082807872295,
+      "rss_mib": 190.6640625
+    },
+    {
+      "completed": 402432,
+      "elapsed_sec": 80.5069017,
+      "qps_so_far": 4998.726711650363,
+      "rss_mib": 191.0546875
+    },
+    {
+      "completed": 447552,
+      "elapsed_sec": 90.1196092,
+      "qps_so_far": 4966.199964391324,
+      "rss_mib": 191.37890625
+    },
+    {
+      "completed": 449856,
+      "elapsed_sec": 90.6326676,
+      "qps_so_far": 4963.508323349847,
+      "rss_mib": 191.37890625
+    },
+    {
+      "completed": 494336,
+      "elapsed_sec": 100.3556238,
+      "qps_so_far": 4925.8425316070825,
+      "rss_mib": 191.625
+    },
+    {
+      "completed": 496640,
+      "elapsed_sec": 100.8629918,
+      "qps_so_far": 4923.907085611553,
+      "rss_mib": 191.6875
+    },
+    {
+      "completed": 538368,
+      "elapsed_sec": 110.1185004,
+      "qps_so_far": 4888.98775450451,
+      "rss_mib": 191.94140625
+    },
+    {
+      "completed": 540544,
+      "elapsed_sec": 110.6306813,
+      "qps_so_far": 4886.022517878139,
+      "rss_mib": 191.94140625
+    },
+    {
+      "completed": 584896,
+      "elapsed_sec": 120.3144387,
+      "qps_so_far": 4861.394910867003,
+      "rss_mib": 192.53125
+    },
+    {
+      "completed": 587392,
+      "elapsed_sec": 120.8219058,
+      "qps_so_far": 4861.634950307165,
+      "rss_mib": 192.53125
+    },
+    {
+      "completed": 631232,
+      "elapsed_sec": 130.4836955,
+      "qps_so_far": 4837.631227267011,
+      "rss_mib": 192.67578125
+    },
+    {
+      "completed": 633600,
+      "elapsed_sec": 130.986744,
+      "qps_so_far": 4837.130694690755,
+      "rss_mib": 193.23046875
+    },
+    {
+      "completed": 675584,
+      "elapsed_sec": 140.114901,
+      "qps_so_far": 4821.642774454089,
+      "rss_mib": 191.7421875
+    },
+    {
+      "completed": 677824,
+      "elapsed_sec": 140.616867,
+      "qps_so_far": 4820.360561724077,
+      "rss_mib": 191.80859375
+    },
+    {
+      "completed": 721856,
+      "elapsed_sec": 150.2751407,
+      "qps_so_far": 4803.562296714588,
+      "rss_mib": 192.4453125
+    },
+    {
+      "completed": 724032,
+      "elapsed_sec": 150.7780226,
+      "qps_so_far": 4801.9730429864385,
+      "rss_mib": 192.4453125
+    },
+    {
+      "completed": 768384,
+      "elapsed_sec": 160.4322152,
+      "qps_so_far": 4789.462010744585,
+      "rss_mib": 193.328125
+    },
+    {
+      "completed": 770560,
+      "elapsed_sec": 160.9430205,
+      "qps_so_far": 4787.781399939614,
+      "rss_mib": 193.33203125
+    },
+    {
+      "completed": 812992,
+      "elapsed_sec": 170.0729856,
+      "qps_so_far": 4780.253590138656,
+      "rss_mib": 193.59375
+    },
+    {
+      "completed": 815360,
+      "elapsed_sec": 170.5778892,
+      "qps_so_far": 4779.986455595091,
+      "rss_mib": 193.60546875
+    },
+    {
+      "completed": 860480,
+      "elapsed_sec": 180.2068404,
+      "qps_so_far": 4774.957477141362,
+      "rss_mib": 193.95703125
+    },
+    {
+      "completed": 862848,
+      "elapsed_sec": 180.7221412,
+      "qps_so_far": 4774.4454236247175,
+      "rss_mib": 193.95703125
+    },
+    {
+      "completed": 908160,
+      "elapsed_sec": 190.4970444,
+      "qps_so_far": 4767.318059240189,
+      "rss_mib": 194.26953125
+    },
+    {
+      "completed": 910464,
+      "elapsed_sec": 190.9986232,
+      "qps_so_far": 4766.861586466138,
+      "rss_mib": 194.33203125
+    },
+    {
+      "completed": 953344,
+      "elapsed_sec": 200.1705465,
+      "qps_so_far": 4762.658726117831,
+      "rss_mib": 194.58203125
+    },
+    {
+      "completed": 955520,
+      "elapsed_sec": 200.6741576,
+      "qps_so_far": 4761.549824988527,
+      "rss_mib": 194.58203125
+    },
+    {
+      "completed": 1001024,
+      "elapsed_sec": 210.4025868,
+      "qps_so_far": 4757.660137284966,
+      "rss_mib": 194.95703125
+    },
+    {
+      "completed": 1003264,
+      "elapsed_sec": 210.9068973,
+      "qps_so_far": 4756.904647707792,
+      "rss_mib": 194.95703125
+    },
+    {
+      "completed": 1045184,
+      "elapsed_sec": 220.061527,
+      "qps_so_far": 4749.50807734784,
+      "rss_mib": 195.15234375
+    },
+    {
+      "completed": 1047296,
+      "elapsed_sec": 220.5644999,
+      "qps_so_far": 4748.252780818424,
+      "rss_mib": 195.15234375
+    },
+    {
+      "completed": 1090432,
+      "elapsed_sec": 230.2165893,
+      "qps_so_far": 4736.548323105575,
+      "rss_mib": 195.5390625
+    },
+    {
+      "completed": 1092928,
+      "elapsed_sec": 230.7329514,
+      "qps_so_far": 4736.766003158749,
+      "rss_mib": 195.546875
+    },
+    {
+      "completed": 1135936,
+      "elapsed_sec": 240.3636326,
+      "qps_so_far": 4725.906276721831,
+      "rss_mib": 195.34375
+    },
+    {
+      "completed": 1138176,
+      "elapsed_sec": 240.8829478,
+      "qps_so_far": 4725.016903002213,
+      "rss_mib": 195.34375
+    },
+    {
+      "completed": 1179904,
+      "elapsed_sec": 250.0491383,
+      "qps_so_far": 4718.688526670279,
+      "rss_mib": 195.51953125
+    },
+    {
+      "completed": 1182336,
+      "elapsed_sec": 250.5636229,
+      "qps_so_far": 4718.705717596806,
+      "rss_mib": 195.51953125
+    },
+    {
+      "completed": 1225984,
+      "elapsed_sec": 260.2042814,
+      "qps_so_far": 4711.621167045101,
+      "rss_mib": 195.8359375
+    },
+    {
+      "completed": 1228096,
+      "elapsed_sec": 260.7073784,
+      "qps_so_far": 4710.630008007476,
+      "rss_mib": 195.83984375
+    },
+    {
+      "completed": 1271616,
+      "elapsed_sec": 270.3305066,
+      "qps_so_far": 4703.930814148077,
+      "rss_mib": 196.19140625
+    },
+    {
+      "completed": 1273920,
+      "elapsed_sec": 270.8413495,
+      "qps_so_far": 4703.565398532324,
+      "rss_mib": 196.19140625
+    },
+    {
+      "completed": 1315264,
+      "elapsed_sec": 280.0339898,
+      "qps_so_far": 4696.801273800228,
+      "rss_mib": 196.3984375
+    },
+    {
+      "completed": 1317632,
+      "elapsed_sec": 280.5464438,
+      "qps_so_far": 4696.662635079889,
+      "rss_mib": 196.4140625
+    },
+    {
+      "completed": 1361088,
+      "elapsed_sec": 290.1569017,
+      "qps_so_far": 4690.868947198991,
+      "rss_mib": 196.9453125
+    },
+    {
+      "completed": 1363584,
+      "elapsed_sec": 290.6829136,
+      "qps_so_far": 4690.96715425244,
+      "rss_mib": 196.9453125
+    },
+    {
+      "completed": 1407168,
+      "elapsed_sec": 300.3284719,
+      "qps_so_far": 4685.429893135616,
+      "rss_mib": 197.421875
+    },
+    {
+      "completed": 1409408,
+      "elapsed_sec": 300.8414596,
+      "qps_so_far": 4684.886191796684,
+      "rss_mib": 197.4296875
+    },
+    {
+      "completed": 1450944,
+      "elapsed_sec": 310.0038144,
+      "qps_so_far": 4680.406925986521,
+      "rss_mib": 197.6875
+    },
+    {
+      "completed": 1453248,
+      "elapsed_sec": 310.5340597,
+      "qps_so_far": 4679.83448064908,
+      "rss_mib": 197.6875
+    },
+    {
+      "completed": 1497024,
+      "elapsed_sec": 320.2216959,
+      "qps_so_far": 4674.961188349637,
+      "rss_mib": 197.9609375
+    },
+    {
+      "completed": 1499200,
+      "elapsed_sec": 320.732085,
+      "qps_so_far": 4674.306282765568,
+      "rss_mib": 198.05078125
+    },
+    {
+      "completed": 1543040,
+      "elapsed_sec": 330.399917,
+      "qps_so_far": 4670.219090884336,
+      "rss_mib": 198.40234375
+    },
+    {
+      "completed": 1545280,
+      "elapsed_sec": 330.9005143,
+      "qps_so_far": 4669.923234386463,
+      "rss_mib": 198.24609375
+    },
+    {
+      "completed": 1586880,
+      "elapsed_sec": 340.1138893,
+      "qps_so_far": 4665.731244513454,
+      "rss_mib": 198.74609375
+    },
+    {
+      "completed": 1589248,
+      "elapsed_sec": 340.618656,
+      "qps_so_far": 4665.769099858113,
+      "rss_mib": 198.82421875
+    },
+    {
+      "completed": 1632896,
+      "elapsed_sec": 350.2562386,
+      "qps_so_far": 4662.004041746139,
+      "rss_mib": 199.078125
+    },
+    {
+      "completed": 1635200,
+      "elapsed_sec": 350.7667441,
+      "qps_so_far": 4661.78743425523,
+      "rss_mib": 199.078125
+    },
+    {
+      "completed": 1678912,
+      "elapsed_sec": 360.4650938,
+      "qps_so_far": 4657.627129165316,
+      "rss_mib": 199.59375
+    },
+    {
+      "completed": 1681088,
+      "elapsed_sec": 360.965913,
+      "qps_so_far": 4657.193212590132,
+      "rss_mib": 199.25
+    },
+    {
+      "completed": 1722624,
+      "elapsed_sec": 370.1414935,
+      "qps_so_far": 4653.960796751364,
+      "rss_mib": 199.53125
+    },
+    {
+      "completed": 1724864,
+      "elapsed_sec": 370.652489,
+      "qps_so_far": 4653.588067501147,
+      "rss_mib": 199.56640625
+    },
+    {
+      "completed": 1769152,
+      "elapsed_sec": 380.3421429,
+      "qps_so_far": 4651.475081122282,
+      "rss_mib": 199.98046875
+    },
+    {
+      "completed": 1771264,
+      "elapsed_sec": 380.8424489,
+      "qps_so_far": 4650.9101207494095,
+      "rss_mib": 199.984375
+    },
+    {
+      "completed": 1814912,
+      "elapsed_sec": 390.4992526,
+      "qps_so_far": 4647.6708672706945,
+      "rss_mib": 200.6953125
+    },
+    {
+      "completed": 1858560,
+      "elapsed_sec": 400.1466413,
+      "qps_so_far": 4644.697238896954,
+      "rss_mib": 200.8203125
+    },
+    {
+      "completed": 1860864,
+      "elapsed_sec": 400.6574271,
+      "qps_so_far": 4644.526406184771,
+      "rss_mib": 200.8203125
+    },
+    {
+      "completed": 1904000,
+      "elapsed_sec": 410.3321209,
+      "qps_so_far": 4640.143686104492,
+      "rss_mib": 201.0234375
+    },
+    {
+      "completed": 1906368,
+      "elapsed_sec": 410.8349001,
+      "qps_so_far": 4640.2289570238,
+      "rss_mib": 201.09375
+    },
+    {
+      "completed": 1949696,
+      "elapsed_sec": 420.4518616,
+      "qps_so_far": 4637.144410731276,
+      "rss_mib": 201.55859375
+    },
+    {
+      "completed": 1951936,
+      "elapsed_sec": 420.9553251,
+      "qps_so_far": 4636.919605509939,
+      "rss_mib": 201.55859375
+    },
+    {
+      "completed": 1993280,
+      "elapsed_sec": 430.0929503,
+      "qps_so_far": 4634.533066886216,
+      "rss_mib": 201.93359375
+    },
+    {
+      "completed": 1995520,
+      "elapsed_sec": 430.5951935,
+      "qps_so_far": 4634.3294818965505,
+      "rss_mib": 201.93359375
+    },
+    {
+      "completed": 2039104,
+      "elapsed_sec": 440.2279268,
+      "qps_so_far": 4631.927862510153,
+      "rss_mib": 202.296875
+    },
+    {
+      "completed": 2041280,
+      "elapsed_sec": 440.7353652,
+      "qps_so_far": 4631.532119220098,
+      "rss_mib": 202.296875
+    },
+    {
+      "completed": 2083200,
+      "elapsed_sec": 450.4180742,
+      "qps_so_far": 4625.036425769613,
+      "rss_mib": 202.45703125
+    },
+    {
+      "completed": 2085248,
+      "elapsed_sec": 450.9316614,
+      "qps_so_far": 4624.310463199602,
+      "rss_mib": 202.4609375
+    },
+    {
+      "completed": 2125248,
+      "elapsed_sec": 460.1335791,
+      "qps_so_far": 4618.7631082193275,
+      "rss_mib": 202.80859375
+    },
+    {
+      "completed": 2127424,
+      "elapsed_sec": 460.6368865,
+      "qps_so_far": 4618.440386232508,
+      "rss_mib": 202.80859375
+    },
+    {
+      "completed": 2170368,
+      "elapsed_sec": 470.3210313,
+      "qps_so_far": 4614.6522387079995,
+      "rss_mib": 203.171875
+    },
+    {
+      "completed": 2172544,
+      "elapsed_sec": 470.8280369,
+      "qps_so_far": 4614.304649961681,
+      "rss_mib": 203.18359375
+    },
+    {
+      "completed": 2213568,
+      "elapsed_sec": 480.0088638,
+      "qps_so_far": 4611.514842614038,
+      "rss_mib": 203.66015625
+    },
+    {
+      "completed": 2215808,
+      "elapsed_sec": 480.5135778,
+      "qps_so_far": 4611.332753894139,
+      "rss_mib": 203.7265625
+    },
+    {
+      "completed": 2258816,
+      "elapsed_sec": 490.2027633,
+      "qps_so_far": 4607.9218011621515,
+      "rss_mib": 204.140625
+    },
+    {
+      "completed": 2261184,
+      "elapsed_sec": 490.7255796,
+      "qps_so_far": 4607.838054505199,
+      "rss_mib": 204.14453125
+    },
+    {
+      "completed": 2304768,
+      "elapsed_sec": 500.4084517,
+      "qps_so_far": 4605.773527945392,
+      "rss_mib": 204.45703125
+    },
+    {
+      "completed": 2307008,
+      "elapsed_sec": 500.910405,
+      "qps_so_far": 4605.630022798188,
+      "rss_mib": 204.45703125
+    },
+    {
+      "completed": 2347968,
+      "elapsed_sec": 510.1196894,
+      "qps_so_far": 4602.778619977729,
+      "rss_mib": 204.70703125
+    },
+    {
+      "completed": 2350464,
+      "elapsed_sec": 510.6271114,
+      "qps_so_far": 4603.092839226006,
+      "rss_mib": 204.70703125
+    },
+    {
+      "completed": 2394944,
+      "elapsed_sec": 520.3108976,
+      "qps_so_far": 4602.909550899247,
+      "rss_mib": 205.26953125
+    },
+    {
+      "completed": 2397248,
+      "elapsed_sec": 520.8332165,
+      "qps_so_far": 4602.71719248152,
+      "rss_mib": 205.26953125
+    },
+    {
+      "completed": 2441792,
+      "elapsed_sec": 530.474998,
+      "qps_so_far": 4603.029377833184,
+      "rss_mib": 205.58203125
+    },
+    {
+      "completed": 2444032,
+      "elapsed_sec": 530.9822023,
+      "qps_so_far": 4602.8510737524575,
+      "rss_mib": 205.59375
+    },
+    {
+      "completed": 2486592,
+      "elapsed_sec": 540.1009575,
+      "qps_so_far": 4603.939255190081,
+      "rss_mib": 205.74609375
+    },
+    {
+      "completed": 2489024,
+      "elapsed_sec": 540.6129173,
+      "qps_so_far": 4604.077927754686,
+      "rss_mib": 205.84765625
+    },
+    {
+      "completed": 2533184,
+      "elapsed_sec": 550.3272258,
+      "qps_so_far": 4603.050478408659,
+      "rss_mib": 206.01953125
+    },
+    {
+      "completed": 2535296,
+      "elapsed_sec": 550.8369033,
+      "qps_so_far": 4602.6255409021,
+      "rss_mib": 206.08984375
+    },
+    {
+      "completed": 2576640,
+      "elapsed_sec": 560.0037501,
+      "qps_so_far": 4601.112045303069,
+      "rss_mib": 206.546875
+    },
+    {
+      "completed": 2578752,
+      "elapsed_sec": 560.5100498,
+      "qps_so_far": 4600.7239315693705,
+      "rss_mib": 206.546875
+    },
+    {
+      "completed": 2623360,
+      "elapsed_sec": 570.267589,
+      "qps_so_far": 4600.226368467172,
+      "rss_mib": 206.97265625
+    },
+    {
+      "completed": 2625408,
+      "elapsed_sec": 570.7741152,
+      "qps_so_far": 4599.732065775362,
+      "rss_mib": 206.97265625
+    },
+    {
+      "completed": 2669888,
+      "elapsed_sec": 580.4483517,
+      "qps_so_far": 4599.699511904049,
+      "rss_mib": 206.99609375
+    },
+    {
+      "completed": 2672128,
+      "elapsed_sec": 580.9520315,
+      "qps_so_far": 4599.567356879103,
+      "rss_mib": 207.00390625
+    },
+    {
+      "completed": 2714112,
+      "elapsed_sec": 590.1202502,
+      "qps_so_far": 4599.252438939605,
+      "rss_mib": 207.15234375
+    },
+    {
+      "completed": 2716480,
+      "elapsed_sec": 590.6215749,
+      "qps_so_far": 4599.357889118655,
+      "rss_mib": 207.15234375
+    },
+    {
+      "completed": 2759686,
+      "elapsed_sec": 600.297442,
+      "qps_so_far": 4597.197667219111,
+      "rss_mib": 201.9296875
+    }
+  ],
+  "workers": 14
+}

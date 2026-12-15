@@ -1,6 +1,6 @@
 # Proxicord Benchmarks
 
-This guide documents how to reproduce Proxicord's benchmark boards on the named dataset tails (**SIFT1M**, **DBpedia-OpenAI 1M**) and any corpus via `--path`, how the measurement protocol works, and what the result boards measure.
+This guide documents how to reproduce Proxicord's benchmark boards on the named dataset tails (**SIFT1M**, **DBpedia-114k**, derived from the first 3 of 26 shards of the upstream `KShivendu/dbpedia-entities-openai-1M` corpus) and any corpus via `--path`, how the measurement protocol works, and what the result boards measure.
 
 ---
 
@@ -30,9 +30,11 @@ Datasets live under `datasets/` (gitignored):
 |---|---|---|---|---|
 | **SIFT-1M** | 1,000,000 base / 10,000 query | 128 | L2 | `datasets/sift1m/{sift_base.fvecs,sift_query.fvecs,sift_groundtruth.ivecs}` |
 | **Deep-1M** | 1,000,000 base / 10,000 query | 96 | L2 | `datasets/deep1m/{deep_base.fvecs,deep_query.fvecs,deep_groundtruth.ivecs}` |
-| **DBpedia-100K** | 114,386 base / 1,000 query | 1536 | Cosine / L2 | `datasets/dbpedia-openai-100k/{dbpedia_openai_base.fvecs,dbpedia_openai_query.fvecs,dbpedia_openai_gt.ivecs}` |
+| **DBpedia-114k** | 114,386 base / 1,000 query | 1536 | Cosine / L2 | `datasets/dbpedia-openai-100k/{dbpedia_openai_base.fvecs,dbpedia_openai_query.fvecs,dbpedia_openai_gt.ivecs}` |
 
-### Converting DBpedia-100K & Generating Ground Truth
+*The dataset is named DBpedia-114k (actual indexed count). The directory keeps its historical name `dbpedia-openai-100k`; it holds 114,386 base vectors, not 100,000 or 1,000,000.*
+
+### Converting DBpedia-114k & Generating Ground Truth
 Place the 3 parquet shards (`train-00000.parquet`, `train-00001.parquet`, `train-00002.parquet`) in `datasets/dbpedia-openai-100k/`, then run:
 
 ```bash
@@ -54,7 +56,7 @@ The `proxicord` binary includes a built-in 10-stage benchmark pipeline
 ```powershell
 # Registered dataset tails (auto-stage + checksum-pin their corpora)
 proxicord --benchmark --sift          # SIFT1M  (TEXMEX, md5-pinned, ~168 MB, one-time)
-proxicord --benchmark --dbpedia       # DBpedia-OpenAI 1M (1536-d, sha256-pinned parquet shards)
+proxicord --benchmark --dbpedia       # DBpedia-114k (1536-d, 114,386 base + 1,000 held-out queries, 3 of 26 parquet shards, sha256-pinned)
 
 # Arbitrary dataset folder (auto-discovers roles from file contents & auto-scales params)
 proxicord --benchmark --path "path/to/dataset_folder"
@@ -104,10 +106,15 @@ registry entry (the staging vanished) self-heals into a fresh download.
 
 A completed run prints its **console profile** (with clickable blue terminal links) and writes three board files
 to `./results/<dataset>/` (`benchmark_result.md`, `.json`, `.csv`). There are no pass/fail gates, no targets, no reference
-columns — the boards are pure measurements. Each run overwrites the previous
-board for that dataset; the timestamped audit directory under
-`./results/<dataset>/audit_dir/<timestamp>/` (execution log, event stream, `summary.json`,
-`manifest.json`, the index artifact) is the detailed layer.
+columns — the boards are pure measurements. Each run overwrites the latest
+board files for that dataset, but every run gets a unique run directory under
+`./results/<dataset>/audit_dir/<timestamp>/` (execution log, event stream,
+`summary.json`, `manifest.json`, the index artifact) and a `run_id` field in
+its summary/manifest. For permanent evidence, `scripts/benchmark_receipt.py`
+writes one append-only receipt per run (SHA-256 hashes, source revision,
+working-tree status, compiler version, dataset fingerprint and measured values)
+and refuses to overwrite an existing receipt. The Phase 06 five-repetition
+receipts are under `artifacts/benchmark-credibility/receipts/`.
 
 ### The measured profile (26 metrics)
 
@@ -129,11 +136,21 @@ board for that dataset; the timestamped audit directory under
 - `mean_visited_elements_per_query` — IVF list elements actually scanned (`cells_searched` mean — the scan work performed, not the probe depth requested)
 - `recall@1` / `recall@10` / `recall@100` — exact intersection against ground truth
 
-**System & memory**
-- `rss_peak_mb` / `rss_final_mb` — process resident set, sampled every 200 ms
-- `raw_dataset_bytes` / `resident_index_bytes` — the ANN table + rerank arrays
+**System & memory (schema `benchmark-artifact/2`)**
+- Canonical fields: `rss_peak_bytes`, `rss_peak_mib`, `rss_final_bytes`,
+  `rss_final_mib` (plus `rss_bytes` / `rss_mib` for the search reading).
+  Bytes are authoritative; MiB is bytes / 1,048,576.
+- Legacy fields retained for compatibility: `rss_peak_mb` / `rss_final_mb` /
+  `rss_mb` hold **MiB** values (bytes / 1,048,576), not decimal MB, even
+  though the suffix is `_mb`. The legacy `metrics.csv` row named `rss_mb`
+  keeps its `MB` label for schema compatibility; read it as MiB. Decimal MB
+  is `MiB × 1.048576`. Historical artifacts are not reinterpreted.
+- `raw_dataset_bytes` / `resident_index_bytes` — the ANN table + rerank arrays,
+  in bytes (the canonical unit for every byte field).
 - `effective_compression_ratio` — raw bytes ÷ resident index bytes
 - `cpu_utilization_pct_peak` — peak aggregate process CPU across the pool
+- `schema_version` = `benchmark-artifact/2` is recorded in summary.json,
+  manifest.json and benchmark_result.json.
 
 ---
 
@@ -145,8 +162,42 @@ board for that dataset; the timestamped audit directory under
 - **Latency:** per-query wall-clock percentiles.
 - **Memory:** process RSS during search.
 
-The tables below are a historical measured snapshot (1,000 queries, 16
-workers, single host) that motivated the engine's operating points.
+### Current SIFT-1M result — five maintainer-run repetitions (2026-12-14)
+
+Proxicord achieved 99.83% Recall@10, approximately 10,000 QPS, 0.949 ms
+median query latency, 5.790 ms p99 latency and approximately 204 MiB final
+process RSS on SIFT-1M across five maintainer-run benchmark repetitions using
+14 workers.
+
+- Host: Intel Core Ultra 7 255H, Windows 11, 32 GB RAM, 14 usable workers
+  (16 requested, LP tier excluded).
+- Build: Rust 1.94.0 release build (`cargo build --release`).
+- Point: `nprobe=96 rerank=2000 spill=2 nlist=2048 subdim=8`.
+- Protocol: burst, 1,000 queries × 3 passes, 2,000 ms settle gaps, fresh index
+  build per repetition. All five runs reported `fully_verified` (internal
+  pipeline verification, not independent validation).
+
+| Rep | QPS | p50 (µs) | p95 (µs) | p99 (µs) | Max (µs) | RSS final (MiB) | RSS peak (MiB) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 10,670 | 949 | 2,562 | 5,790 | 23,947 | 205.52 | 779.53 |
+| 2 | 10,010 | 849 | 1,810 | 4,086 | 11,987 | 205.52 | 779.85 |
+| 3 | 10,949 | 905 | 2,137 | 4,875 | 12,303 | 203.59 | 778.79 |
+| 4 | 8,254 | 1,011 | 5,065 | 10,223 | 23,989 | 202.72 | 779.91 |
+| 5 | 9,525 | 987 | 3,639 | 8,227 | 10,262 | 202.89 | 779.73 |
+| **Median** | **10,010** | **949** | **2,562** | **5,790** | **12,303** | **203.59** | **779.73** |
+
+Recall identical in all five runs: 0.9900 / 0.9983 / 0.9921. CV (n=5): QPS
+10.79%, p50 6.90%, p95 43.53%, p99 38.19%, final RSS 0.68%, peak RSS 0.06%.
+Raw files and receipts: `artifacts/benchmark-credibility/raw/reps-20261214/`
+and `artifacts/benchmark-credibility/receipts/`.
+
+### Historical snapshot — HISTORICAL UNVERIFIED
+
+The tables below are an earlier historical measured snapshot (1,000 queries,
+16 workers, single host) that motivated the engine's operating points. Their
+original raw receipts are unavailable, so they are not currently reproduced
+results and must not be directly compared with the five-run 14-worker result
+above. The earlier 13,599 QPS / 1.87 ms p99 figure is HISTORICAL UNVERIFIED.
 
 ### Reference snapshot (16 workers, 1,000 queries, historical single-host run)
 
@@ -175,3 +226,26 @@ workers, single host) that motivated the engine's operating points.
 | **USearch** | `HNSW connectivity=32 es=100` | `0.9843` | `0.9565` | `800.5` | `36.17` | `4,634.5` |
 
 *(For the high-recall Deep-1M OPQ operating points reaching `0.9990` Recall@10 / `0.9956` Recall@100, see [TUNING.md](TUNING.md).)*
+
+---
+
+## 6. Reproducible competitor harness and ANN-Benchmarks candidate
+
+- **Competitor harness:** `scripts/competitor_harness.py` runs Proxicord (real
+  Rust `ExecutionEngine` via `target/release/proxicord_ann_helper`), FAISS HNSW,
+  FAISS IVF-PQ, and FAISS IVF-PQ+Refine on the same base, held-out queries and
+  exact L2 ground truth. It supports a bounded screening subset
+  (`--max-base`, `--max-queries`) and records configuration, timing boundary,
+  memory, recall and blockers in JSON. A small screening run (50,000 base
+  vectors, 200 queries, single-threaded) is preserved at
+  `artifacts/benchmark-credibility/competitor-screening-20261215.json`; it is a
+  screening comparison, not a certified matched-recall benchmark.
+- **ANN-Benchmarks candidate:** `integrations/ann-benchmarks/` contains a real
+  `BaseANN` adapter, Rust helper source, Dockerfile, config, smoke test and PR
+  description. Status: ADAPTER CREATED; local smoke test passed against an
+  upstream checkout; not submitted. See that directory's README.
+- **Certified artifact bootstrap:** `scripts/bootstrap_certified_artifacts.ps1`
+  builds and copies the certified indexes into `artifacts/pitch/` without
+  overwriting existing files. `artifacts/pitch/sift1m_spill2.index` was
+  restored from the verified rep-1 spill-2 build; `deep1m.index` remains
+  missing because `datasets/deep1m` is not staged in this checkout.

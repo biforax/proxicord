@@ -1,0 +1,24 @@
+{
+  "index": "sample.index",
+  "query": "query.json",
+  "engine": "proxicord 0.2.3",
+  "platform_verified": "windows-x86_64",
+  "verified_on": "2026-12-14",
+  "vectors": 500,
+  "dim": 16,
+  "metric": "squared L2",
+  "k": 10,
+  "results": [
+    { "rank": 1, "row": 7, "distance": 0.0 },
+    { "rank": 2, "row": 471, "distance": 0.6950048208236694 },
+    { "rank": 3, "row": 407, "distance": 0.8566117882728577 },
+    { "rank": 4, "row": 263, "distance": 0.9488508701324463 },
+    { "rank": 5, "row": 183, "distance": 0.9689447283744812 },
+    { "rank": 6, "row": 15, "distance": 0.9991925954818726 },
+    { "rank": 7, "row": 311, "distance": 1.010960340499878 },
+    { "rank": 8, "row": 271, "distance": 1.1310187578201294 },
+    { "rank": 9, "row": 279, "distance": 1.144953966140747 },
+    { "rank": 10, "row": 175, "distance": 1.2129679918289185 }
+  ],
+  "how_verified": "The same query was run through the Python package (proxicord.open/search), the Node.js package (proxicord.open/search) and the C ABI smoke test. All three returned row 7 at distance 0 as the first result."
+}

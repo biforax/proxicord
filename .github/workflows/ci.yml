@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Build
+        run: cargo build --locked
+      - name: Library tests
+        run: cargo test --locked --lib
+      - name: No-default-features check
+        run: cargo check --locked --no-default-features
+      - name: Documentation tests
+        run: cargo test --locked --doc
+      - name: Reliability contract tests
+        run: cargo test --locked --test reliability_malformed_index --test reliability_ffi --test reliability_invalid_input --test reliability_concurrency --no-fail-fast
+      - name: Clippy library
+        run: cargo clippy --locked --lib
+
+  reliability-advisory:
+    # Phase 07 found pre-existing fmt/clippy findings in unrelated files and
+    # a missing certified artifact on fresh clones. Keep these visible without
+    # blocking the existing build-and-test gate until the tracked cleanup lands.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Formatting check
+        run: cargo fmt --all -- --check
+      - name: Clippy all targets
+        run: cargo clippy --locked --all-targets
+      - name: Full test suite (all targets, no fail fast)
+        run: cargo test --locked --release --no-fail-fast
+      - name: Dependency audit
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}

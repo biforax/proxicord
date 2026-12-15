@@ -6,14 +6,14 @@
 
 **CPU-first semantic retrieval engine — Rust core, C ABI, Python, Node.js, and CLI.**
 
-> **> 0.99 Recall@10 · ~1 ms median latency · ~200 MB resident — on the CPU you already have.**
+> **Open-source, CPU-first vector retrieval engine in Rust — high recall and memory-efficient similarity search on commodity hardware.**
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square)](LICENSE)
 [![crates.io](https://img.shields.io/crates/v/proxicord?style=flat-square&logo=rust&color=orange)](https://crates.io/crates/proxicord)
 [![PyPI](https://img.shields.io/pypi/v/proxicord?style=flat-square&logo=python&logoColor=white&color=3776AB)](https://pypi.org/project/proxicord/)
 [![npm](https://img.shields.io/npm/v/proxicord?style=flat-square&logo=npm&color=CB3837)](https://www.npmjs.com/package/proxicord)
 [![CI](https://img.shields.io/github/actions/workflow/status/biforax/proxicord/build.yml?branch=main&style=flat-square&logo=github&label=CI)](https://github.com/biforax/proxicord/actions/workflows/build.yml)
-[![Website](https://img.shields.io/badge/web-biforax.com-111827?style=flat-square)](https://biforax.com)
+[![Website](https://img.shields.io/badge/web-proxicord.biforax.com-111827?style=flat-square)](https://proxicord.biforax.com)
 
 [Overview](#overview) · [Highlights](#highlights) · [Installation](#installation) · [Quick Start](#quick-start) · [CLI](#cli) · [Benchmarks](#benchmarks) · [Architecture](#architecture) · [C ABI](#c-abi) · [License](#license)
 
@@ -23,9 +23,9 @@
 
 ## Overview
 
-Proxicord is a CPU-first approximate nearest-neighbor (ANN) and semantic vector retrieval engine engineered for high recall with minimal resident memory and zero GPU or async-runtime dependencies. Its Rust core compiles into a native binary, a C ABI shared library (`include/proxicord.h`), and prebuilt bindings for Python (`pip`) and Node.js (`npm`) — so every language executes the exact same SIMD-dispatched retrieval path.
+Proxicord is an open-source, CPU-first vector retrieval engine written in Rust, designed for high recall and memory-efficient similarity search on commodity hardware. It is a retrieval engine (library and CLI), not a complete database server: it does not include a query server, replication, or storage engine beyond index persistence. Its Rust core compiles into a native binary, a C ABI shared library (`include/proxicord.h`), and prebuilt bindings for Python (`pip`) and Node.js (`npm`) — so every language executes the exact same SIMD-dispatched retrieval path.
 
-**v0.2.0** ships a multi-stage guarded retrieval pipeline (IVF-PQ8 + OPQ rotation, dynamic precision quantization, predictive routing, exact reranking), a 12-check tamper-evident index loader, and a 10-stage reproducible benchmark harness that measures every engine it competes with on identical hardware, queries, and ground truth.
+The current source version is **0.2.0** (`publish = false` in `Cargo.toml`); published packages on crates.io, PyPI, and npm are version **0.2.3**. See [VERSIONS.md](VERSIONS.md) for the compatibility matrix. The engine ships a multi-stage guarded retrieval pipeline (IVF-PQ8 + OPQ rotation, dynamic precision quantization, predictive routing, exact reranking), a 12-check tamper-evident index loader, and a 10-stage reproducible benchmark harness.
 
 ---
 
@@ -160,7 +160,7 @@ Production indexes can be sealed and verified end-to-end with `open_verified` / 
 | `proxicord --version` | Print version, git revision, target, and build profile |
 | `proxicord --benchmark` | Interactive dataset selector (`sift`, `dbpedia`, `custom`) |
 | `proxicord --benchmark --sift` | Run the 10-stage benchmark pipeline on SIFT-1M |
-| `proxicord --benchmark --dbpedia` | Run the 10-stage benchmark pipeline on DBpedia-OpenAI |
+| `proxicord --benchmark --dbpedia` | Run the 10-stage benchmark pipeline on DBpedia-114k |
 | `proxicord --benchmark --path <DIR>` | Benchmark any dataset folder (quoted or unquoted path) |
 | `proxicord --benchmark --protocol burst/sustained` | Choose the load protocol |
 | `proxicord --benchmark --no-download` | Skip dataset download and use locally staged data |
@@ -187,11 +187,35 @@ Production indexes can be sealed and verified end-to-end with `open_verified` / 
 
 ## Benchmarks
 
-All results come from a unified harness running **real wall-clock concurrent execution** — every engine is measured on the same machine, the same dataset, the same queries, and the same ground truth. Test machine: **Intel Core Ultra 7 255H · AVX2 · 16 cores** (laptop-class consumer silicon, no datacenter hardware).
+All results are **maintainer-run** measurements. They are single-host measurements, not independently reproduced results and not independent validation.
 
-### Headline Results
+### Current SIFT-1M Result — Five Repetitions (2026-12-14)
 
-| Metric | SIFT-1M | DEEP-1M | DBpedia-OpenAI |
+**Proxicord achieved 99.83% Recall@10, approximately 10,000 QPS, 0.949 ms median query latency, 5.790 ms p99 latency and approximately 204 MiB final process RSS on SIFT-1M across five maintainer-run benchmark repetitions using 14 workers.**
+
+- **Host:** Intel Core Ultra 7 255H, Windows 11, 32 GB RAM, 16 logical CPUs (14 usable benchmark workers; LP tier excluded).
+- **Build:** Rust 1.94.0, `cargo build --release`.
+- **Configuration:** `nprobe=96 rerank=2000 spill=2 nlist=2048 subdim=8`.
+- **Protocol:** burst = 1,000 queries × 3 passes, 2,000 ms settle gaps, fresh index build per repetition, per-cell median across passes.
+- **Dataset:** SIFT-1M, 1,000,000 base vectors, 128-d, squared L2.
+- **Verification:** all five runs reported `fully_verified`. That label is an internal pipeline check, not independent validation or production certification.
+
+| Rep | QPS | p50 (µs) | p95 (µs) | p99 (µs) | Max (µs) | RSS final (MiB) | RSS peak (MiB) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 10,670 | 949 | 2,562 | 5,790 | 23,947 | 205.52 | 779.53 |
+| 2 | 10,010 | 849 | 1,810 | 4,086 | 11,987 | 205.52 | 779.85 |
+| 3 | 10,949 | 905 | 2,137 | 4,875 | 12,303 | 203.59 | 778.79 |
+| 4 | 8,254 | 1,011 | 5,065 | 10,223 | 23,989 | 202.72 | 779.91 |
+| 5 | 9,525 | 987 | 3,639 | 8,227 | 10,262 | 202.89 | 779.73 |
+| **Median** | **10,010** | **949** | **2,562** | **5,790** | **12,303** | **203.59** | **779.73** |
+
+Recall is identical in all five runs: Recall@1 `0.9900`, Recall@10 `0.9983`, Recall@100 `0.9921`. Variation (sample SD / mean, n=5): QPS 10.79%, p50 6.90%, p95 43.53%, p99 38.19%, final RSS 0.68%, peak RSS 0.06%. The p99 range is 4,086–10,223 µs. Raw JSON/CSV files, logs and SHA-256 receipts are under [`artifacts/benchmark-credibility/`](artifacts/benchmark-credibility/) (see `receipts/` and `raw/reps-20261214/`).
+
+### Historical Snapshot — HISTORICAL UNVERIFIED
+
+The tables below are earlier maintainer-run single-host snapshot results. Their original raw receipts are unavailable, so they cannot currently be re-audited or presented as reproduced results. In particular, the earlier SIFT-1M figure of 13,599 QPS / 1.87 ms p99 is **HISTORICAL UNVERIFIED** and is not directly comparable to the current 14-worker five-run median above (different run, host state and worker configuration). Later sections keep these numbers only as a clearly labeled historical record.
+
+| Metric | SIFT-1M (historical) | DEEP-1M (historical) | DBpedia-114k (historical) |
 | :--- | ---: | ---: | ---: |
 | **Recall@1** | `0.9900` | `0.9960` | `0.9950` |
 | **Recall@10** | `0.9983` | `0.9963` | `0.9957` |
@@ -200,14 +224,12 @@ All results come from a unified harness running **real wall-clock concurrent exe
 | **Latency p50** | `830 µs` | `1,122 µs` | `6,395 µs` |
 | **Latency p99** | `1,870 µs` | `2,886 µs` | `18,679 µs` |
 | **Max query** | `27,100 µs` | `10,265 µs` | — |
-| **Index resident** | `162.4 MiB` ¹ | `201.4 MB` | — |
-| **RSS** | `206 MB` | `276.2 MB` | `474 MB` |
+| **Index resident** | `162.4 MiB` | `201.4 MiB` | — |
+| **RSS** | `206 MiB` | `276.2 MiB` | `474 MiB` |
 
-¹ From the pinned local run in [`results/sift1m/benchmark_result.md`](results/sift1m/benchmark_result.md).
+*Historical snapshot: SIFT-1M / DEEP-1M 16 workers, 1,000 queries. DBpedia-114k: 14 workers, 10 consecutive runs, operating point `nprobe=320 · rerank=5000`; worst per-run p99 across the 10 runs: 35.7 ms. The DBpedia-114k indexed base count is 114,386 vectors (directory name `dbpedia-openai-100k` retained for compatibility).*
 
-*SIFT-1M / DEEP-1M: 16 workers, 1,000 queries. DBpedia-OpenAI: 14 workers, 10 consecutive runs (10/10 OK), operating point `nprobe=320 · rerank=5000`; worst per-run p99 across the 10 runs: 35.7 ms.*
-
-### Cross-Engine Comparison — SIFT-1M (16 Workers)
+### Cross-Engine Comparison — SIFT-1M (Historical Snapshot, 16 Workers)
 
 Highest-recall configuration found for each engine, same queries, same ground truth:
 
@@ -223,9 +245,9 @@ Highest-recall configuration found for each engine, same queries, same ground tr
 | FAISS HNSW *(matched recall)* | `M=32 efC=256 efSearch=200` | `0.9983` | `0.9909` | `11,185` | `3.35` | `2,014` |
 | FAISS IVF-PQ (raw) | `nlist=2048 m=16 nprobe=224` | `0.5752` | `0.6411` | `6,621` | `11.59` | `708` |
 
-> **At matched recall (0.9983):** Proxicord delivers **1.22× the throughput** of FAISS HNSW with a **1.8× lower p99** (1.87 ms vs 3.35 ms) while using **9.8× less resident memory** (206 MB vs 2,014 MB). Against FAISS HNSW's highest-recall setting (`efSearch=400`), Proxicord is **2× faster** with **9.8× less memory** and a **6.7× lower p99**.
+> **Historical snapshot claim (HISTORICAL UNVERIFIED; conditions differ from the current five-run result):** in the original single-host snapshot, at matched recall (0.9983), Proxicord was recorded at 1.22× the throughput of FAISS HNSW with a 1.8× lower p99 (1.87 ms vs 3.35 ms) and roughly 9.8× less resident memory (206 MiB vs 2,014 MiB). Do not compare these historical numbers directly with the current 14-worker five-run median or treat them as reproduced.
 
-### Cross-Engine Comparison — DEEP-1M (16 Workers)
+### Cross-Engine Comparison — DEEP-1M (Historical Snapshot, 16 Workers)
 
 | Engine | Configuration | Recall@10 | Recall@100 | QPS | p99 (ms) | RSS (MB) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -239,7 +261,7 @@ Highest-recall configuration found for each engine, same queries, same ground tr
 | usearch | `HNSW conn=32 expansion_search=400` | `0.9947` | `0.9932` | `304` | `105.81` | `4,635` |
 | FAISS IVF-PQ (raw) | `nlist=2048 m=12 nprobe=224` | `0.4608` | `0.5507` | `4,731` | `18.68` | `3,045` |
 
-> **At matched recall (≈ 0.996):** throughput is on parity with FAISS HNSW (11,306 vs 11,336 QPS), p99 is **25% lower** (2.89 ms vs 3.87 ms), and resident memory is **14.8× smaller** (276 MB vs 4,088 MB — a 93% reduction).
+> **Historical snapshot claim (HISTORICAL UNVERIFIED):** in the original single-host snapshot, at matched recall (≈ 0.996), throughput was on parity with FAISS HNSW (11,306 vs 11,336 QPS), p99 was 25% lower (2.89 ms vs 3.87 ms), and resident memory was 14.8× smaller (276 MiB vs 4,088 MiB). Raw receipts for these rows are unavailable; they are not independently verified or currently reproduced.
 
 ### Concurrency Stress — Readers Under Live Writers (SIFT-1M)
 
@@ -255,7 +277,7 @@ Highest-recall configuration found for each engine, same queries, same ground tr
 
 ### Index Build & Kernel Profile
 
-From the pinned SIFT-1M run ([`results/sift1m/benchmark_result.md`](results/sift1m/benchmark_result.md), release build, 14 workers, burst protocol, timestamp `20261130-102619`):
+From the earlier pinned SIFT-1M run (historical snapshot; timestamp `20261130-102619`, raw receipt no longer available — HISTORICAL UNVERIFIED):
 
 | Stage | Measured |
 | :--- | :--- |
@@ -267,7 +289,9 @@ From the pinned SIFT-1M run ([`results/sift1m/benchmark_result.md`](results/sift
 | CPU utilization | `91.4%` peak across 16 cores |
 | Per-query kernel (median) | distance kernel `987 µs` · routing `85 µs` · rerank `142 µs` · `96` IVF cells visited per query |
 
-### Benchmark Plots
+### Benchmark Plots (Historical Snapshot)
+
+The charts below come from the historical cross-engine snapshot and are not updated to the current five-run SIFT-1M result.
 
 <div align="center">
 
@@ -332,6 +356,19 @@ proxicord/
 
 **Documentation:**
 
+- [Getting Started](docs/GETTING_STARTED.md)
+- [Index Creation](docs/INDEX_CREATION.md)
+- [Index Loading](docs/INDEX_LOADING.md)
+- [Distance Metrics](docs/DISTANCE_METRICS.md)
+- [Vector Requirements](docs/VECTOR_REQUIREMENTS.md)
+- [Search](docs/SEARCH.md)
+- [Batch Search](docs/BATCH_SEARCH.md)
+- [Mutations](docs/MUTATIONS.md)
+- [Configuration](docs/CONFIGURATION.md)
+- [Error Reference](docs/ERROR_REFERENCE.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [API Compatibility](docs/API_COMPATIBILITY.md)
+- [Known Limitations](docs/KNOWN_LIMITATIONS.md)
 - [Architecture Guide](docs/ARCHITECTURE.md)
 - [Benchmark Methodology](docs/BENCHMARKS.md)
 - [C ABI / FFI Guide](docs/FFI_GUIDE.md)
@@ -362,6 +399,38 @@ cargo build --release --lib --no-default-features
 See [docs/FFI_GUIDE.md](docs/FFI_GUIDE.md) for linking instructions on Windows (`proxicord.dll`), Linux (`libproxicord.so`), and macOS (`libproxicord.dylib`).
 
 ---
+
+## Supported Platforms
+
+- Windows x86_64 / ARM64 (MSVC; ARM64 via gnullvm fallback).
+- Linux x86_64 / AArch64 (glibc).
+- macOS x86_64 / ARM64 (universal binary).
+
+See [exports/MANIFEST.md](exports/MANIFEST.md) for the verified artifact list.
+
+## Known Limitations
+
+- Retrieval engine only: no query server, replication, or storage engine beyond index persistence.
+- `publish = false` in the root `Cargo.toml`: the crate cannot be published directly to crates.io because the vendored engines are path dependencies without registry versions. Published packages use a separate (undocumented in this repository) packaging process.
+- Published package versions (0.2.3) differ from the source version (0.2.0). See [VERSIONS.md](VERSIONS.md).
+- Index construction from arbitrary user vectors is not exposed as a public API in this version; the benchmark pipeline builds indexes internally.
+- Benchmarks are maintainer-run on a single host (Intel Core Ultra 7 255H). No independent reproduction has been published.
+- Cargo audit reports advisories (unmaintained `bincode`, `chrono`; yanked `serde` 1.0.229). See THIRD_PARTY_NOTICES.md.
+
+## Documentation
+
+- [Architecture Guide](docs/ARCHITECTURE.md)
+- [Benchmark Methodology](docs/BENCHMARKS.md)
+- [C ABI / FFI Guide](docs/FFI_GUIDE.md)
+- [Tuning Guide](docs/TUNING.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security Policy](SECURITY.md)
+- [Roadmap](ROADMAP.md)
+- [Changelog](CHANGELOG.md)
+
+## Commercial Support
+
+Commercial support, licensing inquiries, and pilot programs: https://biforax.com and https://proxicord.biforax.com.
 
 ## License
 

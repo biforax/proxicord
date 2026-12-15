@@ -5467,8 +5467,14 @@ impl IvfIndex {
         let mut r = ByteReader::new(bytes);
         let e = |m: String| IndexError::InvalidConfig(m);
         let dim = r.u32().map_err(e)? as usize;
-        let n = r.u64().map_err(e)? as usize;
+        // L2-008 follow-up (Phase 07): a forged u64 count must not truncate on
+        // 32-bit targets or drive an allocation before the payload bounds it.
+        let n = usize::try_from(r.u64().map_err(e)?)
+            .map_err(|_| e("corrupt header: n exceeds address space".into()))?;
         let nlist = r.u32().map_err(e)? as usize;
+        if nlist == 0 {
+            return Err(e("corrupt header: nlist must be > 0".into()));
+        }
         let subdim = r.u32().map_err(e)? as usize;
         let m = r.u32().map_err(e)? as usize;
         // L2-008 (2026-10-16 audit): validate header geometry BEFORE it
@@ -5542,7 +5548,8 @@ impl IvfIndex {
         let codes_len = r.u64().map_err(e)? as usize;
         let list_codes = r.bytes_len(codes_len).map_err(e)?.to_vec();
         let precision_tag = r.u8().map_err(e)?;
-        let rerank_n = r.u64().map_err(e)? as usize;
+        let rerank_n = usize::try_from(r.u64().map_err(e)?)
+            .map_err(|_| e("corrupt rerank count exceeds address space".into()))?;
         let precision = match precision_tag {
             1 => RerankPrecision::U8,
             2 => RerankPrecision::F16,
@@ -6058,7 +6065,15 @@ impl IvfIndex {
         // Spilled builds duplicate every row exactly `spill` times (each
         // vector sits in its `spill` nearest lists); spill = 1 keeps the
         // original exactly-once invariant.
-        if list_ids.len() != n * spill {
+        // Checked multiplication: a forged n near usize::MAX with spill = 2
+        // wrapped to a small product, passed this check, then allocated a
+        // `vec![0u32; n]` row table (unbounded allocation / abort). The
+        // checked product also proves n is bounded by the payload's own
+        // list_ids length before the table is allocated.
+        let expected_entries = n
+            .checked_mul(spill)
+            .ok_or_else(|| e(format!("corrupt list_ids: n {n} x spill {spill} overflows")))?;
+        if list_ids.len() != expected_entries {
             return Err(e(format!(
                 "corrupt list_ids: {} entries != header n = {n} x spill {spill}",
                 list_ids.len()

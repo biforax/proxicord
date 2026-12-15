@@ -1,0 +1,11 @@
+# Add under float -> any in the upstream ann-benchmarks algos.yaml:
+- base_args: ['@metric']
+  constructor: Proxicord
+  disabled: false
+  docker_tag: ann-benchmarks-proxicord
+  module: ann_benchmarks.algorithms.proxicord
+  name: proxicord
+  run_groups:
+    build-2048:
+      args: [[2048, 2, 8]]
+      query_args: [[64, 96, 128, 192], [1000, 2000, 4000]]

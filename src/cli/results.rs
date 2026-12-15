@@ -178,16 +178,26 @@ pub fn write_boards(summary: &RunSummary) -> Result<PathBuf, String> {
     );
 
     // ---- System and Memory Resource Consumption --------------------------
+    // Memory labels: legacy `*_mb` keys hold MiB values (documented as MiB);
+    // canonical `*_mib` and `*_bytes` keys are printed alongside them.
     let sys_md = format!(
         "## System and Memory Resource Consumption\n\
-         * rss_peak_mb: {}\n\
-         * rss_final_mb: {}\n\
+         * rss_peak_mb (legacy, value in MiB): {}\n\
+         * rss_peak_mib: {}\n\
+         * rss_peak_bytes: {}\n\
+         * rss_final_mb (legacy, value in MiB): {}\n\
+         * rss_final_mib: {}\n\
+         * rss_final_bytes: {}\n\
          * raw_dataset_bytes: {}\n\
          * resident_index_bytes: {}\n\
          * effective_compression_ratio: {}\n\
          * cpu_utilization_pct_peak: {}\n\n",
         f(g(system.clone(), "rss_peak_mb"), 2),
+        f(g(system.clone(), "rss_peak_mib"), 2),
+        f(g(system.clone(), "rss_peak_bytes"), 0),
         f(g(system.clone(), "rss_final_mb"), 2),
+        f(g(system.clone(), "rss_final_mib"), 2),
+        f(g(system.clone(), "rss_final_bytes"), 0),
         f(g(system.clone(), "raw_dataset_bytes"), 0),
         f(g(system.clone(), "resident_index_bytes"), 0),
         f(g(system.clone(), "effective_compression_ratio"), 2),
@@ -284,6 +294,8 @@ pub fn write_boards(summary: &RunSummary) -> Result<PathBuf, String> {
         .collect();
     let json = serde_json::json!({
         "engine": "proxicord",
+        "schema_version": crate::pipeline::benchmark::stage10_results::ARTIFACT_SCHEMA_VERSION,
+        "run_id": summary.run_dir.file_name().map(|n| n.to_string_lossy().into_owned()),
         "dataset": dataset_key(&summary.dataset),
         "timestamp": ts,
         "environment": {
@@ -444,8 +456,12 @@ pub fn print_console_profile(summary: &RunSummary) {
     println!("total_centroids_created       {}", f(g(build.clone(), "total_centroids_created"), 0));
     println!();
     println!("SYSTEM & MEMORY RESOURCE CONSUMPTION");
-    println!("rss_peak_mb                   {}", f(g(system.clone(), "rss_peak_mb"), 2));
-    println!("rss_final_mb                  {}", f(g(system.clone(), "rss_final_mb"), 2));
+    println!("rss_peak_mb (legacy, MiB)     {}", f(g(system.clone(), "rss_peak_mb"), 2));
+    println!("rss_peak_mib                  {}", f(g(system.clone(), "rss_peak_mib"), 2));
+    println!("rss_peak_bytes                {}", f(g(system.clone(), "rss_peak_bytes"), 0));
+    println!("rss_final_mb (legacy, MiB)    {}", f(g(system.clone(), "rss_final_mb"), 2));
+    println!("rss_final_mib                 {}", f(g(system.clone(), "rss_final_mib"), 2));
+    println!("rss_final_bytes               {}", f(g(system.clone(), "rss_final_bytes"), 0));
     println!("raw_dataset_bytes             {}", f(g(system.clone(), "raw_dataset_bytes"), 0));
     println!("resident_index_bytes          {}", f(g(system.clone(), "resident_index_bytes"), 0));
     println!("effective_compression_ratio   {}", f(g(system.clone(), "effective_compression_ratio"), 2));
@@ -542,6 +558,10 @@ mod tests {
                 "system_metrics": {
                     "rss_peak_mb": 486.9,
                     "rss_final_mb": 455.5,
+                    "rss_peak_mib": 486.9,
+                    "rss_peak_bytes": 510_546_739u64,
+                    "rss_final_mib": 455.5,
+                    "rss_final_bytes": 477_626_368u64,
                     "raw_dataset_bytes": 351400000u64,
                     "resident_index_bytes": 375500000u64,
                     "effective_compression_ratio": 0.93,
@@ -637,6 +657,18 @@ mod tests {
         )
         .unwrap();
         assert_eq!(json["engine"], "proxicord");
+        assert_eq!(
+            json["schema_version"],
+            crate::pipeline::benchmark::stage10_results::ARTIFACT_SCHEMA_VERSION
+        );
+        assert_eq!(
+            json["system_and_memory_resource_consumption"]["rss_final_bytes"],
+            477_626_368u64
+        );
+        assert_eq!(
+            json["system_and_memory_resource_consumption"]["rss_peak_mib"],
+            486.9
+        );
         assert_eq!(json["dataset"], "dbpedia-openai");
         assert!(json["timestamp"].as_str().unwrap().len() == 15); // YYYYMMDD-HHMMSS
         assert_eq!(json["environment"]["workers"], 14);

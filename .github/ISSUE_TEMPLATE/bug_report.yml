@@ -7,7 +7,7 @@ body:
     id: description
     attributes:
       label: Description
-      description: Clear description of the bug and what you expected to happen.
+      description: Clear description of the bug and expected behavior.
     validations:
       required: true
   - type: textarea
@@ -17,11 +17,35 @@ body:
       description: Exact commands, code snippet, or dataset shape needed to reproduce.
     validations:
       required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+    validations:
+      required: true
   - type: input
     id: version
     attributes:
       label: Proxicord Version & Package
-      placeholder: "e.g. v0.2.0 (crates.io / pip / npm / GitHub)"
+      placeholder: "e.g. 0.2.0 source / 0.2.3 crates.io / pip / npm / GitHub"
+    validations:
+      required: true
+  - type: dropdown
+    id: ecosystem
+    attributes:
+      label: Installation Ecosystem
+      options:
+        - Rust (crates.io)
+        - Python (PyPI)
+        - Node.js (npm)
+        - GitHub source
+        - Prebuilt binary
     validations:
       required: true
   - type: input
@@ -31,3 +55,25 @@ body:
       placeholder: "e.g. Windows 11 x86_64, Ubuntu 24.04 x86_64, macOS arm64"
     validations:
       required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime Version
+      placeholder: "e.g. rustc 1.94, Python 3.11, Node 20"
+  - type: textarea
+    id: error
+    attributes:
+      label: Error Output
+      description: Paste relevant logs or errors (remove secrets).
+  - type: textarea
+    id: dataset
+    attributes:
+      label: Dataset Characteristics (if relevant)
+      description: Size, dimension, format. Do not attach private data.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I have removed credentials and private data from this report.
+          required: true

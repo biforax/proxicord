@@ -1,0 +1,15 @@
+{
+  "os": "Windows",
+  "os_release": "11",
+  "os_version": "10.0.26300",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 197 Stepping 2, GenuineIntel",
+  "python": "3.12.10",
+  "rustc": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "cargo": "cargo 1.94.0 (85eff7c80 2026-01-15)",
+  "node": "v24.14.0",
+  "git_commit": "5a873823eebd6f94cbb818899b34442a73ee738d",
+  "git_branch": "main",
+  "cpu_name": "Intel(R) Core(TM) Ultra 7 255H",
+  "logical_cpus": 16
+}

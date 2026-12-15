@@ -1,6 +1,6 @@
 # Proxicord Tuning Guide
 
-Proxicord exposes build-time index parameters and query-time search budgets in `L2Config` (`src/engines/config.rs`) along with environment overrides for benchmarking and runtime control. Tuning balances **throughput (QPS)**, **tail latency (`p95`/`p99`)**, **accuracy (`Recall@10` / `Recall@100`)**, and **memory footprint (`rss_mb`)**.
+Proxicord exposes build-time index parameters and query-time search budgets in `L2Config` (`src/engines/config.rs`) along with environment overrides for benchmarking and runtime control. Tuning balances **throughput (QPS)**, **tail latency (`p95`/`p99`)**, **accuracy (`Recall@10` / `Recall@100`)**, and **memory footprint (`rss_final_mib` / `rss_final_bytes`; legacy `rss_mb` holds MiB values)**.
 
 ---
 

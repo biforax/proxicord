@@ -1,0 +1,136 @@
+{
+  "schema": "benchmark-receipt/1",
+  "run_id": "rep3",
+  "created_utc": "2026-12-15T02:35:34Z",
+  "provenance": {
+    "source_revision": "5a873823eebd6f94cbb818899b34442a73ee738d",
+    "working_tree_dirty": true,
+    "compiler": "rustc 1.94.0 (4a4ef493e 2026-03-02)"
+  },
+  "config": {
+    "operating_point": {
+      "balanced_nprobe": 96,
+      "balanced_rerank": 2000,
+      "f16_prewarm": true,
+      "nlist": 2048,
+      "raw_f32_mb": 512.0,
+      "resident_budget_mb": 256.0,
+      "residual": false,
+      "source": "certified",
+      "spill": 2,
+      "subdim": 8
+    },
+    "workers": 16,
+    "protocol": "burst",
+    "burst_passes": 3,
+    "dataset": "datasets\\sift1m",
+    "shape": {
+      "base_vectors": 1000000,
+      "dim": 128,
+      "gt_topk": 100,
+      "k": 100,
+      "queries": 1000,
+      "query_cap": 1000
+    }
+  },
+  "dataset_fingerprint": {
+    "base": {
+      "hash": "fnv1a64(size+head1MB+tail1MB):e3e49f1cb0b370d9",
+      "path": "datasets\\sift1m\\sift_base.fvecs",
+      "size_bytes": 516000000
+    },
+    "ground_truth": {
+      "hash": "fnv1a64(size+head1MB+tail1MB):5d4db5d7caddb71d",
+      "path": "datasets\\sift1m\\sift_groundtruth.ivecs",
+      "size_bytes": 4040000
+    },
+    "query": {
+      "hash": "fnv1a64(size+head1MB+tail1MB):217fc3672da071ac",
+      "path": "datasets\\sift1m\\sift_query.fvecs",
+      "size_bytes": 5160000
+    }
+  },
+  "measured_summary": {
+    "qps": 10948.645378850502,
+    "p50_us": 905,
+    "p95_us": 2137,
+    "p99_us": 4875,
+    "max_us": 12303,
+    "rss_final_mb": 203.59375,
+    "rss_peak_mb": 778.79296875,
+    "recall1": 0.99,
+    "recall10": 0.9982999999999997,
+    "recall100": 0.9921300000000036,
+    "verification": "fully_verified"
+  },
+  "raw_files": {
+    "artifacts/benchmark-credibility/raw/reps-20261214/rep3/artifact.json": {
+      "sha256": "10dd979c67ea2130fd42d9d3d3ad7c1d5226dd1a1854f89894c2b55e9d8f771f",
+      "bytes": 313
+    },
+    "artifacts/benchmark-credibility/raw/reps-20261214/rep3/benchmark_result.csv": {
+      "sha256": "bbd90b8c07bdd050099b0f90dbb15b3f92247e2a322e83660f9456a28f7dbe96",
+      "bytes": 949
+    },
+    "artifacts/benchmark-credibility/raw/reps-20261214/rep3/benchmark_result.json": {
+      "sha256": "07eadd864cd4ca1b9443294faf3e216eb88f01873fbe80ab517f11f6d07a0a44",
+      "bytes": 2436
+    },
+    "artifacts/benchmark-credibility/raw/reps-20261214/rep3/benchmark_result.md": {
+      "sha256": "d66a0fd21b1bdb0a9661d57a8ed1b20f43d3796c81c7c38864fa1d86976a7591",
+      "bytes": 1609
+    },
+    "artifacts/benchmark-credibility/raw/reps-20261214/rep3/events.jsonl": {
+      "sha256": "b62f89629e073761924e397817c7172a7b5a71de728fee0de0bafc63fce5be0b",
+      "bytes": 82931
+    },
+    "artifacts/benchmark-credibility/raw/reps-20261214/rep3/execution.log": {
+      "sha256": "1cea64968ea50af430d6c7cdff4730f5236a69525f3a200db2ec14c3cb8abaa1",
+      "bytes": 49660
+    },
+    "artifacts/benchmark-credibility/raw/reps-20261214/rep3/manifest.json": {
+      "sha256": "301695eb98bfa72842ca2d83d902de20f5005e739b163246c5b7d39c38a9fa5f",
+      "bytes": 4287
+    },
+    "artifacts/benchmark-credibility/raw/reps-20261214/rep3/metrics.csv": {
+      "sha256": "fd47fde7d62717252edf509042fc1d34092491374337d472a8616c12fa4358c0",
+      "bytes": 615
+    },
+    "artifacts/benchmark-credibility/raw/reps-20261214/rep3/summary.json": {
+      "sha256": "079106d7d97069ca6b08d71bc7c3c91cb5fefaca1ae59563e2213cb6a65eda8e",
+      "bytes": 7454
+    }
+  },
+  "audit_evidence_files": {
+    "results/reps/rep3/sift1m/audit_dir/20261214-200618/events.jsonl": {
+      "sha256": "b62f89629e073761924e397817c7172a7b5a71de728fee0de0bafc63fce5be0b",
+      "bytes": 82931
+    },
+    "results/reps/rep3/sift1m/audit_dir/20261214-200618/execution.log": {
+      "sha256": "1cea64968ea50af430d6c7cdff4730f5236a69525f3a200db2ec14c3cb8abaa1",
+      "bytes": 49660
+    },
+    "results/reps/rep3/sift1m/audit_dir/20261214-200618/metrics.csv": {
+      "sha256": "fd47fde7d62717252edf509042fc1d34092491374337d472a8616c12fa4358c0",
+      "bytes": 615
+    },
+    "results/reps/rep3/sift1m/audit_dir/20261214-200618/summary.json": {
+      "sha256": "079106d7d97069ca6b08d71bc7c3c91cb5fefaca1ae59563e2213cb6a65eda8e",
+      "bytes": 7454
+    },
+    "results/reps/rep3/sift1m/audit_dir/20261214-200618/manifest.json": {
+      "sha256": "301695eb98bfa72842ca2d83d902de20f5005e739b163246c5b7d39c38a9fa5f",
+      "bytes": 4287
+    },
+    "results/reps/rep3/sift1m/audit_dir/20261214-200618/artifacts/sift1m.index": {
+      "sha256": "adfbe730a9aed9ee9f963a4777ec5de0656d0648e427b35c2880a8d7816f6e88",
+      "bytes": 170482356
+    }
+  },
+  "index_artifact": {
+    "path": "results/reps/rep3/sift1m/audit_dir/20261214-200618/artifacts/sift1m.index",
+    "sha256": "adfbe730a9aed9ee9f963a4777ec5de0656d0648e427b35c2880a8d7816f6e88",
+    "bytes": 170482356
+  },
+  "note": "Receipt is append-only. Raw evidence files are immutable once written."
+}

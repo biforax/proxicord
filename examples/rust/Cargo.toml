@@ -1,0 +1,16 @@
+[package]
+name = "proxicord-quickstart"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Source-development example: uses the local crate via path dependency.
+# For a real external consumer, replace with:
+#   proxicord = "0.2.3"
+# and remove the path key.
+proxicord = { path = "../.." }
+serde_json = "1.0"
+
+[[bin]]
+name = "quickstart"
+path = "src/main.rs"

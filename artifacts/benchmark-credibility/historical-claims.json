@@ -1,0 +1,68 @@
+{
+  "generated_at": "2026-12-14",
+  "claims": [
+    {
+      "dataset": "SIFT-1M",
+      "metric": "Recall@1",
+      "value": 0.99,
+      "status": "VERIFIED (reproduced 2026-12-14: 0.9900)",
+      "source": "results/sift1m/audit_dir/20261214-182458/summary.json"
+    },
+    {
+      "dataset": "SIFT-1M",
+      "metric": "Recall@10",
+      "value": 0.9983,
+      "status": "VERIFIED (reproduced 2026-12-14: 0.9983)",
+      "source": "results/sift1m/audit_dir/20261214-182458/summary.json"
+    },
+    {
+      "dataset": "SIFT-1M",
+      "metric": "Recall@100",
+      "value": 0.9921,
+      "status": "VERIFIED (reproduced 2026-12-14: 0.9921)",
+      "source": "results/sift1m/audit_dir/20261214-182458/summary.json"
+    },
+    {
+      "dataset": "SIFT-1M",
+      "metric": "Throughput (QPS)",
+      "value": 13599,
+      "status": "HISTORICAL UNVERIFIED as 13,599; reproduced 2026-12-14: 11,763 QPS (median of 3 burst passes, 14 workers, verification fully_verified)",
+      "source": "results/sift1m/audit_dir/20261214-182458/summary.json"
+    },
+    {
+      "dataset": "SIFT-1M",
+      "metric": "p50 latency (us)",
+      "value": 830,
+      "status": "HISTORICAL UNVERIFIED as 830; reproduced 2026-12-14: 879 us",
+      "source": "results/sift1m/audit_dir/20261214-182458/summary.json"
+    },
+    {
+      "dataset": "SIFT-1M",
+      "metric": "p99 latency (us)",
+      "value": 1870,
+      "status": "HISTORICAL UNVERIFIED as 1,870; reproduced 2026-12-14: 4,427 us (burst protocol, max 27,347 us)",
+      "source": "results/sift1m/audit_dir/20261214-182458/summary.json"
+    },
+    {
+      "dataset": "SIFT-1M",
+      "metric": "RSS (MB)",
+      "value": 206,
+      "status": "HISTORICAL UNVERIFIED as 206 MB; reproduced 2026-12-14: rss_final 202.97 MB (rss_peak 785.66 MB)",
+      "source": "results/sift1m/audit_dir/20261214-182458/summary.json"
+    },
+    {
+      "dataset": "DEEP-1M",
+      "metric": "Recall@1/@10/@100",
+      "value": [0.996, 0.9963, 0.9932],
+      "status": "NOT RUN in this phase (no deep1m dataset staged locally)",
+      "source": "n/a"
+    },
+    {
+      "dataset": "DBpedia-OpenAI",
+      "metric": "base vector count",
+      "value": "1M (claimed) vs 114,386 (actual)",
+      "status": "RESOLVED: actual indexed count is 114,386 (first 3 of 26 shards). See artifacts/benchmark-credibility/datasets.json",
+      "source": "datasets/dbpedia-openai/conversion_receipt.json"
+    }
+  ]
+}

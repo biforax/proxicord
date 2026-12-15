@@ -1,0 +1,264 @@
+{
+  "build": {
+    "ann_mb": 40.37355422973633,
+    "build_ms": 59617.972,
+    "provenance": "fresh",
+    "rerank_store_mb": 122.0703125,
+    "resident_budget_mb": 256.0
+  },
+  "dataset": "C:\\proxicord\\datasets\\sift1m",
+  "elapsed_secs": 73.3806689,
+  "operating_points": {
+    "executed": {
+      "balanced_nprobe": 96,
+      "balanced_rerank": 2000,
+      "f16_prewarm": true,
+      "nlist": 2048,
+      "raw_f32_mb": 512.0,
+      "resident_budget_mb": 256.0,
+      "residual": false,
+      "source": "certified",
+      "spill": 2,
+      "subdim": 8
+    },
+    "official_comparison": {
+      "balanced_nprobe": 96,
+      "balanced_rerank": 2000,
+      "f16_prewarm": true,
+      "nlist": 2048,
+      "raw_f32_mb": 512.0,
+      "resident_budget_mb": 256.0,
+      "residual": false,
+      "source": "certified",
+      "spill": 2,
+      "subdim": 8
+    },
+    "override_note": null,
+    "recommended": {
+      "balanced_nprobe": 96,
+      "balanced_rerank": 2000,
+      "f16_prewarm": true,
+      "nlist": 2048,
+      "raw_f32_mb": 512.0,
+      "resident_budget_mb": 256.0,
+      "residual": false,
+      "source": "certified",
+      "spill": 2,
+      "subdim": 8
+    },
+    "workers": 16
+  },
+  "recall": {
+    "measured": true,
+    "methodology": "recall@k = mean over 100 queries of |ANN top-k ∩ exact GT top-k| / k; GT: C:\\proxicord\\datasets\\sift1m\\sift_groundtruth.ivecs (top-100, exact brute-force per the dataset's GT generator); measured k: [1, 10, 20, 50, 100]",
+    "recall1": 1.0,
+    "recall10": 0.997,
+    "recall100": 0.9932,
+    "recall20": 0.998,
+    "recall50": 0.997
+  },
+  "search": {
+    "avg_scored": 2000.0,
+    "burst_passes": 3,
+    "distance_kernel_us": 1247.8266666666666,
+    "distance_kernel_us_measured": true,
+    "errors": [],
+    "fallbacks": 0,
+    "p50_us": 1036,
+    "p95_us": 3826,
+    "p99_us": 5284,
+    "passes": [
+      {
+        "max_us": 7427,
+        "min_us": 448,
+        "p50_us": 1027,
+        "p95_us": 3381,
+        "p99_us": 6457,
+        "pass": 1,
+        "qps": 8178.219765121528,
+        "queries": 100,
+        "rss_mb": 174.65625,
+        "wall_sec": 0.0122276
+      },
+      {
+        "max_us": 5973,
+        "min_us": 412,
+        "p50_us": 1036,
+        "p95_us": 3826,
+        "p99_us": 4897,
+        "pass": 2,
+        "qps": 7656.029889140687,
+        "queries": 100,
+        "rss_mb": 178.48828125,
+        "wall_sec": 0.0130616
+      },
+      {
+        "max_us": 5743,
+        "min_us": 776,
+        "p50_us": 1533,
+        "p95_us": 4160,
+        "p99_us": 5284,
+        "pass": 3,
+        "qps": 4604.411947528121,
+        "queries": 100,
+        "rss_mb": 181.5,
+        "wall_sec": 0.0217183
+      }
+    ],
+    "protocol": "burst",
+    "qps": 7656.029889140687,
+    "queries_processed": 100,
+    "rerank_us": 161.78333333333333,
+    "routing_us": 134.23333333333332,
+    "rss_mb": 178.48828125,
+    "wall_sec": 0.0217183,
+    "workers_meta": {
+      "affinity_cores": 14,
+      "affinity_mask": 16383,
+      "clamp_reason": "requested 16 workers but the usable core set is 14 (LP tier excluded; 6 P-cores + 8 E-cores retained); pool capped at 14",
+      "pinning": true,
+      "pinning_requested": true,
+      "pool_capacity": 14,
+      "warmup_queries": 0,
+      "workers_actual": 14,
+      "workers_created": 14,
+      "workers_requested": 16
+    }
+  },
+  "shape": {
+    "base_vectors": 1000000,
+    "dim": 128,
+    "gt_topk": 100,
+    "k": 100,
+    "queries": 100,
+    "query_cap": 100
+  },
+  "stages": [
+    {
+      "duration_ms": 0,
+      "error": null,
+      "ordinal": 1,
+      "stage": "01-discovery",
+      "status": "complete"
+    },
+    {
+      "duration_ms": 0,
+      "error": null,
+      "ordinal": 2,
+      "stage": "02-inspection",
+      "status": "complete"
+    },
+    {
+      "duration_ms": 2186,
+      "error": null,
+      "ordinal": 3,
+      "stage": "03-validation",
+      "status": "complete"
+    },
+    {
+      "duration_ms": 8,
+      "error": null,
+      "ordinal": 4,
+      "stage": "04-preparation",
+      "status": "complete"
+    },
+    {
+      "duration_ms": 3912,
+      "error": null,
+      "ordinal": 5,
+      "stage": "05-planning",
+      "status": "complete"
+    },
+    {
+      "duration_ms": 61276,
+      "error": null,
+      "ordinal": 6,
+      "stage": "06-construction",
+      "status": "complete"
+    },
+    {
+      "duration_ms": 4057,
+      "error": null,
+      "ordinal": 7,
+      "stage": "07-search",
+      "status": "complete"
+    },
+    {
+      "duration_ms": 4,
+      "error": null,
+      "ordinal": 8,
+      "stage": "08-recall",
+      "status": "complete"
+    },
+    {
+      "duration_ms": 1900,
+      "error": null,
+      "ordinal": 9,
+      "stage": "09-verification",
+      "status": "complete"
+    }
+  ],
+  "status": "succeeded",
+  "tool": "proxicord benchmark pipeline",
+  "verification": {
+    "checks": [
+      {
+        "detail": "GT validity spot-check: exact top-10 re-derived for 5 sampled queries matches the GT file (distance multiset compared; ties tolerated; base 1000000 rows)",
+        "name": "gt_validity_spot_check",
+        "status": "pass"
+      },
+      {
+        "detail": "100 queries processed, 0 failures",
+        "name": "all_queries_processed",
+        "status": "pass"
+      },
+      {
+        "detail": "100 result rows for 100 queries, rows ≤ k=100",
+        "name": "result_shapes",
+        "status": "pass"
+      },
+      {
+        "detail": "100 latency samples for 100 queries",
+        "name": "latency_samples",
+        "status": "pass"
+      },
+      {
+        "detail": "measured recalls ∈ [0,1]; recall@k = mean over 100 queries of |ANN top-k ∩ exact GT top-k| / k; GT: C:\\proxicord\\datasets\\sift1m\\sift_groundtruth.ivecs (top-100, exact brute-force per the dataset's GT generator); measured k: [1, 10, 20, 50, 100]",
+        "name": "recall_calculation",
+        "status": "pass"
+      },
+      {
+        "detail": "executed point np96/rr2000 (no overrides)",
+        "name": "config_recorded",
+        "status": "pass"
+      },
+      {
+        "detail": "base C:\\proxicord\\datasets\\sift1m\\sift_base.fvecs (516000000 B, hash fnv1a64(size+head1MB+tail1MB):e3e49f1cb0b370d9, re-verified at stage 09), query C:\\proxicord\\datasets\\sift1m\\sift_query.fvecs, gt C:\\proxicord\\datasets\\sift1m\\sift_groundtruth.ivecs",
+        "name": "dataset_fingerprint",
+        "status": "pass"
+      },
+      {
+        "detail": "C:/Users/tetal/AppData/Local/Temp/pxuser/results\\sift1m\\audit_dir\\20261214-202453\\artifacts\\sift1m.index (170482356 B, fnv1a64(size+head1MB+tail1MB):fcaeb4af2268ad25), provenance: fresh",
+        "name": "index_artifact_integrity",
+        "status": "pass"
+      },
+      {
+        "detail": "all 8 prior stages complete",
+        "name": "stage_completion",
+        "status": "pass"
+      },
+      {
+        "detail": "no cancellation was requested",
+        "name": "not_cancelled",
+        "status": "pass"
+      }
+    ],
+    "status": "fully_verified"
+  },
+  "version": "0.2.0",
+  "warnings": [
+    "dataset auto-download provenance: rung '?', 0 B bytes, receipt C:\\proxicord\\datasets\\sift1m\\_download_receipt.json (embedded in manifest.dataset.download)",
+    "query cap L2_BENCH_QUERIES=100: this run measured a SUBSET (100 of the workload) — never present it as the full workload",
+    "burst protocol: 3 passes x 100 queries (the certified measurement shape), settle 2000 ms between passes — the sustained full-set stream is the harder metric (L2_BENCH_PROTOCOL=sustained)"
+  ]
+}

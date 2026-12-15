@@ -1,0 +1,109 @@
+{
+  "harness": "scripts/competitor_harness.py",
+  "screening": true,
+  "dataset": "datasets\\sift1m",
+  "base_vectors_used": 50000,
+  "base_vectors_total": 1000000,
+  "queries_used": 200,
+  "dim": 128,
+  "k": 100,
+  "metric": "squared L2 (recall intersection against exact L2 GT)",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 197 Stepping 2, GenuineIntel",
+    "python": "3.12.10",
+    "faiss": "1.13.2"
+  },
+  "results": [
+    {
+      "engine": "proxicord",
+      "config": {
+        "nprobe": 96,
+        "rerank": 2000,
+        "nlist": 447,
+        "subdim": 8,
+        "spill": 2,
+        "threads": 1,
+        "timing": "inside Rust helper (ExecutionEngine::execute)"
+      },
+      "queries": 200,
+      "qps": 3802.317512523883,
+      "recall@10": 1.0,
+      "recall@100": 0.99995,
+      "rss_mib": 13.625,
+      "wall_sec": 0.0525995,
+      "p50_us": 281.0,
+      "p95_us": 358.09999999999997,
+      "p99_us": 381.06999999999994,
+      "max_us": 424.0
+    },
+    {
+      "engine": "faiss_hnsw",
+      "config": {
+        "M": 32,
+        "efConstruction": 256,
+        "efSearch": 200,
+        "build_sec": 9.273983199993381,
+        "threads": 1,
+        "timing": "Python around Index.search"
+      },
+      "queries": 200,
+      "qps": 4645.857869200694,
+      "recall@10": 1.0,
+      "recall@100": 0.9993000000000001,
+      "rss_mib": 76.5390625,
+      "wall_sec": 0.0430491000006441,
+      "p50_us": 199.99999494757503,
+      "p95_us": 271.62500118720345,
+      "p99_us": 322.0449919172096,
+      "max_us": 346.3999892119318
+    },
+    {
+      "engine": "faiss_ivfpq",
+      "config": {
+        "nlist": 447,
+        "m": 16,
+        "nbits": 8,
+        "nprobe": 64,
+        "build_sec": 2.454677500005346,
+        "threads": 1,
+        "timing": "Python around Index.search"
+      },
+      "queries": 200,
+      "qps": 8453.799986317828,
+      "recall@10": 0.6765000000000001,
+      "recall@100": 0.7511,
+      "rss_mib": 81.4453125,
+      "wall_sec": 0.02365799999097362,
+      "p50_us": 104.69999688211828,
+      "p95_us": 123.78499595797618,
+      "p99_us": 155.67799171549262,
+      "max_us": 255.29999402351677
+    },
+    {
+      "engine": "faiss_ivfpq_refine",
+      "config": {
+        "nlist": 447,
+        "m": 16,
+        "nbits": 8,
+        "nprobe": 64,
+        "k_factor": 16,
+        "build_sec": 2.518953300008434,
+        "threads": 1,
+        "timing": "Python around Index.search"
+      },
+      "queries": 200,
+      "qps": 2226.085717647211,
+      "recall@10": 0.9995,
+      "recall@100": 0.9945999999999999,
+      "rss_mib": 82.4140625,
+      "wall_sec": 0.08984380000038072,
+      "p50_us": 436.2500039860606,
+      "p95_us": 496.17999393376516,
+      "p99_us": 511.8469972512684,
+      "max_us": 608.5000059101731
+    }
+  ],
+  "blocked": {},
+  "note": "Screening comparison only. Single-threaded, per-query timing boundary differs slightly between engines (documented in script header). Do not present as a certified matched-recall benchmark."
+}

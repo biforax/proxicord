@@ -1,0 +1,14 @@
+{
+  "sift1m": {
+    "nlist": 2048,
+    "subdim": 8,
+    "spill": 2,
+    "residual": false,
+    "opq": true,
+    "balanced_nprobe": 96,
+    "balanced_rerank": 2000,
+    "workers": 16,
+    "protocol": "burst (1000 queries x 3 passes, 2000 ms settle)",
+    "source": "certified (calibrated_defaults in src/engines/benchmark.rs)"
+  }
+}

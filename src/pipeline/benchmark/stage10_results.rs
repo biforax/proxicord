@@ -24,6 +24,11 @@ use super::{
     RunSummary, SearchEval, Verification, VerificationStatus,
 };
 
+/// Machine-readable benchmark artifact schema version. `benchmark-artifact/2`
+/// adds canonical byte/MiB memory fields (`*_bytes`, `*_mib`) next to the
+/// legacy `*_mb` fields, which keep their historical MiB values.
+pub const ARTIFACT_SCHEMA_VERSION: &str = "benchmark-artifact/2";
+
 pub fn run(
     ctx: &PipelineCtx,
     insp: &super::Inspection,
@@ -71,8 +76,18 @@ pub fn run(
     let rerank_mb = built.index.rerank_store_bytes() as f64 / (1024.0 * 1024.0);
 
     // The system monitor stops HERE: peak/final RSS + peak CPU% across the
-    // build + search stages (started at stage 06 entry).
+    // build + search stages (started at stage 06 entry). The sampler reports
+    // MiB (bytes / 1,048,576); the canonical byte fields are derived with the
+    // shared unit helpers and the legacy `*_mb` keys keep their MiB values.
     let (rss_peak_mb, rss_final_mb, cpu_peak_pct) = crate::utils::monitor::report();
+    let rss_peak_bytes = crate::utils::units::mib_to_bytes(rss_peak_mb);
+    let rss_final_bytes = crate::utils::units::mib_to_bytes(rss_final_mb);
+    let search_rss_bytes = crate::utils::units::mib_to_bytes(search.rss_mb);
+    let run_id = ctx
+        .run_dir
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "unknown".into());
 
     // Profile-board metric assembly (the owner's 2026-11-29 template):
     // indexing throughput, memory footprint, and the compression ratio —
@@ -154,7 +169,14 @@ pub fn run(
         ("recall@20".into(), if recall.measured { recall.recall20 } else { f64::NAN }, "ratio".into(), if recall.measured { "derived".into() } else { "not_measured".into() }),
         ("recall@50".into(), if recall.measured { recall.recall50 } else { f64::NAN }, "ratio".into(), if recall.measured { "derived".into() } else { "not_measured".into() }),
         ("recall@100".into(), if recall.measured { recall.recall100 } else { f64::NAN }, "ratio".into(), if recall.measured { "derived".into() } else { "not_measured".into() }),
+        // Legacy field: value is MiB, label kept as "MB" for existing
+        // consumers; the unit is documented as MiB. New unambiguous fields
+        // follow it (schema_version in summary/manifest).
         ("rss_mb".into(), search.rss_mb, "MB".into(), "measured".into()),
+        ("rss_final_mib".into(), rss_final_mb, "MiB".into(), "measured".into()),
+        ("rss_final_bytes".into(), rss_final_bytes as f64, "bytes".into(), "measured".into()),
+        ("rss_peak_mib".into(), rss_peak_mb, "MiB".into(), "measured".into()),
+        ("rss_peak_bytes".into(), rss_peak_bytes as f64, "bytes".into(), "measured".into()),
         ("index_ann_mb".into(), ann_mb, "MB".into(), "measured".into()),
         ("index_rerank_mb".into(), rerank_mb, "MB".into(), "measured".into()),
         ("queries_processed".into(), search.queries_processed as f64, "count".into(), "measured".into()),
@@ -173,6 +195,8 @@ pub fn run(
     // -- summary.json -----------------------------------------------------------------
     let mut summary = serde_json::json!({
         "tool": "proxicord benchmark pipeline",
+        "schema_version": ARTIFACT_SCHEMA_VERSION,
+        "run_id": run_id,
         "version": env!("CARGO_PKG_VERSION"),
         "dataset": ctx.cfg.dataset,
         "status": status,
@@ -215,6 +239,8 @@ pub fn run(
             "p95_us": p95,
             "p99_us": p99,
             "rss_mb": search.rss_mb,
+            "rss_mib": search.rss_mb,
+            "rss_bytes": search_rss_bytes,
             "queries_processed": search.queries_processed,
             "fallbacks": search.fallbacks,
             "avg_scored": search.scored_sum as f64 / search.queries_processed.max(1) as f64,
@@ -239,6 +265,8 @@ pub fn run(
 
     // -- manifest.json -----------------------------------------------------------------
     let mut manifest = serde_json::json!({
+        "schema_version": ARTIFACT_SCHEMA_VERSION,
+        "run_id": run_id,
         "proxicord_version": env!("CARGO_PKG_VERSION"),
         "rc_version": env!("CARGO_PKG_VERSION"),
         "pipeline_version": concat!("benchmark-pipeline/", env!("CARGO_PKG_VERSION")),
@@ -278,6 +306,10 @@ pub fn run(
             "recall@100": if recall.measured { Some(recall.recall100) } else { None },
             "queries_processed": search.queries_processed,
             "query_failures": search.errors.len(),
+            "rss_final_mib": rss_final_mb,
+            "rss_final_bytes": rss_final_bytes,
+            "rss_peak_mib": rss_peak_mb,
+            "rss_peak_bytes": rss_peak_bytes,
         },
         "warnings": ctx.warnings(),
         "verification": verif.status,
@@ -304,6 +336,8 @@ pub fn run(
     // exact_rerank stage names; the predictive merged-candidate lane does
     // not. An absent key renders "n/a" on the boards, never a fabricated 0.
     let mut search_json = serde_json::json!({
+        "schema_version": ARTIFACT_SCHEMA_VERSION,
+        "run_id": run_id,
         "protocol": match search.protocol {
             super::Protocol::Burst => "burst",
             super::Protocol::Sustained => "sustained",
@@ -324,6 +358,8 @@ pub fn run(
         "max_us": search.max_us,
         "visited_mean": search.visited_mean,
         "rss_mb": search.rss_mb,
+        "rss_mib": search.rss_mb,
+        "rss_bytes": search_rss_bytes,
         "ann_mb": ann_mb,
         "rerank_store_mb": rerank_mb,
         "queries_processed": search.queries_processed,
@@ -337,8 +373,14 @@ pub fn run(
             "total_centroids_created": built.index.nlist,
         },
         "system_metrics": {
+            // Legacy keys (MiB values, _mb suffix): preserved unchanged.
             "rss_peak_mb": rss_peak_mb,
             "rss_final_mb": rss_final_mb,
+            // Canonical fields: bytes are authoritative; *_mib explicit.
+            "rss_peak_mib": rss_peak_mb,
+            "rss_peak_bytes": rss_peak_bytes,
+            "rss_final_mib": rss_final_mb,
+            "rss_final_bytes": rss_final_bytes,
             "raw_dataset_bytes": raw_dataset_bytes,
             "resident_index_bytes": resident_index_bytes,
             "effective_compression_ratio": compression_ratio,

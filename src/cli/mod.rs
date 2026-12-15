@@ -950,7 +950,7 @@ fn prompt_benchmark_selection() -> Result<BenchSelection, String> {
     use std::io::Write;
     const OPTIONS: [(&str, &str); 3] = [
         ("sift", "SIFT-1M (1M x 128-d, calibrated)"),
-        ("dbpedia", "DBpedia-OpenAI (1536-d, calibrated)"),
+        ("dbpedia", "DBpedia-114k (1536-d, calibrated)"),
         ("custom", "Custom dataset folder path"),
     ];
     let mut idx: usize = 0;

@@ -1,0 +1,13 @@
+{
+  "name": "proxicord-quickstart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Proxicord Node.js quickstart",
+  "main": "quickstart.js",
+  "scripts": {
+    "start": "node quickstart.js"
+  },
+  "dependencies": {
+    "proxicord": "^0.2.3"
+  }
+}

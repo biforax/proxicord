@@ -6,6 +6,9 @@ edition = "2021"
 default-run = "proxicord"
 description = "Proxicord 2.0: CPU-first semantic retrieval engine (IVF-PQ + dynamic precision quantization, predictive routing, guarded multi-stage retrieval)."
 readme = "README.md"
+repository = "https://github.com/biforax/proxicord"
+homepage = "https://proxicord.biforax.com"
+documentation = "https://docs.rs/proxicord"
 # Not published to crates.io: the three engines under `vendor/` are path
 # dependencies with no registry version, so a packaged crate could not be built
 # by a consumer. Publishing would first require publishing those crates (or

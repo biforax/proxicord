@@ -1,0 +1,138 @@
+{
+  "backend": {
+    "kind": "opencl",
+    "reason": "gpu-selected"
+  },
+  "build_duration_ms": 59243.8032,
+  "dataset": {
+    "count": 1000000,
+    "derived": null,
+    "dims": 128,
+    "dir": "datasets\\sift1m",
+    "download": null,
+    "fingerprint": {
+      "base": {
+        "hash": "fnv1a64(size+head1MB+tail1MB):e3e49f1cb0b370d9",
+        "path": "datasets\\sift1m\\sift_base.fvecs",
+        "size_bytes": 516000000
+      },
+      "ground_truth": {
+        "hash": "fnv1a64(size+head1MB+tail1MB):5d4db5d7caddb71d",
+        "path": "datasets\\sift1m\\sift_groundtruth.ivecs",
+        "size_bytes": 4040000
+      },
+      "query": {
+        "hash": "fnv1a64(size+head1MB+tail1MB):217fc3672da071ac",
+        "path": "datasets\\sift1m\\sift_query.fvecs",
+        "size_bytes": 5160000
+      }
+    },
+    "name": "datasets\\sift1m"
+  },
+  "evaluation_duration_secs": 0.1483059,
+  "hardware": {
+    "arch": "x86_64",
+    "available_parallelism": 16,
+    "avx2": true,
+    "avx512f": false,
+    "binary_fingerprint": "c5115466964930f3",
+    "chain_rate_method": "L1 dependent-load chain, fastest core, max of 3x3ms samples; RELATIVE speed signal only (tier separation + cross-machine ordering) - the probe pays a timer read per step, so this is NOT a clock and is deliberately not converted to MHz",
+    "chain_steps_fastest_core": 128607,
+    "clock_mhz": 2000,
+    "core_map": {
+      "eff_cores": 10,
+      "perf_cores": 6,
+      "usable_worker_cores": 14,
+      "worker_affinity_mask": "0x0000000000003fff",
+      "worker_cores": [
+        0,
+        1,
+        10,
+        11,
+        12,
+        13,
+        3,
+        6,
+        8,
+        7,
+        2,
+        9,
+        4,
+        5
+      ]
+    },
+    "cpu_name": "Intel(R) Core(TM) Ultra 7 255H",
+    "load_pct": 8,
+    "logical_cpus": 16,
+    "os": "windows",
+    "rustc": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+    "simd_level": "avx2",
+    "source_fingerprint": "fb3899623e507a58",
+    "total_memory_mb": 32253
+  },
+  "operating_point": {
+    "build_mode": "certified",
+    "executed": {
+      "balanced_nprobe": 96,
+      "balanced_rerank": 2000,
+      "f16_prewarm": true,
+      "nlist": 2048,
+      "raw_f32_mb": 512.0,
+      "resident_budget_mb": 256.0,
+      "residual": false,
+      "source": "certified",
+      "spill": 2,
+      "subdim": 8
+    },
+    "official_comparison": {
+      "balanced_nprobe": 96,
+      "balanced_rerank": 2000,
+      "f16_prewarm": true,
+      "nlist": 2048,
+      "raw_f32_mb": 512.0,
+      "resident_budget_mb": 256.0,
+      "residual": false,
+      "source": "certified",
+      "spill": 2,
+      "subdim": 8
+    },
+    "override_note": null,
+    "recommended": {
+      "balanced_nprobe": 96,
+      "balanced_rerank": 2000,
+      "f16_prewarm": true,
+      "nlist": 2048,
+      "raw_f32_mb": 512.0,
+      "resident_budget_mb": 256.0,
+      "residual": false,
+      "source": "certified",
+      "spill": 2,
+      "subdim": 8
+    }
+  },
+  "pipeline_version": "benchmark-pipeline/0.2.0",
+  "profile": "release",
+  "proxicord_version": "0.2.0",
+  "rc_version": "0.2.0",
+  "recall_methodology": "recall@k = mean over 1000 queries of |ANN top-k ∩ exact GT top-k| / k; GT: datasets\\sift1m\\sift_groundtruth.ivecs (top-100, exact brute-force per the dataset's GT generator); measured k: [1, 10, 20, 50, 100]",
+  "results": {
+    "p50_us": 955,
+    "p95_us": 2271,
+    "p99_us": 2733,
+    "qps": 7492.601056456749,
+    "queries_processed": 1000,
+    "query_failures": 0,
+    "recall@1": 0.99,
+    "recall@10": 0.9982999999999997,
+    "recall@100": 0.9921300000000036
+  },
+  "run_dir": "results/reps/w8\\sift1m\\audit_dir\\20261214-201043",
+  "source_commit": "5a873823eebd",
+  "verification": "fully_verified",
+  "warnings": [
+    "dataset auto-download provenance: rung '?', 0 B bytes, receipt ? (embedded in manifest.dataset.download)",
+    "the burst protocol caps the workload to 1000 queries (the certified measurement shape; L2_BENCH_QUERIES overrides): this run measured a SUBSET (1000 of the workload) — never present it as the full workload",
+    "burst protocol: 3 passes x 1000 queries (the certified measurement shape), settle 2000 ms between passes — the sustained full-set stream is the harder metric (L2_BENCH_PROTOCOL=sustained)"
+  ],
+  "written_at": "20261214-201157"
+}

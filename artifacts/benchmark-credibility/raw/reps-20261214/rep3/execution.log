@@ -1,0 +1,1210 @@
+WARN      0.005 warning: dataset auto-download provenance: rung '?', 0 B bytes, receipt ? (embedded in manifest.dataset.download)
+INFO      0.005 stage 01-discovery started: Dataset discovery
+INFO      0.005 metric discovered_files = 6 (Measured)
+INFO      0.005 metric discovered_bytes = 576802759 B (Measured)
+INFO      0.005 stage 01-discovery Complete in 0 ms
+INFO      0.005 stage 02-inspection started: Dataset structure analysis
+INFO      0.008 stage 02-inspection Complete in 0 ms
+INFO      0.008 inspected datasets\sift1m: dim=Some(128) base=Some(1000000) queries=Some(10000) gt_topk=Some(100)
+INFO      0.008 stage 03-validation started: Dataset validation
+INFO      2.577 metric validation_checks = 7 (Measured)
+INFO      2.578 stage 03-validation Complete in 2569 ms
+INFO      2.596 stage 04-preparation started: Adaptive data preparation
+INFO      2.604 metric prepared_base_bytes = 516000000 B (Measured)
+INFO      2.604 stage 04-preparation Complete in 7 ms
+INFO      2.604 stage 05-planning started: Adaptive benchmark planning
+INFO      5.660 stage 05-planning Complete in 3056 ms
+INFO      5.660 stage 06-construction started: Index construction
+INFO      5.663 index[corpus_load] begin
+INFO      5.688 index[dataset_load] 65536
+INFO      5.707 index[dataset_load] 131072
+INFO      5.730 index[dataset_load] 196608
+INFO      5.744 index[dataset_load] 262144
+INFO      5.778 index[dataset_load] 327680
+INFO      5.795 index[dataset_load] 393216
+INFO      5.810 index[dataset_load] 458752
+INFO      5.824 index[dataset_load] 524288
+INFO      5.877 index[dataset_load] 589824
+INFO      5.891 index[dataset_load] 655360
+INFO      5.905 index[dataset_load] 720896
+INFO      5.919 index[dataset_load] 786432
+INFO      5.933 index[dataset_load] 851968
+INFO      5.947 index[dataset_load] 917504
+INFO      5.961 index[dataset_load] 983040
+INFO      5.968 metric corpus_vectors = 1000000 vectors (Measured)
+INFO      6.000 index[train_sample] begin
+INFO      6.015 index[train_sample] begin
+INFO      6.015 index[kmeans] begin
+INFO     11.224 index[kmeans] 0/12
+INFO     12.971 index[kmeans] 1/12
+INFO     14.799 index[kmeans] 2/12
+INFO     16.688 index[kmeans] 3/12
+INFO     18.653 index[kmeans] 4/12
+INFO     20.614 index[kmeans] 5/12
+INFO     22.255 index[kmeans] 6/12
+INFO     24.146 index[kmeans] 7/12
+INFO     26.116 index[kmeans] 8/12
+INFO     28.037 index[kmeans] 9/12
+INFO     29.959 index[kmeans] 10/12
+INFO     31.640 index[kmeans] 11/12
+INFO     33.550 index[kmeans] begin
+INFO     33.551 index[coarse_level] begin
+INFO     33.553 index[kmeans] 0/12
+INFO     33.553 index[kmeans] 0/12
+INFO     33.553 index[kmeans] 0/12
+INFO     33.554 index[kmeans] 0/12
+INFO     33.554 index[kmeans] 0/12
+INFO     33.554 index[kmeans] 0/12
+INFO     33.554 index[kmeans] 0/12
+INFO     33.554 index[kmeans] 1/12
+INFO     33.555 index[kmeans] 1/12
+INFO     33.555 index[kmeans] 1/12
+INFO     33.555 index[kmeans] 1/12
+INFO     33.555 index[kmeans] 1/12
+INFO     33.555 index[kmeans] 0/12
+INFO     33.556 index[kmeans] 0/12
+INFO     33.556 index[kmeans] 1/12
+INFO     33.556 index[kmeans] 0/12
+INFO     33.556 index[kmeans] 2/12
+INFO     33.556 index[kmeans] 2/12
+INFO     33.556 index[kmeans] 2/12
+INFO     33.558 index[kmeans] 0/12
+INFO     33.558 index[kmeans] 1/12
+INFO     33.558 index[kmeans] 2/12
+INFO     33.558 index[kmeans] 1/12
+INFO     33.558 index[kmeans] 2/12
+INFO     33.558 index[kmeans] 1/12
+INFO     33.558 index[kmeans] 1/12
+INFO     33.559 index[kmeans] 2/12
+INFO     33.559 index[kmeans] 0/12
+INFO     33.559 index[kmeans] 0/12
+INFO     33.560 index[kmeans] 0/12
+INFO     33.560 index[kmeans] 3/12
+INFO     33.560 index[kmeans] 2/12
+INFO     33.560 index[kmeans] 3/12
+INFO     33.560 index[kmeans] 3/12
+INFO     33.560 index[kmeans] 2/12
+INFO     33.560 index[kmeans] 3/12
+INFO     33.561 index[kmeans] 2/12
+INFO     33.561 index[kmeans] 1/12
+INFO     33.561 index[kmeans] 1/12
+INFO     33.562 index[kmeans] 3/12
+INFO     33.562 index[kmeans] 4/12
+INFO     33.562 index[kmeans] 4/12
+INFO     33.562 index[kmeans] 0/12
+INFO     33.562 index[kmeans] 4/12
+INFO     33.562 index[kmeans] 4/12
+INFO     33.562 index[kmeans] 3/12
+INFO     33.563 index[kmeans] 1/12
+INFO     33.563 index[kmeans] 3/12
+INFO     33.563 index[kmeans] 2/12
+INFO     33.564 index[kmeans] 2/12
+INFO     33.564 index[kmeans] 4/12
+INFO     33.564 index[kmeans] 0/12
+INFO     33.564 index[kmeans] 3/12
+INFO     33.564 index[kmeans] 5/12
+INFO     33.564 index[kmeans] 5/12
+INFO     33.564 index[kmeans] 3/12
+INFO     33.564 index[kmeans] 5/12
+INFO     33.565 index[kmeans] 4/12
+INFO     33.565 index[kmeans] 5/12
+INFO     33.565 index[kmeans] 2/12
+INFO     33.565 index[kmeans] 3/12
+INFO     33.565 index[kmeans] 4/12
+INFO     33.565 index[kmeans] 4/12
+INFO     33.566 index[kmeans] 3/12
+INFO     33.566 index[kmeans] 4/12
+INFO     33.566 index[kmeans] 6/12
+INFO     33.566 index[kmeans] 2/12
+INFO     33.567 index[kmeans] 5/12
+INFO     33.567 index[kmeans] 6/12
+INFO     33.567 index[kmeans] 6/12
+INFO     33.567 index[kmeans] 5/12
+INFO     33.567 index[kmeans] 6/12
+INFO     33.567 index[kmeans] 3/12
+INFO     33.567 index[kmeans] 5/12
+INFO     33.568 index[kmeans] 5/12
+INFO     33.568 index[kmeans] 1/12
+INFO     33.568 index[kmeans] 4/12
+INFO     33.568 index[kmeans] 4/12
+INFO     33.569 index[kmeans] 6/12
+INFO     33.569 index[kmeans] 5/12
+INFO     33.569 index[kmeans] 6/12
+INFO     33.569 index[kmeans] 7/12
+INFO     33.569 index[kmeans] 6/12
+INFO     33.569 index[kmeans] 7/12
+INFO     33.570 index[kmeans] 7/12
+INFO     33.570 index[kmeans] 5/12
+INFO     33.570 index[kmeans] 7/12
+INFO     33.570 index[kmeans] 6/12
+INFO     33.570 index[kmeans] 4/12
+INFO     33.570 index[kmeans] 1/12
+INFO     33.571 index[kmeans] 6/12
+INFO     33.571 index[kmeans] 7/12
+INFO     33.571 index[kmeans] 8/12
+INFO     33.571 index[kmeans] 5/12
+INFO     33.571 index[kmeans] 7/12
+INFO     33.572 index[kmeans] 1/12
+INFO     33.572 index[kmeans] 8/12
+INFO     33.572 index[kmeans] 8/12
+INFO     33.572 index[kmeans] 6/12
+INFO     33.572 index[kmeans] 7/12
+INFO     33.573 index[kmeans] 7/12
+INFO     33.573 index[kmeans] 8/12
+INFO     33.573 index[kmeans] 7/12
+INFO     33.573 index[kmeans] 6/12
+INFO     33.573 index[kmeans] 8/12
+INFO     33.573 index[kmeans] 5/12
+INFO     33.574 index[kmeans] 8/12
+INFO     33.574 index[kmeans] 9/12
+INFO     33.574 index[kmeans] 9/12
+INFO     33.574 index[kmeans] 7/12
+INFO     33.574 index[kmeans] 3/12
+INFO     33.575 index[kmeans] 9/12
+INFO     33.575 index[kmeans] 8/12
+INFO     33.575 index[kmeans] 8/12
+INFO     33.575 index[kmeans] 9/12
+INFO     33.575 index[kmeans] 9/12
+INFO     33.576 index[kmeans] 9/12
+INFO     33.576 index[kmeans] 6/12
+INFO     33.576 index[kmeans] 8/12
+INFO     33.576 index[kmeans] 2/12
+INFO     33.576 index[kmeans] 7/12
+INFO     33.576 index[kmeans] 10/12
+INFO     33.576 index[kmeans] 10/12
+INFO     33.577 index[kmeans] 8/12
+INFO     33.577 index[kmeans] 10/12
+INFO     33.577 index[kmeans] 10/12
+INFO     33.577 index[kmeans] 9/12
+INFO     33.577 index[kmeans] 7/12
+INFO     33.578 index[kmeans] 10/12
+INFO     33.578 index[kmeans] 10/12
+INFO     33.578 index[kmeans] 9/12
+INFO     33.578 index[kmeans] 9/12
+INFO     33.578 index[kmeans] 2/12
+INFO     33.579 index[kmeans] 8/12
+INFO     33.579 index[kmeans] 9/12
+INFO     33.579 index[pq_train] 1/16
+INFO     33.579 index[pq_train] 2/16
+INFO     33.580 index[kmeans] 11/12
+INFO     33.580 index[kmeans] 10/12
+INFO     33.580 index[pq_train] 3/16
+INFO     33.580 index[pq_train] 4/16
+INFO     33.580 index[kmeans] 2/12
+INFO     33.580 index[kmeans] 10/12
+INFO     33.580 index[kmeans] 11/12
+INFO     33.580 index[kmeans] 11/12
+INFO     33.580 index[kmeans] 8/12
+INFO     33.581 index[kmeans] 9/12
+INFO     33.581 index[kmeans] 4/12
+INFO     33.581 index[pq_train] 5/16
+INFO     33.581 index[kmeans] 11/12
+INFO     33.581 index[kmeans] 3/12
+INFO     33.582 index[kmeans] 11/12
+INFO     33.582 index[pq_train] 6/16
+INFO     33.582 index[pq_train] 7/16
+INFO     33.582 index[kmeans] 9/12
+INFO     33.582 index[pq_train] 8/16
+INFO     33.582 index[kmeans] 10/12
+INFO     33.582 index[kmeans] 3/12
+INFO     33.583 index[kmeans] 5/12
+INFO     33.583 index[kmeans] 3/12
+INFO     33.583 index[pq_train] 9/16
+INFO     33.583 index[pq_train] 10/16
+INFO     33.584 index[kmeans] 4/12
+INFO     33.584 index[kmeans] 10/12
+INFO     33.584 index[kmeans] 11/12
+INFO     33.584 index[kmeans] 6/12
+INFO     33.584 index[kmeans] 4/12
+INFO     33.585 index[kmeans] 4/12
+INFO     33.585 index[kmeans] 11/12
+INFO     33.585 index[pq_train] 11/16
+INFO     33.586 index[kmeans] 5/12
+INFO     33.586 index[kmeans] 7/12
+INFO     33.586 index[kmeans] 5/12
+INFO     33.587 index[kmeans] 5/12
+INFO     33.587 index[pq_train] 12/16
+INFO     33.587 index[kmeans] 8/12
+INFO     33.587 index[kmeans] 6/12
+INFO     33.588 index[kmeans] 6/12
+INFO     33.588 index[kmeans] 6/12
+INFO     33.589 index[kmeans] 9/12
+INFO     33.589 index[kmeans] 7/12
+INFO     33.590 index[kmeans] 7/12
+INFO     33.590 index[kmeans] 10/12
+INFO     33.590 index[kmeans] 7/12
+INFO     33.591 index[kmeans] 8/12
+INFO     33.591 index[pq_train] 13/16
+INFO     33.591 index[kmeans] 8/12
+INFO     33.592 index[kmeans] 8/12
+INFO     33.593 index[kmeans] 9/12
+INFO     33.593 index[kmeans] 9/12
+INFO     33.594 index[kmeans] 9/12
+INFO     33.594 index[kmeans] 10/12
+INFO     33.595 index[kmeans] 10/12
+INFO     33.596 index[kmeans] 10/12
+INFO     33.596 index[kmeans] 11/12
+INFO     33.597 index[pq_train] 14/16
+INFO     33.597 index[kmeans] 11/12
+INFO     33.598 index[pq_train] 15/16
+INFO     33.599 index[pq_train] 16/16
+INFO     33.617 index[coarse_level] begin
+INFO     33.617 index[assign] begin
+INFO     55.217 index[assign] begin
+INFO     59.870 index[opq_train] begin
+INFO     60.527 index[opq_train] begin
+INFO     60.527 index[bit_allocation] begin
+INFO     60.527 index[bit_allocation] begin
+INFO     60.527 index[pq_train] begin
+INFO     60.705 index[kmeans] 0/12
+INFO     60.715 index[kmeans] 0/12
+INFO     60.715 index[kmeans] 0/12
+INFO     60.721 index[kmeans] 0/12
+INFO     60.725 index[kmeans] 0/12
+INFO     60.728 index[kmeans] 0/12
+INFO     60.729 index[kmeans] 0/12
+INFO     60.730 index[kmeans] 0/12
+INFO     60.732 index[kmeans] 0/12
+INFO     60.874 index[kmeans] 1/12
+INFO     60.874 index[kmeans] 1/12
+INFO     60.877 index[kmeans] 1/12
+INFO     60.913 index[kmeans] 0/12
+INFO     60.915 index[kmeans] 0/12
+INFO     60.916 index[kmeans] 0/12
+INFO     60.917 index[kmeans] 0/12
+INFO     60.930 index[kmeans] 0/12
+INFO     60.935 index[kmeans] 0/12
+INFO     60.938 index[kmeans] 0/12
+INFO     61.025 index[kmeans] 2/12
+INFO     61.026 index[kmeans] 2/12
+INFO     61.028 index[kmeans] 2/12
+INFO     61.097 index[kmeans] 1/12
+INFO     61.100 index[kmeans] 1/12
+INFO     61.106 index[kmeans] 1/12
+INFO     61.112 index[kmeans] 1/12
+INFO     61.114 index[kmeans] 1/12
+INFO     61.118 index[kmeans] 1/12
+INFO     61.176 index[kmeans] 3/12
+INFO     61.177 index[kmeans] 3/12
+INFO     61.178 index[kmeans] 3/12
+INFO     61.311 index[kmeans] 1/12
+INFO     61.312 index[kmeans] 1/12
+INFO     61.315 index[kmeans] 1/12
+INFO     61.315 index[kmeans] 1/12
+INFO     61.324 index[kmeans] 1/12
+INFO     61.326 index[kmeans] 4/12
+INFO     61.328 index[kmeans] 4/12
+INFO     61.329 index[kmeans] 4/12
+INFO     61.330 index[kmeans] 1/12
+INFO     61.335 index[kmeans] 1/12
+INFO     61.476 index[kmeans] 5/12
+INFO     61.478 index[kmeans] 5/12
+INFO     61.479 index[kmeans] 5/12
+INFO     61.494 index[kmeans] 2/12
+INFO     61.496 index[kmeans] 2/12
+INFO     61.506 index[kmeans] 2/12
+INFO     61.507 index[kmeans] 2/12
+INFO     61.510 index[kmeans] 2/12
+INFO     61.512 index[kmeans] 2/12
+INFO     61.630 index[kmeans] 6/12
+INFO     61.630 index[kmeans] 6/12
+INFO     61.631 index[kmeans] 6/12
+INFO     61.705 index[kmeans] 2/12
+INFO     61.705 index[kmeans] 2/12
+INFO     61.707 index[kmeans] 2/12
+INFO     61.715 index[kmeans] 2/12
+INFO     61.723 index[kmeans] 2/12
+INFO     61.736 index[kmeans] 2/12
+INFO     61.737 index[kmeans] 2/12
+INFO     61.791 index[kmeans] 7/12
+INFO     61.792 index[kmeans] 7/12
+INFO     61.792 index[kmeans] 7/12
+INFO     61.924 index[kmeans] 3/12
+INFO     61.924 index[kmeans] 3/12
+INFO     61.942 index[kmeans] 3/12
+INFO     61.943 index[kmeans] 3/12
+INFO     61.943 index[kmeans] 3/12
+INFO     61.951 index[kmeans] 3/12
+INFO     61.958 index[kmeans] 8/12
+INFO     61.959 index[kmeans] 8/12
+INFO     61.959 index[kmeans] 8/12
+INFO     62.124 index[kmeans] 9/12
+INFO     62.125 index[kmeans] 9/12
+INFO     62.126 index[kmeans] 9/12
+INFO     62.169 index[kmeans] 3/12
+INFO     62.174 index[kmeans] 3/12
+INFO     62.175 index[kmeans] 3/12
+INFO     62.182 index[kmeans] 3/12
+INFO     62.188 index[kmeans] 3/12
+INFO     62.202 index[kmeans] 3/12
+INFO     62.203 index[kmeans] 3/12
+INFO     62.280 index[kmeans] 10/12
+INFO     62.280 index[kmeans] 10/12
+INFO     62.283 index[kmeans] 10/12
+INFO     62.356 index[kmeans] 4/12
+INFO     62.366 index[kmeans] 4/12
+INFO     62.373 index[kmeans] 4/12
+INFO     62.378 index[kmeans] 4/12
+INFO     62.379 index[kmeans] 4/12
+INFO     62.385 index[kmeans] 4/12
+INFO     62.431 index[kmeans] 11/12
+INFO     62.432 index[kmeans] 11/12
+INFO     62.434 index[kmeans] 11/12
+INFO     62.568 index[kmeans] 4/12
+INFO     62.576 index[kmeans] 4/12
+INFO     62.578 index[kmeans] 4/12
+INFO     62.582 index[pq_train] 1/16
+INFO     62.583 index[pq_train] 2/16
+INFO     62.585 index[pq_train] 3/16
+INFO     62.585 index[kmeans] 4/12
+INFO     62.590 index[kmeans] 4/12
+INFO     62.590 index[kmeans] 4/12
+INFO     62.597 index[kmeans] 4/12
+INFO     62.698 index[kmeans] 5/12
+INFO     62.718 index[kmeans] 5/12
+INFO     62.731 index[kmeans] 5/12
+INFO     62.746 index[kmeans] 5/12
+INFO     62.753 index[kmeans] 5/12
+INFO     62.758 index[kmeans] 5/12
+INFO     62.797 index[kmeans] 5/12
+INFO     62.816 index[kmeans] 5/12
+INFO     62.864 index[kmeans] 5/12
+INFO     62.864 index[kmeans] 5/12
+INFO     62.887 index[kmeans] 5/12
+INFO     62.894 index[kmeans] 5/12
+INFO     62.923 index[kmeans] 5/12
+INFO     62.960 index[kmeans] 6/12
+INFO     62.964 index[kmeans] 6/12
+INFO     62.990 index[kmeans] 6/12
+INFO     62.992 index[kmeans] 6/12
+INFO     62.994 index[kmeans] 6/12
+INFO     63.052 index[kmeans] 6/12
+INFO     63.053 index[kmeans] 6/12
+INFO     63.053 index[kmeans] 6/12
+INFO     63.089 index[kmeans] 6/12
+INFO     63.091 index[kmeans] 6/12
+INFO     63.143 index[kmeans] 6/12
+INFO     63.158 index[kmeans] 7/12
+INFO     63.160 index[kmeans] 6/12
+INFO     63.176 index[kmeans] 6/12
+INFO     63.219 index[kmeans] 7/12
+INFO     63.266 index[kmeans] 7/12
+INFO     63.275 index[kmeans] 7/12
+INFO     63.304 index[kmeans] 7/12
+INFO     63.332 index[kmeans] 7/12
+INFO     63.361 index[kmeans] 7/12
+INFO     63.371 index[kmeans] 7/12
+INFO     63.391 index[kmeans] 7/12
+INFO     63.403 index[kmeans] 8/12
+INFO     63.410 index[kmeans] 7/12
+INFO     63.443 index[kmeans] 7/12
+INFO     63.459 index[kmeans] 7/12
+INFO     63.468 index[kmeans] 8/12
+INFO     63.476 index[kmeans] 8/12
+INFO     63.491 index[kmeans] 7/12
+INFO     63.562 index[kmeans] 8/12
+INFO     63.573 index[kmeans] 8/12
+INFO     63.599 index[kmeans] 8/12
+INFO     63.662 index[kmeans] 8/12
+INFO     63.665 index[kmeans] 8/12
+INFO     63.682 index[kmeans] 8/12
+INFO     63.695 index[kmeans] 9/12
+INFO     63.716 index[kmeans] 9/12
+INFO     63.728 index[kmeans] 8/12
+INFO     63.768 index[kmeans] 9/12
+INFO     63.775 index[kmeans] 8/12
+INFO     63.788 index[kmeans] 8/12
+INFO     63.818 index[kmeans] 8/12
+INFO     63.832 index[kmeans] 9/12
+INFO     63.893 index[kmeans] 9/12
+INFO     63.910 index[kmeans] 9/12
+INFO     63.919 index[kmeans] 10/12
+INFO     63.922 index[kmeans] 9/12
+INFO     63.925 index[kmeans] 10/12
+INFO     63.926 index[kmeans] 9/12
+INFO     64.003 index[kmeans] 9/12
+INFO     64.006 index[kmeans] 9/12
+INFO     64.006 index[kmeans] 9/12
+INFO     64.019 index[kmeans] 10/12
+INFO     64.049 index[kmeans] 9/12
+INFO     64.061 index[kmeans] 10/12
+INFO     64.095 index[kmeans] 9/12
+INFO     64.115 index[kmeans] 10/12
+INFO     64.136 index[kmeans] 10/12
+INFO     64.167 index[kmeans] 11/12
+INFO     64.175 index[kmeans] 10/12
+INFO     64.178 index[kmeans] 10/12
+INFO     64.198 index[kmeans] 11/12
+INFO     64.277 index[kmeans] 10/12
+INFO     64.290 index[kmeans] 10/12
+INFO     64.296 index[kmeans] 11/12
+INFO     64.304 index[kmeans] 10/12
+INFO     64.324 index[kmeans] 10/12
+INFO     64.372 index[kmeans] 11/12
+INFO     64.376 index[kmeans] 10/12
+INFO     64.385 index[kmeans] 11/12
+INFO     64.397 index[kmeans] 11/12
+INFO     64.425 index[kmeans] 11/12
+INFO     64.467 index[pq_train] 4/16
+INFO     64.485 index[pq_train] 5/16
+INFO     64.500 index[kmeans] 11/12
+INFO     64.554 index[pq_train] 6/16
+INFO     64.559 index[kmeans] 11/12
+INFO     64.562 index[kmeans] 11/12
+INFO     64.564 index[pq_train] 7/16
+INFO     64.573 index[kmeans] 11/12
+INFO     64.582 index[kmeans] 11/12
+INFO     64.622 index[pq_train] 8/16
+INFO     64.634 index[kmeans] 11/12
+INFO     64.658 index[pq_train] 9/16
+INFO     64.659 index[pq_train] 10/16
+INFO     64.708 index[pq_train] 11/16
+INFO     64.731 index[pq_train] 12/16
+INFO     64.761 index[pq_train] 13/16
+INFO     64.787 index[pq_train] 14/16
+INFO     64.787 index[pq_train] 15/16
+INFO     64.824 index[pq_train] 16/16
+INFO     64.825 index[pq_train] begin
+INFO     64.825 index[list_structures] begin
+INFO     64.837 index[list_structures] begin
+INFO     64.837 index[encode] begin
+INFO     64.910 index[encode] 20/2048
+INFO     64.955 index[encode] 40/2048
+INFO     65.011 index[encode] 60/2048
+INFO     65.066 index[encode] 80/2048
+INFO     65.111 index[encode] 100/2048
+INFO     65.158 index[encode] 120/2048
+INFO     65.209 index[encode] 140/2048
+INFO     65.269 index[encode] 160/2048
+INFO     65.326 index[encode] 180/2048
+INFO     65.376 index[encode] 200/2048
+INFO     65.433 index[encode] 220/2048
+INFO     65.483 index[encode] 240/2048
+INFO     65.555 index[encode] 260/2048
+INFO     65.606 index[encode] 280/2048
+INFO     65.646 index[encode] 300/2048
+INFO     65.698 index[encode] 320/2048
+INFO     65.742 index[encode] 340/2048
+INFO     65.783 index[encode] 360/2048
+INFO     65.834 index[encode] 380/2048
+INFO     65.894 index[encode] 400/2048
+INFO     65.932 index[encode] 420/2048
+INFO     65.996 index[encode] 440/2048
+INFO     66.041 index[encode] 460/2048
+INFO     66.087 index[encode] 480/2048
+INFO     66.151 index[encode] 500/2048
+INFO     66.198 index[encode] 520/2048
+INFO     66.253 index[encode] 540/2048
+INFO     66.308 index[encode] 560/2048
+INFO     66.365 index[encode] 580/2048
+INFO     66.415 index[encode] 600/2048
+INFO     66.475 index[encode] 620/2048
+INFO     66.535 index[encode] 640/2048
+INFO     66.590 index[encode] 660/2048
+INFO     66.642 index[encode] 680/2048
+INFO     66.707 index[encode] 700/2048
+INFO     66.771 index[encode] 720/2048
+INFO     66.812 index[encode] 740/2048
+INFO     66.875 index[encode] 760/2048
+INFO     66.920 index[encode] 780/2048
+INFO     66.981 index[encode] 800/2048
+INFO     67.037 index[encode] 820/2048
+INFO     67.090 index[encode] 840/2048
+INFO     67.145 index[encode] 860/2048
+INFO     67.197 index[encode] 880/2048
+INFO     67.248 index[encode] 900/2048
+INFO     67.291 index[encode] 920/2048
+INFO     67.329 index[encode] 940/2048
+INFO     67.375 index[encode] 960/2048
+INFO     67.411 index[encode] 980/2048
+INFO     67.448 index[encode] 1000/2048
+INFO     67.490 index[encode] 1020/2048
+INFO     67.536 index[encode] 1040/2048
+INFO     67.579 index[encode] 1060/2048
+INFO     67.644 index[encode] 1080/2048
+INFO     67.689 index[encode] 1100/2048
+INFO     67.723 index[encode] 1120/2048
+INFO     67.787 index[encode] 1140/2048
+INFO     67.839 index[encode] 1160/2048
+INFO     67.898 index[encode] 1180/2048
+INFO     67.971 index[encode] 1200/2048
+INFO     68.018 index[encode] 1220/2048
+INFO     68.063 index[encode] 1240/2048
+INFO     68.116 index[encode] 1260/2048
+INFO     68.172 index[encode] 1280/2048
+INFO     68.227 index[encode] 1300/2048
+INFO     68.270 index[encode] 1320/2048
+INFO     68.349 index[encode] 1340/2048
+INFO     68.392 index[encode] 1360/2048
+INFO     68.456 index[encode] 1380/2048
+INFO     68.504 index[encode] 1400/2048
+INFO     68.552 index[encode] 1420/2048
+INFO     68.604 index[encode] 1440/2048
+INFO     68.653 index[encode] 1460/2048
+INFO     68.709 index[encode] 1480/2048
+INFO     68.775 index[encode] 1500/2048
+INFO     68.827 index[encode] 1520/2048
+INFO     68.876 index[encode] 1540/2048
+INFO     68.943 index[encode] 1560/2048
+INFO     69.017 index[encode] 1580/2048
+INFO     69.065 index[encode] 1600/2048
+INFO     69.139 index[encode] 1620/2048
+INFO     69.216 index[encode] 1640/2048
+INFO     69.268 index[encode] 1660/2048
+INFO     69.327 index[encode] 1680/2048
+INFO     69.377 index[encode] 1700/2048
+INFO     69.424 index[encode] 1720/2048
+INFO     69.479 index[encode] 1740/2048
+INFO     69.529 index[encode] 1760/2048
+INFO     69.585 index[encode] 1780/2048
+INFO     69.640 index[encode] 1800/2048
+INFO     69.705 index[encode] 1820/2048
+INFO     69.758 index[encode] 1840/2048
+INFO     69.824 index[encode] 1860/2048
+INFO     69.861 index[encode] 1880/2048
+INFO     69.910 index[encode] 1900/2048
+INFO     69.964 index[encode] 1920/2048
+INFO     70.006 index[encode] 1940/2048
+INFO     70.067 index[encode] 1960/2048
+INFO     70.137 index[encode] 1980/2048
+INFO     70.198 index[encode] 2000/2048
+INFO     70.258 index[encode] 2020/2048
+INFO     70.315 index[encode] 2040/2048
+INFO     70.371 index[encode] 2048/2048
+INFO     70.394 index[encode] begin
+INFO     70.394 index[binary_store] begin
+INFO     70.394 index[rerank_store] begin
+INFO     70.900 index[rerank_store] begin
+INFO     70.987 metric build_ms = 64938.7945ms (Measured)
+INFO     70.987 metric index_ann_mb = 40.37355422973633 MB (Measured)
+INFO     70.987 metric index_rerank_mb = 122.0703125 MB (Measured)
+INFO     72.628 metric artifact_bytes = 170482356 B (Measured)
+INFO     72.628 stage 06-construction Complete in 66968 ms
+INFO     72.628 stage 07-search started: Search evaluation
+WARN     72.632 warning: the burst protocol caps the workload to 1000 queries (the certified measurement shape; L2_BENCH_QUERIES overrides): this run measured a SUBSET (1000 of the workload) — never present it as the full workload
+WARN     72.632 warning: burst protocol: 3 passes x 1000 queries (the certified measurement shape), settle 2000 ms between passes — the sustained full-set stream is the harder metric (L2_BENCH_PROTOCOL=sustained)
+INFO     72.632 metric search_pass = 1 (Measured)
+INFO     72.639 queries processed 5/1000
+INFO     72.639 queries processed 10/1000
+INFO     72.639 queries processed 15/1000
+INFO     72.640 queries processed 20/1000
+INFO     72.641 queries processed 25/1000
+INFO     72.641 queries processed 30/1000
+INFO     72.641 queries processed 35/1000
+INFO     72.642 queries processed 40/1000
+INFO     72.642 queries processed 45/1000
+INFO     72.642 queries processed 50/1000
+INFO     72.643 queries processed 55/1000
+INFO     72.643 queries processed 60/1000
+INFO     72.644 queries processed 65/1000
+INFO     72.644 queries processed 70/1000
+INFO     72.644 queries processed 75/1000
+INFO     72.645 queries processed 80/1000
+INFO     72.645 queries processed 85/1000
+INFO     72.646 queries processed 90/1000
+INFO     72.646 queries processed 95/1000
+INFO     72.647 queries processed 100/1000
+INFO     72.648 queries processed 105/1000
+INFO     72.648 queries processed 110/1000
+INFO     72.649 queries processed 115/1000
+INFO     72.649 queries processed 120/1000
+INFO     72.650 queries processed 125/1000
+INFO     72.650 queries processed 130/1000
+INFO     72.651 queries processed 135/1000
+INFO     72.651 queries processed 140/1000
+INFO     72.652 queries processed 145/1000
+INFO     72.652 queries processed 150/1000
+INFO     72.653 queries processed 155/1000
+INFO     72.654 queries processed 160/1000
+INFO     72.654 queries processed 165/1000
+INFO     72.654 queries processed 170/1000
+INFO     72.655 queries processed 175/1000
+INFO     72.655 queries processed 180/1000
+INFO     72.656 queries processed 185/1000
+INFO     72.657 queries processed 190/1000
+INFO     72.657 queries processed 195/1000
+INFO     72.657 queries processed 200/1000
+INFO     72.658 queries processed 205/1000
+INFO     72.658 queries processed 210/1000
+INFO     72.659 queries processed 215/1000
+INFO     72.659 queries processed 220/1000
+INFO     72.660 queries processed 225/1000
+INFO     72.660 queries processed 230/1000
+INFO     72.661 queries processed 235/1000
+INFO     72.661 queries processed 240/1000
+INFO     72.661 queries processed 245/1000
+INFO     72.662 queries processed 250/1000
+INFO     72.663 queries processed 255/1000
+INFO     72.663 queries processed 260/1000
+INFO     72.664 queries processed 265/1000
+INFO     72.664 queries processed 270/1000
+INFO     72.665 queries processed 275/1000
+INFO     72.666 queries processed 280/1000
+INFO     72.666 queries processed 285/1000
+INFO     72.667 queries processed 290/1000
+INFO     72.667 queries processed 295/1000
+INFO     72.668 queries processed 300/1000
+INFO     72.668 queries processed 305/1000
+INFO     72.668 queries processed 310/1000
+INFO     72.669 queries processed 315/1000
+INFO     72.670 queries processed 320/1000
+INFO     72.670 queries processed 325/1000
+INFO     72.670 queries processed 330/1000
+INFO     72.671 queries processed 335/1000
+INFO     72.671 queries processed 340/1000
+INFO     72.672 queries processed 345/1000
+INFO     72.672 queries processed 350/1000
+INFO     72.672 queries processed 355/1000
+INFO     72.673 queries processed 360/1000
+INFO     72.673 queries processed 365/1000
+INFO     72.674 queries processed 370/1000
+INFO     72.674 queries processed 375/1000
+INFO     72.674 queries processed 380/1000
+INFO     72.675 queries processed 385/1000
+INFO     72.675 queries processed 390/1000
+INFO     72.676 queries processed 395/1000
+INFO     72.676 queries processed 400/1000
+INFO     72.676 queries processed 405/1000
+INFO     72.677 queries processed 410/1000
+INFO     72.677 queries processed 415/1000
+INFO     72.678 queries processed 420/1000
+INFO     72.678 queries processed 425/1000
+INFO     72.679 queries processed 430/1000
+INFO     72.679 queries processed 435/1000
+INFO     72.680 queries processed 440/1000
+INFO     72.680 queries processed 445/1000
+INFO     72.681 queries processed 450/1000
+INFO     72.681 queries processed 455/1000
+INFO     72.682 queries processed 460/1000
+INFO     72.682 queries processed 465/1000
+INFO     72.683 queries processed 470/1000
+INFO     72.683 queries processed 475/1000
+INFO     72.684 queries processed 480/1000
+INFO     72.684 queries processed 485/1000
+INFO     72.685 queries processed 490/1000
+INFO     72.685 queries processed 495/1000
+INFO     72.686 queries processed 500/1000
+INFO     72.686 queries processed 505/1000
+INFO     72.687 queries processed 510/1000
+INFO     72.687 queries processed 515/1000
+INFO     72.688 queries processed 520/1000
+INFO     72.688 queries processed 525/1000
+INFO     72.688 queries processed 530/1000
+INFO     72.689 queries processed 535/1000
+INFO     72.689 queries processed 540/1000
+INFO     72.689 queries processed 545/1000
+INFO     72.690 queries processed 550/1000
+INFO     72.691 queries processed 555/1000
+INFO     72.691 queries processed 560/1000
+INFO     72.691 queries processed 565/1000
+INFO     72.692 queries processed 570/1000
+INFO     72.692 queries processed 575/1000
+INFO     72.693 queries processed 580/1000
+INFO     72.693 queries processed 585/1000
+INFO     72.693 queries processed 590/1000
+INFO     72.694 queries processed 595/1000
+INFO     72.694 queries processed 600/1000
+INFO     72.695 queries processed 605/1000
+INFO     72.695 queries processed 610/1000
+INFO     72.695 queries processed 615/1000
+INFO     72.696 queries processed 620/1000
+INFO     72.697 queries processed 625/1000
+INFO     72.697 queries processed 630/1000
+INFO     72.698 queries processed 635/1000
+INFO     72.698 queries processed 640/1000
+INFO     72.699 queries processed 645/1000
+INFO     72.699 queries processed 650/1000
+INFO     72.700 queries processed 655/1000
+INFO     72.700 queries processed 660/1000
+INFO     72.701 queries processed 665/1000
+INFO     72.701 queries processed 670/1000
+INFO     72.702 queries processed 675/1000
+INFO     72.702 queries processed 680/1000
+INFO     72.703 queries processed 685/1000
+INFO     72.703 queries processed 690/1000
+INFO     72.704 queries processed 695/1000
+INFO     72.704 queries processed 700/1000
+INFO     72.704 queries processed 705/1000
+INFO     72.705 queries processed 710/1000
+INFO     72.705 queries processed 715/1000
+INFO     72.706 queries processed 720/1000
+INFO     72.706 queries processed 725/1000
+INFO     72.707 queries processed 730/1000
+INFO     72.707 queries processed 735/1000
+INFO     72.708 queries processed 740/1000
+INFO     72.708 queries processed 745/1000
+INFO     72.709 queries processed 750/1000
+INFO     72.709 queries processed 755/1000
+INFO     72.710 queries processed 760/1000
+INFO     72.710 queries processed 765/1000
+INFO     72.710 queries processed 770/1000
+INFO     72.711 queries processed 775/1000
+INFO     72.711 queries processed 780/1000
+INFO     72.711 queries processed 785/1000
+INFO     72.712 queries processed 790/1000
+INFO     72.712 queries processed 795/1000
+INFO     72.713 queries processed 800/1000
+INFO     72.714 queries processed 805/1000
+INFO     72.714 queries processed 810/1000
+INFO     72.715 queries processed 815/1000
+INFO     72.715 queries processed 820/1000
+INFO     72.716 queries processed 825/1000
+INFO     72.716 queries processed 830/1000
+INFO     72.717 queries processed 835/1000
+INFO     72.717 queries processed 840/1000
+INFO     72.718 queries processed 845/1000
+INFO     72.718 queries processed 850/1000
+INFO     72.719 queries processed 855/1000
+INFO     72.719 queries processed 860/1000
+INFO     72.720 queries processed 865/1000
+INFO     72.720 queries processed 870/1000
+INFO     72.721 queries processed 875/1000
+INFO     72.721 queries processed 880/1000
+INFO     72.721 queries processed 885/1000
+INFO     72.722 queries processed 890/1000
+INFO     72.722 queries processed 895/1000
+INFO     72.722 queries processed 900/1000
+INFO     72.723 queries processed 905/1000
+INFO     72.723 queries processed 910/1000
+INFO     72.724 queries processed 915/1000
+INFO     72.724 queries processed 920/1000
+INFO     72.725 queries processed 925/1000
+INFO     72.725 queries processed 930/1000
+INFO     72.726 queries processed 935/1000
+INFO     72.726 queries processed 940/1000
+INFO     72.726 queries processed 945/1000
+INFO     72.727 queries processed 950/1000
+INFO     72.727 queries processed 955/1000
+INFO     72.728 queries processed 960/1000
+INFO     72.729 queries processed 965/1000
+INFO     72.729 queries processed 970/1000
+INFO     72.730 queries processed 975/1000
+INFO     72.731 queries processed 980/1000
+INFO     72.731 queries processed 985/1000
+INFO     72.731 queries processed 990/1000
+INFO     72.732 queries processed 995/1000
+INFO     72.735 queries processed 1000/1000
+INFO     72.736 metric pass_qps = 10238.076224525106 qps (Measured)
+INFO     74.736 metric search_pass = 2 (Measured)
+INFO     74.738 queries processed 5/1000
+INFO     74.738 queries processed 10/1000
+INFO     74.739 queries processed 15/1000
+INFO     74.739 queries processed 20/1000
+INFO     74.740 queries processed 25/1000
+INFO     74.740 queries processed 30/1000
+INFO     74.740 queries processed 35/1000
+INFO     74.741 queries processed 40/1000
+INFO     74.741 queries processed 45/1000
+INFO     74.741 queries processed 50/1000
+INFO     74.742 queries processed 55/1000
+INFO     74.742 queries processed 60/1000
+INFO     74.742 queries processed 65/1000
+INFO     74.743 queries processed 70/1000
+INFO     74.743 queries processed 75/1000
+INFO     74.743 queries processed 80/1000
+INFO     74.744 queries processed 85/1000
+INFO     74.744 queries processed 90/1000
+INFO     74.744 queries processed 95/1000
+INFO     74.745 queries processed 100/1000
+INFO     74.746 queries processed 105/1000
+INFO     74.747 queries processed 110/1000
+INFO     74.747 queries processed 115/1000
+INFO     74.748 queries processed 120/1000
+INFO     74.749 queries processed 125/1000
+INFO     74.749 queries processed 130/1000
+INFO     74.749 queries processed 135/1000
+INFO     74.750 queries processed 140/1000
+INFO     74.751 queries processed 145/1000
+INFO     74.752 queries processed 150/1000
+INFO     74.752 queries processed 155/1000
+INFO     74.752 queries processed 160/1000
+INFO     74.753 queries processed 165/1000
+INFO     74.753 queries processed 170/1000
+INFO     74.754 queries processed 175/1000
+INFO     74.754 queries processed 180/1000
+INFO     74.755 queries processed 185/1000
+INFO     74.755 queries processed 190/1000
+INFO     74.755 queries processed 195/1000
+INFO     74.756 queries processed 200/1000
+INFO     74.756 queries processed 205/1000
+INFO     74.757 queries processed 210/1000
+INFO     74.757 queries processed 215/1000
+INFO     74.757 queries processed 220/1000
+INFO     74.758 queries processed 225/1000
+INFO     74.758 queries processed 230/1000
+INFO     74.758 queries processed 235/1000
+INFO     74.759 queries processed 240/1000
+INFO     74.759 queries processed 245/1000
+INFO     74.760 queries processed 250/1000
+INFO     74.760 queries processed 255/1000
+INFO     74.760 queries processed 260/1000
+INFO     74.761 queries processed 265/1000
+INFO     74.761 queries processed 270/1000
+INFO     74.762 queries processed 275/1000
+INFO     74.762 queries processed 280/1000
+INFO     74.762 queries processed 285/1000
+INFO     74.763 queries processed 290/1000
+INFO     74.763 queries processed 295/1000
+INFO     74.764 queries processed 300/1000
+INFO     74.764 queries processed 305/1000
+INFO     74.764 queries processed 310/1000
+INFO     74.765 queries processed 315/1000
+INFO     74.765 queries processed 320/1000
+INFO     74.766 queries processed 325/1000
+INFO     74.766 queries processed 330/1000
+INFO     74.766 queries processed 335/1000
+INFO     74.767 queries processed 340/1000
+INFO     74.767 queries processed 345/1000
+INFO     74.768 queries processed 350/1000
+INFO     74.768 queries processed 355/1000
+INFO     74.768 queries processed 360/1000
+INFO     74.769 queries processed 365/1000
+INFO     74.769 queries processed 370/1000
+INFO     74.769 queries processed 375/1000
+INFO     74.770 queries processed 380/1000
+INFO     74.770 queries processed 385/1000
+INFO     74.770 queries processed 390/1000
+INFO     74.771 queries processed 395/1000
+INFO     74.771 queries processed 400/1000
+INFO     74.771 queries processed 405/1000
+INFO     74.772 queries processed 410/1000
+INFO     74.772 queries processed 415/1000
+INFO     74.772 queries processed 420/1000
+INFO     74.773 queries processed 425/1000
+INFO     74.773 queries processed 430/1000
+INFO     74.773 queries processed 435/1000
+INFO     74.774 queries processed 440/1000
+INFO     74.774 queries processed 445/1000
+INFO     74.774 queries processed 450/1000
+INFO     74.775 queries processed 455/1000
+INFO     74.775 queries processed 460/1000
+INFO     74.776 queries processed 465/1000
+INFO     74.776 queries processed 470/1000
+INFO     74.776 queries processed 475/1000
+INFO     74.777 queries processed 480/1000
+INFO     74.778 queries processed 485/1000
+INFO     74.778 queries processed 490/1000
+INFO     74.778 queries processed 495/1000
+INFO     74.779 queries processed 500/1000
+INFO     74.779 queries processed 505/1000
+INFO     74.780 queries processed 510/1000
+INFO     74.780 queries processed 515/1000
+INFO     74.781 queries processed 520/1000
+INFO     74.781 queries processed 525/1000
+INFO     74.782 queries processed 530/1000
+INFO     74.782 queries processed 535/1000
+INFO     74.783 queries processed 540/1000
+INFO     74.783 queries processed 545/1000
+INFO     74.783 queries processed 550/1000
+INFO     74.784 queries processed 555/1000
+INFO     74.784 queries processed 560/1000
+INFO     74.785 queries processed 565/1000
+INFO     74.785 queries processed 570/1000
+INFO     74.786 queries processed 575/1000
+INFO     74.786 queries processed 580/1000
+INFO     74.786 queries processed 585/1000
+INFO     74.787 queries processed 590/1000
+INFO     74.787 queries processed 595/1000
+INFO     74.788 queries processed 600/1000
+INFO     74.788 queries processed 605/1000
+INFO     74.788 queries processed 610/1000
+INFO     74.788 queries processed 615/1000
+INFO     74.789 queries processed 620/1000
+INFO     74.789 queries processed 625/1000
+INFO     74.790 queries processed 630/1000
+INFO     74.790 queries processed 635/1000
+INFO     74.790 queries processed 640/1000
+INFO     74.791 queries processed 645/1000
+INFO     74.791 queries processed 650/1000
+INFO     74.791 queries processed 655/1000
+INFO     74.792 queries processed 660/1000
+INFO     74.792 queries processed 665/1000
+INFO     74.793 queries processed 670/1000
+INFO     74.793 queries processed 675/1000
+INFO     74.793 queries processed 680/1000
+INFO     74.794 queries processed 685/1000
+INFO     74.794 queries processed 690/1000
+INFO     74.795 queries processed 695/1000
+INFO     74.795 queries processed 700/1000
+INFO     74.796 queries processed 705/1000
+INFO     74.796 queries processed 710/1000
+INFO     74.797 queries processed 715/1000
+INFO     74.797 queries processed 720/1000
+INFO     74.797 queries processed 725/1000
+INFO     74.798 queries processed 730/1000
+INFO     74.798 queries processed 735/1000
+INFO     74.799 queries processed 740/1000
+INFO     74.799 queries processed 745/1000
+INFO     74.800 queries processed 750/1000
+INFO     74.800 queries processed 755/1000
+INFO     74.800 queries processed 760/1000
+INFO     74.801 queries processed 765/1000
+INFO     74.801 queries processed 770/1000
+INFO     74.802 queries processed 775/1000
+INFO     74.802 queries processed 780/1000
+INFO     74.802 queries processed 785/1000
+INFO     74.803 queries processed 790/1000
+INFO     74.803 queries processed 795/1000
+INFO     74.804 queries processed 800/1000
+INFO     74.804 queries processed 805/1000
+INFO     74.804 queries processed 810/1000
+INFO     74.805 queries processed 815/1000
+INFO     74.805 queries processed 820/1000
+INFO     74.806 queries processed 825/1000
+INFO     74.806 queries processed 830/1000
+INFO     74.807 queries processed 835/1000
+INFO     74.807 queries processed 840/1000
+INFO     74.807 queries processed 845/1000
+INFO     74.808 queries processed 850/1000
+INFO     74.808 queries processed 855/1000
+INFO     74.809 queries processed 860/1000
+INFO     74.810 queries processed 865/1000
+INFO     74.810 queries processed 870/1000
+INFO     74.810 queries processed 875/1000
+INFO     74.811 queries processed 880/1000
+INFO     74.811 queries processed 885/1000
+INFO     74.812 queries processed 890/1000
+INFO     74.812 queries processed 895/1000
+INFO     74.813 queries processed 900/1000
+INFO     74.814 queries processed 905/1000
+INFO     74.814 queries processed 910/1000
+INFO     74.814 queries processed 915/1000
+INFO     74.815 queries processed 920/1000
+INFO     74.815 queries processed 925/1000
+INFO     74.816 queries processed 930/1000
+INFO     74.816 queries processed 935/1000
+INFO     74.816 queries processed 940/1000
+INFO     74.817 queries processed 945/1000
+INFO     74.817 queries processed 950/1000
+INFO     74.818 queries processed 955/1000
+INFO     74.818 queries processed 960/1000
+INFO     74.819 queries processed 965/1000
+INFO     74.819 queries processed 970/1000
+INFO     74.819 queries processed 975/1000
+INFO     74.820 queries processed 980/1000
+INFO     74.820 queries processed 985/1000
+INFO     74.821 queries processed 990/1000
+INFO     74.824 queries processed 995/1000
+INFO     74.828 queries processed 1000/1000
+INFO     74.828 metric pass_qps = 10948.645378850502 qps (Measured)
+INFO     76.829 metric search_pass = 3 (Measured)
+INFO     76.831 queries processed 5/1000
+INFO     76.831 queries processed 10/1000
+INFO     76.832 queries processed 15/1000
+INFO     76.832 queries processed 20/1000
+INFO     76.832 queries processed 25/1000
+INFO     76.833 queries processed 30/1000
+INFO     76.833 queries processed 35/1000
+INFO     76.833 queries processed 40/1000
+INFO     76.834 queries processed 45/1000
+INFO     76.834 queries processed 50/1000
+INFO     76.834 queries processed 55/1000
+INFO     76.834 queries processed 60/1000
+INFO     76.835 queries processed 65/1000
+INFO     76.835 queries processed 70/1000
+INFO     76.835 queries processed 75/1000
+INFO     76.836 queries processed 80/1000
+INFO     76.836 queries processed 85/1000
+INFO     76.836 queries processed 90/1000
+INFO     76.837 queries processed 95/1000
+INFO     76.837 queries processed 100/1000
+INFO     76.837 queries processed 105/1000
+INFO     76.838 queries processed 110/1000
+INFO     76.838 queries processed 115/1000
+INFO     76.838 queries processed 120/1000
+INFO     76.839 queries processed 125/1000
+INFO     76.839 queries processed 130/1000
+INFO     76.839 queries processed 135/1000
+INFO     76.840 queries processed 140/1000
+INFO     76.840 queries processed 145/1000
+INFO     76.840 queries processed 150/1000
+INFO     76.841 queries processed 155/1000
+INFO     76.841 queries processed 160/1000
+INFO     76.842 queries processed 165/1000
+INFO     76.842 queries processed 170/1000
+INFO     76.842 queries processed 175/1000
+INFO     76.843 queries processed 180/1000
+INFO     76.843 queries processed 185/1000
+INFO     76.844 queries processed 190/1000
+INFO     76.844 queries processed 195/1000
+INFO     76.844 queries processed 200/1000
+INFO     76.845 queries processed 205/1000
+INFO     76.845 queries processed 210/1000
+INFO     76.846 queries processed 215/1000
+INFO     76.846 queries processed 220/1000
+INFO     76.847 queries processed 225/1000
+INFO     76.847 queries processed 230/1000
+INFO     76.848 queries processed 235/1000
+INFO     76.849 queries processed 240/1000
+INFO     76.849 queries processed 245/1000
+INFO     76.849 queries processed 250/1000
+INFO     76.850 queries processed 255/1000
+INFO     76.850 queries processed 260/1000
+INFO     76.850 queries processed 265/1000
+INFO     76.851 queries processed 270/1000
+INFO     76.851 queries processed 275/1000
+INFO     76.852 queries processed 280/1000
+INFO     76.852 queries processed 285/1000
+INFO     76.853 queries processed 290/1000
+INFO     76.853 queries processed 295/1000
+INFO     76.853 queries processed 300/1000
+INFO     76.854 queries processed 305/1000
+INFO     76.854 queries processed 310/1000
+INFO     76.855 queries processed 315/1000
+INFO     76.855 queries processed 320/1000
+INFO     76.855 queries processed 325/1000
+INFO     76.856 queries processed 330/1000
+INFO     76.856 queries processed 335/1000
+INFO     76.857 queries processed 340/1000
+INFO     76.857 queries processed 345/1000
+INFO     76.857 queries processed 350/1000
+INFO     76.858 queries processed 355/1000
+INFO     76.858 queries processed 360/1000
+INFO     76.859 queries processed 365/1000
+INFO     76.859 queries processed 370/1000
+INFO     76.859 queries processed 375/1000
+INFO     76.860 queries processed 380/1000
+INFO     76.860 queries processed 385/1000
+INFO     76.860 queries processed 390/1000
+INFO     76.861 queries processed 395/1000
+INFO     76.862 queries processed 400/1000
+INFO     76.862 queries processed 405/1000
+INFO     76.862 queries processed 410/1000
+INFO     76.863 queries processed 415/1000
+INFO     76.863 queries processed 420/1000
+INFO     76.864 queries processed 425/1000
+INFO     76.864 queries processed 430/1000
+INFO     76.865 queries processed 435/1000
+INFO     76.865 queries processed 440/1000
+INFO     76.865 queries processed 445/1000
+INFO     76.866 queries processed 450/1000
+INFO     76.866 queries processed 455/1000
+INFO     76.867 queries processed 460/1000
+INFO     76.867 queries processed 465/1000
+INFO     76.868 queries processed 470/1000
+INFO     76.868 queries processed 475/1000
+INFO     76.868 queries processed 480/1000
+INFO     76.869 queries processed 485/1000
+INFO     76.869 queries processed 490/1000
+INFO     76.870 queries processed 495/1000
+INFO     76.870 queries processed 500/1000
+INFO     76.871 queries processed 505/1000
+INFO     76.871 queries processed 510/1000
+INFO     76.871 queries processed 515/1000
+INFO     76.872 queries processed 520/1000
+INFO     76.872 queries processed 525/1000
+INFO     76.872 queries processed 530/1000
+INFO     76.873 queries processed 535/1000
+INFO     76.873 queries processed 540/1000
+INFO     76.874 queries processed 545/1000
+INFO     76.874 queries processed 550/1000
+INFO     76.874 queries processed 555/1000
+INFO     76.875 queries processed 560/1000
+INFO     76.875 queries processed 565/1000
+INFO     76.875 queries processed 570/1000
+INFO     76.876 queries processed 575/1000
+INFO     76.876 queries processed 580/1000
+INFO     76.876 queries processed 585/1000
+INFO     76.877 queries processed 590/1000
+INFO     76.877 queries processed 595/1000
+INFO     76.878 queries processed 600/1000
+INFO     76.878 queries processed 605/1000
+INFO     76.879 queries processed 610/1000
+INFO     76.879 queries processed 615/1000
+INFO     76.880 queries processed 620/1000
+INFO     76.881 queries processed 625/1000
+INFO     76.881 queries processed 630/1000
+INFO     76.882 queries processed 635/1000
+INFO     76.882 queries processed 640/1000
+INFO     76.882 queries processed 645/1000
+INFO     76.883 queries processed 650/1000
+INFO     76.883 queries processed 655/1000
+INFO     76.884 queries processed 660/1000
+INFO     76.884 queries processed 665/1000
+INFO     76.885 queries processed 670/1000
+INFO     76.885 queries processed 675/1000
+INFO     76.886 queries processed 680/1000
+INFO     76.886 queries processed 685/1000
+INFO     76.886 queries processed 690/1000
+INFO     76.887 queries processed 695/1000
+INFO     76.887 queries processed 700/1000
+INFO     76.888 queries processed 705/1000
+INFO     76.888 queries processed 710/1000
+INFO     76.888 queries processed 715/1000
+INFO     76.889 queries processed 720/1000
+INFO     76.889 queries processed 725/1000
+INFO     76.889 queries processed 730/1000
+INFO     76.890 queries processed 735/1000
+INFO     76.890 queries processed 740/1000
+INFO     76.891 queries processed 745/1000
+INFO     76.891 queries processed 750/1000
+INFO     76.891 queries processed 755/1000
+INFO     76.892 queries processed 760/1000
+INFO     76.892 queries processed 765/1000
+INFO     76.892 queries processed 770/1000
+INFO     76.893 queries processed 775/1000
+INFO     76.893 queries processed 780/1000
+INFO     76.894 queries processed 785/1000
+INFO     76.894 queries processed 790/1000
+INFO     76.895 queries processed 795/1000
+INFO     76.895 queries processed 800/1000
+INFO     76.895 queries processed 805/1000
+INFO     76.896 queries processed 810/1000
+INFO     76.897 queries processed 815/1000
+INFO     76.897 queries processed 820/1000
+INFO     76.898 queries processed 825/1000
+INFO     76.898 queries processed 830/1000
+INFO     76.899 queries processed 835/1000
+INFO     76.899 queries processed 840/1000
+INFO     76.900 queries processed 845/1000
+INFO     76.900 queries processed 850/1000
+INFO     76.900 queries processed 855/1000
+INFO     76.901 queries processed 860/1000
+INFO     76.901 queries processed 865/1000
+INFO     76.902 queries processed 870/1000
+INFO     76.902 queries processed 875/1000
+INFO     76.902 queries processed 880/1000
+INFO     76.903 queries processed 885/1000
+INFO     76.903 queries processed 890/1000
+INFO     76.904 queries processed 895/1000
+INFO     76.904 queries processed 900/1000
+INFO     76.905 queries processed 905/1000
+INFO     76.905 queries processed 910/1000
+INFO     76.905 queries processed 915/1000
+INFO     76.906 queries processed 920/1000
+INFO     76.906 queries processed 925/1000
+INFO     76.907 queries processed 930/1000
+INFO     76.907 queries processed 935/1000
+INFO     76.907 queries processed 940/1000
+INFO     76.908 queries processed 945/1000
+INFO     76.908 queries processed 950/1000
+INFO     76.909 queries processed 955/1000
+INFO     76.909 queries processed 960/1000
+INFO     76.909 queries processed 965/1000
+INFO     76.910 queries processed 970/1000
+INFO     76.910 queries processed 975/1000
+INFO     76.910 queries processed 980/1000
+INFO     76.911 queries processed 985/1000
+INFO     76.911 queries processed 990/1000
+INFO     76.911 queries processed 995/1000
+INFO     76.912 queries processed 1000/1000
+INFO     76.913 metric pass_qps = 12071.78365432206 qps (Measured)
+INFO     76.913 metric qps = 10948.645378850502 qps (Measured)
+INFO     76.913 metric p50_us = 905us (Measured)
+INFO     76.913 metric p95_us = 2137us (Measured)
+INFO     76.913 metric p99_us = 4875us (Measured)
+INFO     76.913 metric fallback_rate = 0 (Derived)
+INFO     76.913 metric rss_mb = 236.6171875 MB (Measured)
+INFO     76.922 stage 07-search Complete in 4293 ms
+INFO     76.923 stage 08-recall started: Recall evaluation
+INFO     76.928 metric recall@1 = 0.99 (Derived)
+INFO     76.928 metric recall@10 = 0.9982999999999997 (Derived)
+INFO     76.929 metric recall@20 = 0.9982000000000004 (Derived)
+INFO     76.930 metric recall@50 = 0.9968200000000014 (Derived)
+INFO     76.933 metric recall@100 = 0.9921300000000036 (Derived)
+INFO     76.933 stage 08-recall Complete in 10 ms
+INFO     76.933 stage 09-verification started: Benchmark verification
+INFO     78.498 stage 09-verification Complete in 1565 ms
+INFO     78.498 stage 10-results started: Results and artifacts
+INFO     78.549 stage 10-results Complete in 50 ms
+INFO     78.560 run succeeded -> results/reps/rep3\sift1m\audit_dir\20261214-200618

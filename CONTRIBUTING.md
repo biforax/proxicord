@@ -1,20 +1,36 @@
 # Contributing to Proxicord
 
-Thank you for your interest in contributing to **Proxicord** (`https://github.com/biforax/proxicord`), maintained by **Biforax**.
+Thank you for your interest in contributing to **Proxicord**
+(`https://github.com/biforax/proxicord`), maintained by **Biforax**.
 
 ## Code of Conduct
 
-All contributors and participants are expected to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
+All contributors are expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Getting Started
+## Project Overview
 
-### Prerequisites
+Proxicord is a CPU-first vector retrieval engine written in Rust. It ships a
+Rust library, a C ABI shared library, Python and Node.js bindings, and a CLI.
+The root crate is `proxicord` version 0.2.0.
 
-- **Rust** (stable toolchain, edition 2021 — tested with `rustc` / `cargo` 1.94+)
-- **Python 3.9+** (for Python package tests and dataset scripts)
-- **Node.js 18+** (for Node.js package tests)
+## Repository Structure
 
-### Clone & Build
+- `src/` — Rust engine, CLI, FFI.
+- `include/` — C header (`proxicord.h`).
+- `vendor/` — vendored engine crates (acceleration, failsafe, bmp-common).
+- `tests/` — integration and gate tests.
+- `docs/` — architecture, benchmarks, FFI, tuning.
+- `scripts/` — build and verification scripts.
+- `exports/` — prebuilt native artifacts and manifests.
+
+## Prerequisites
+
+- Rust stable toolchain (edition 2021; tested with rustc/cargo 1.94+).
+- Python 3.9+ (dataset scripts, FFI smoke tests).
+- Node.js 18+ (Node bindings).
+- Git.
+
+## Clone and Build
 
 ```bash
 git clone https://github.com/biforax/proxicord.git
@@ -22,37 +38,82 @@ cd proxicord
 cargo build --release --locked
 ```
 
-## Verification Before Opening a Pull Request
+## Test
 
-Please ensure all relevant checks pass locally before submitting a PR:
+```bash
+cargo test --lib
+cargo check --release --no-default-features --lib
+```
 
-1. **Full library unit tests:**
-   ```bash
-   cargo test --lib
-   ```
-2. **Feature-gated export build (`--no-default-features`):**
-   ```bash
-   cargo check --release --no-default-features --lib
-   ```
-3. **Formatter & linter:**
-   ```bash
-   cargo fmt --check
-   cargo clippy --lib -- -D warnings
-   ```
+## Format and Lint
 
-## Engineering Standards
+```bash
+cargo fmt --all -- --check
+cargo clippy --lib -- -D warnings
+```
 
-- **Zero fabricated metrics or mocks:** Do not introduce placeholder implementations, hardcoded benchmark results, or stubbed paths presented as production behavior.
-- **Keep the public CLI & C ABI surfaces stable:** Changes to `src/cli/mod.rs` or `include/proxicord.h` (`src/ffi.rs`) must preserve existing contracts and error codes.
-- **No secrets or large datasets in commits:** Never commit API keys (`OPENAI_API_KEY`, `PROXICORD_HMAC_KEY`), `.index` artifacts, or dataset files (`datasets/`, `results/`, `artifacts/`).
+Note: `cargo fmt --all` also checks vendored crates; formatting failures in
+`vendor/` are pre-existing and not part of this project's gate.
+
+## Documentation Tests
+
+```bash
+cargo test --locked --doc
+```
+
+## Benchmark Reproduction
+
+Benchmarks require datasets. To avoid large downloads, use the small fixture:
+
+- `exports/fixture/ffi_tiny.index` (500 vectors, 16 dimensions).
+
+Full benchmark runs:
+
+```bash
+cargo run --release -- --benchmark --sift
+cargo run --release -- --benchmark --dbpedia
+```
+
+See [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+
+## Working Without Large Datasets
+
+Use `--no-download` and a local folder, or the tiny fixture above. Tests use
+small fixtures; no credentials are required for core tests.
+
+## Adding Retrieval Functionality
+
+- Preserve the public API and C ABI (7 symbols).
+- Preserve serialized index compatibility.
+- Add tests in `tests/`.
+- Run the gate tests: `cargo test --test gates`.
 
 ## Pull Request Process
 
-1. Fork the repository and create a branch from `main`.
-2. Make focused, well-tested changes with clear commit messages.
-3. Complete the [Pull Request Template](.github/PULL_REQUEST_TEMPLATE.md).
+1. Fork and branch from `main`.
+2. Make focused, tested changes.
+3. Complete the pull request template.
 4. Ensure CI checks pass.
+
+## Commit Conventions
+
+Use clear, imperative commit messages. No strict format is enforced.
+
+## Backward Compatibility
+
+- Do not break the public Rust API, C ABI, or index format without discussion.
+- Document any compatibility change.
+
+## Performance Regression Expectations
+
+Performance-affecting changes should include before/after benchmark evidence
+where feasible.
+
+## Security Reporting
+
+See [SECURITY.md](SECURITY.md). Do not file security issues in public.
 
 ## License
 
-By contributing to Proxicord, you agree that your contributions will be licensed under the **GNU Affero General Public License v3.0 (`AGPL-3.0`)** as described in [LICENSE](LICENSE).
+By contributing, you agree your contributions are licensed under AGPL-3.0.
+See [LICENSE](LICENSE).

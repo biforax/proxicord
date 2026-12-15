@@ -67,23 +67,29 @@ pub unsafe extern "C" fn proxicord_open(path: *const c_char) -> *mut ProxicordHa
     if path.is_null() {
         return std::ptr::null_mut();
     }
-    // The header contract documents the path as UTF-8; a non-UTF-8 path fails
-    // the open cleanly (NULL), never a panic.
-    let path = unsafe { CStr::from_ptr(path) }.to_string_lossy();
-    let storage = StorageEngine::new(Default::default());
-    match storage.load_index(&path) {
-        Ok(index) => {
-            let cfg = L2Config::default();
-            let budget = cfg.path_budget(ExecutionPath::Balanced);
-            let engine = RetrievalEngine::new(cfg.pipeline.clone());
-            Box::into_raw(Box::new(ProxicordHandle {
-                index,
-                engine,
-                budget,
-            }))
+    // Phase 07: a panic must never unwind across the C ABI. The loader is
+    // defensive, but this boundary is the last line of defence for a future
+    // parser bug on a malformed file.
+    let opened = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        // The header contract documents the path as UTF-8; a non-UTF-8 path
+        // fails the open cleanly (NULL), never a panic.
+        let path = unsafe { CStr::from_ptr(path) }.to_string_lossy();
+        let storage = StorageEngine::new(Default::default());
+        match storage.load_index(&path) {
+            Ok(index) => {
+                let cfg = L2Config::default();
+                let budget = cfg.path_budget(ExecutionPath::Balanced);
+                let engine = RetrievalEngine::new(cfg.pipeline.clone());
+                Box::into_raw(Box::new(ProxicordHandle {
+                    index,
+                    engine,
+                    budget,
+                }))
+            }
+            Err(_) => std::ptr::null_mut(),
         }
-        Err(_) => std::ptr::null_mut(),
-    }
+    }));
+    opened.unwrap_or(std::ptr::null_mut())
 }
 
 /// One query through the shipped balanced operating point. Returns the
@@ -110,27 +116,31 @@ pub unsafe extern "C" fn proxicord_search(
     if k <= 0 {
         return -4;
     }
-    let k = k as usize;
-    let handle = &*handle;
-    let dim = dim.max(0) as usize;
-    if dim != handle.index.dim {
-        return -2;
-    }
-    let q = std::slice::from_raw_parts(query, dim);
-    match handle
-        .engine
-        .search(&handle.index, q, k, &handle.budget, ExecutionPath::Balanced)
-    {
-        Ok((hits, _stats)) => {
-            let m = hits.len().min(k);
-            for (i, h) in hits.iter().take(m).enumerate() {
-                *out_ids.add(i) = h.0;
-                *out_dists.add(i) = h.1;
-            }
-            m as i32
+    // Phase 07: contain any engine panic at the ABI boundary (return -3).
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let k = k as usize;
+        let handle = &*handle;
+        let dim = dim.max(0) as usize;
+        if dim != handle.index.dim {
+            return -2;
         }
-        Err(_) => -3,
-    }
+        let q = std::slice::from_raw_parts(query, dim);
+        match handle
+            .engine
+            .search(&handle.index, q, k, &handle.budget, ExecutionPath::Balanced)
+        {
+            Ok((hits, _stats)) => {
+                let m = hits.len().min(k);
+                for (i, h) in hits.iter().take(m).enumerate() {
+                    *out_ids.add(i) = h.0;
+                    *out_dists.add(i) = h.1;
+                }
+                m as i32
+            }
+            Err(_) => -3,
+        }
+    }))
+    .unwrap_or(-3)
 }
 
 /// Free a handle from `proxicord_open`. NULL is a no-op. A handle must be
@@ -141,7 +151,10 @@ pub unsafe extern "C" fn proxicord_search(
 #[no_mangle]
 pub unsafe extern "C" fn proxicord_close(handle: *mut ProxicordHandle) {
     if !handle.is_null() {
-        drop(Box::from_raw(handle));
+        // Phase 07: a destructor panic must not unwind into C.
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            drop(Box::from_raw(handle));
+        }));
     }
 }
 
@@ -177,14 +190,18 @@ pub unsafe extern "C" fn proxicord_open_verified(
     if path.is_null() {
         return std::ptr::null_mut();
     }
-    let path = unsafe { CStr::from_ptr(path) }.to_string_lossy();
-    let pool_cap = crate::calibration::CalibrationSpec::default().pool_cap;
-    match crate::load::load_verified(std::path::Path::new(path.as_ref()), 0.0, pool_cap) {
-        Ok((verified, _header, _outcome)) => {
-            Box::into_raw(Box::new(ProxicordVerifiedHandle { verified }))
+    // Phase 07: contain a verifier panic at the C boundary.
+    let opened = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let path = unsafe { CStr::from_ptr(path) }.to_string_lossy();
+        let pool_cap = crate::calibration::CalibrationSpec::default().pool_cap;
+        match crate::load::load_verified(std::path::Path::new(path.as_ref()), 0.0, pool_cap) {
+            Ok((verified, _header, _outcome)) => {
+                Box::into_raw(Box::new(ProxicordVerifiedHandle { verified }))
+            }
+            Err(_) => std::ptr::null_mut(),
         }
-        Err(_) => std::ptr::null_mut(),
-    }
+    }));
+    opened.unwrap_or(std::ptr::null_mut())
 }
 
 /// One query through the VERIFIED operating point. Contract mirrors
@@ -210,25 +227,29 @@ pub unsafe extern "C" fn proxicord_search_verified(
     if k <= 0 {
         return -4;
     }
-    let k = k as usize;
-    let handle = &*handle;
-    let dim = dim.max(0) as usize;
-    if dim != handle.verified.dim() {
-        return -2;
-    }
-    let q = std::slice::from_raw_parts(query, dim);
-    match handle.verified.query(q, k) {
-        Ok(answer) => {
-            // QueryAnswer: ranked (id, squared-L2 distance) pairs, ascending.
-            let m = answer.len().min(k);
-            for (i, &(id, d)) in answer.iter().enumerate().take(m) {
-                *out_ids.add(i) = id;
-                *out_dists.add(i) = d;
-            }
-            m as i32
+    // Phase 07: contain any verified-query panic at the ABI boundary.
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let k = k as usize;
+        let handle = &*handle;
+        let dim = dim.max(0) as usize;
+        if dim != handle.verified.dim() {
+            return -2;
         }
-        Err(_) => -3,
-    }
+        let q = std::slice::from_raw_parts(query, dim);
+        match handle.verified.query(q, k) {
+            Ok(answer) => {
+                // QueryAnswer: ranked (id, squared-L2 distance) pairs, ascending.
+                let m = answer.len().min(k);
+                for (i, &(id, d)) in answer.iter().enumerate().take(m) {
+                    *out_ids.add(i) = id;
+                    *out_dists.add(i) = d;
+                }
+                m as i32
+            }
+            Err(_) => -3,
+        }
+    }))
+    .unwrap_or(-3)
 }
 
 /// Free a handle from `proxicord_open_verified`. NULL is a no-op.
@@ -239,7 +260,10 @@ pub unsafe extern "C" fn proxicord_search_verified(
 #[no_mangle]
 pub unsafe extern "C" fn proxicord_close_verified(handle: *mut ProxicordVerifiedHandle) {
     if !handle.is_null() {
-        drop(Box::from_raw(handle));
+        // Phase 07: a destructor panic must not unwind into C.
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            drop(Box::from_raw(handle));
+        }));
     }
 }
 

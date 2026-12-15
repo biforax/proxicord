@@ -637,6 +637,12 @@ pub fn verify_cli(index_path: &Path, floor: f64) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `PROXICORD_HMAC_KEY` is process-global. The strict-HMAC test sets it;
+    /// every other load test must not observe it. Serialize the two tests that
+    /// depend on the key state so the suite is deterministic under the default
+    /// parallel test runner.
+    static HMAC_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
     use crate::calibration::CalibrationSpec;
     use crate::engines::config::RerankPrecision;
 
@@ -730,6 +736,7 @@ mod tests {
     /// The strict-HMAC gate: a key configured + an unsigned header refuses.
     #[test]
     fn strict_hmac_refuses_unsigned_headers() {
+        let _guard = HMAC_ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
         let dir = tempfile::tempdir().expect("tmp");
         let (index_path, _report) = fixture(dir.path(), "unsigned", 0.90);
 
@@ -745,6 +752,7 @@ mod tests {
     /// more than the artifact can measure on this machine.
     #[test]
     fn an_impossible_load_floor_refuses() {
+        let _guard = HMAC_ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
         let dir = tempfile::tempdir().expect("tmp");
         let (index_path, _report) = fixture(dir.path(), "floor", 0.90);
         // The header certified 0.90; the loader demands 1.0 - epsilon.

@@ -1,0 +1,81 @@
+{
+  "dataset": "sift1m",
+  "engine": "proxicord",
+  "environment": {
+    "build_profile": "release",
+    "passes": 3,
+    "protocol": "burst",
+    "query_cap": 1000,
+    "settle_ms": 2000,
+    "workers": 1
+  },
+  "indexing_and_graph_construction": {
+    "index_build_time_sec": 59.5236767,
+    "kmeans_training_iterations": 12,
+    "opq_rotation_time_sec": 0.4078682,
+    "quantization_error_mse": 117.72439654377284,
+    "total_centroids_created": 2048,
+    "vectors_processed_per_sec": 16800.03748827565
+  },
+  "search_and_retrieval_latency_profiles": {
+    "aggregated_median": {
+      "average_distance_kernel_time_us": 520.8626666666667,
+      "average_reranking_time_us": 73.14833333333333,
+      "average_routing_time_us": 42.015,
+      "max_latency_us": 1429.0,
+      "mean_visited_elements_per_query": 96.0,
+      "min_latency_us": 357.0,
+      "p50_latency_us": 562.0,
+      "p95_latency_us": 1123.0,
+      "p99_latency_us": 1275.0,
+      "throughput_qps": 1521.4949966397783
+    },
+    "passes": [
+      {
+        "max_latency_us": 1454.0,
+        "min_latency_us": 333.0,
+        "p50_latency_us": 660.0,
+        "p95_latency_us": 1169.0,
+        "p99_latency_us": 1297.0,
+        "pass_id": 1,
+        "recall_1": 0.99,
+        "recall_10": 0.9982999999999997,
+        "recall_100": 0.9921300000000036,
+        "throughput_qps": 1354.7525124562721
+      },
+      {
+        "max_latency_us": 1386.0,
+        "min_latency_us": 328.0,
+        "p50_latency_us": 514.0,
+        "p95_latency_us": 844.0,
+        "p99_latency_us": 1078.0,
+        "pass_id": 2,
+        "recall_1": 0.99,
+        "recall_10": 0.9982999999999997,
+        "recall_100": 0.9921300000000036,
+        "throughput_qps": 1846.6995600792309
+      },
+      {
+        "max_latency_us": 1429.0,
+        "min_latency_us": 357.0,
+        "p50_latency_us": 562.0,
+        "p95_latency_us": 1123.0,
+        "p99_latency_us": 1275.0,
+        "pass_id": 3,
+        "recall_1": 0.99,
+        "recall_10": 0.9982999999999997,
+        "recall_100": 0.9921300000000036,
+        "throughput_qps": 1521.4949966397783
+      }
+    ]
+  },
+  "system_and_memory_resource_consumption": {
+    "cpu_utilization_pct_peak": 63.25,
+    "effective_compression_ratio": 3.0293291902755715,
+    "raw_dataset_bytes": 516000000,
+    "resident_index_bytes": 170334740,
+    "rss_final_mb": 199.3125,
+    "rss_peak_mb": 779.640625
+  },
+  "timestamp": "20261214-201312"
+}

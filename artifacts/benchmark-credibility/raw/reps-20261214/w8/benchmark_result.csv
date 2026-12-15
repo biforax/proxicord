@@ -1,0 +1,4 @@
+pass_id,index_build_time_sec,vectors_processed_per_sec,kmeans_training_iterations,opq_rotation_time_sec,quantization_error_mse,total_centroids_created,rss_peak_mb,rss_final_mb,raw_dataset_bytes,resident_index_bytes,effective_compression_ratio,cpu_utilization_pct_peak,throughput_qps,p50_latency_us,p95_latency_us,p99_latency_us,min_latency_us,max_latency_us,average_distance_kernel_time_us,average_routing_time_us,average_reranking_time_us,mean_visited_elements_per_query,recall_1,recall_10,recall_100
+1,59.24,16879.40,12,0.40,117.7244,2048,779.62,201.60,516000000,170334740,3.03,56.50,7806,932,2241,2829,350,3434,840,68,122,96,0.9900,0.9983,0.9921
+2,59.24,16879.40,12,0.40,117.7244,2048,779.62,201.60,516000000,170334740,3.03,56.50,7493,955,2272,2733,348,2919,840,68,122,96,0.9900,0.9983,0.9921
+3,59.24,16879.40,12,0.40,117.7244,2048,779.62,201.60,516000000,170334740,3.03,56.50,6743,966,2271,2649,376,3177,840,68,122,96,0.9900,0.9983,0.9921

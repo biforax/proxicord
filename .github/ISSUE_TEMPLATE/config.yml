@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/biforax/proxicord/tree/main/docs
+    about: Read the architecture, benchmark, FFI, and tuning guides.
+  - name: Security Report
+    url: https://github.com/biforax/proxicord/security/advisories/new
+    about: Report security vulnerabilities privately.
+  - name: Commercial Support
+    url: https://proxicord.biforax.com
+    about: Commercial support and pilot programs.

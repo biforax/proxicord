@@ -1,0 +1,429 @@
+{
+  "phase": "06",
+  "title": "Benchmark Credibility, Scientific Validation & Competitive Performance",
+  "baseline_commit": "5a873823eebd6f94cbb818899b34442a73ee738d",
+  "report": "docs/audits/PHASE_06_FINAL_CLOSURE.md",
+  "code_changes": [
+    "src/pipeline/benchmark/stage09_verification.rs: gt_spot_check compares the exact distance multiset of the re-derived top-10 against the GT row's first 10 ids (ties tolerated), and names malformed rows, duplicate ids, out-of-range ids, short rows and short GT files as refusals.",
+    "docs/BENCHMARKS.md: DBpedia-114k naming; rss_*_mb documented as MiB (bytes/1048576) and byte fields as bytes."
+  ],
+  "protocol": {
+    "burst": "1000 queries x 3 passes, 2000 ms settle, fresh index build per repetition, median row",
+    "workers_requested": 16,
+    "workers_usable": 14,
+    "dataset": "sift1m (1,000,000 base, 128-d, TEXMEX)",
+    "config": "nprobe=96 rerank=2000 spill=2 nlist=2048 subdim=8",
+    "measurement_code_unchanged_since": "971c8eb (stage07_search.rs and engines/benchmark.rs have no diff; only macOS RSS fix in simd.rs)"
+  },
+  "repetitions": [
+    {
+      "rep": 1,
+      "qps": 10670.2,
+      "p50_us": 949,
+      "p95_us": 2562,
+      "p99_us": 5790,
+      "max_us": 23947,
+      "rss_final_mb": 205.52,
+      "rss_peak_mb": 779.53,
+      "verification": "fully_verified",
+      "audit_dir": "results/reps/rep1/sift1m/audit_dir/20261214-200330"
+    },
+    {
+      "rep": 2,
+      "qps": 10010.1,
+      "p50_us": 849,
+      "p95_us": 1810,
+      "p99_us": 4086,
+      "max_us": 11987,
+      "rss_final_mb": 205.52,
+      "rss_peak_mb": 779.85,
+      "verification": "fully_verified",
+      "audit_dir": "results/reps/rep2/sift1m/audit_dir/20261214-200456"
+    },
+    {
+      "rep": 3,
+      "qps": 10948.6,
+      "p50_us": 905,
+      "p95_us": 2137,
+      "p99_us": 4875,
+      "max_us": 12303,
+      "rss_final_mb": 203.59,
+      "rss_peak_mb": 778.79,
+      "verification": "fully_verified",
+      "audit_dir": "results/reps/rep3/sift1m/audit_dir/20261214-200618"
+    },
+    {
+      "rep": 4,
+      "qps": 8254.5,
+      "p50_us": 1011,
+      "p95_us": 5065,
+      "p99_us": 10223,
+      "max_us": 23989,
+      "rss_final_mb": 202.72,
+      "rss_peak_mb": 779.91,
+      "verification": "fully_verified",
+      "audit_dir": "results/reps/rep4/sift1m/audit_dir/20261214-200736"
+    },
+    {
+      "rep": 5,
+      "qps": 9525.2,
+      "p50_us": 987,
+      "p95_us": 3639,
+      "p99_us": 8227,
+      "max_us": 10262,
+      "rss_final_mb": 202.89,
+      "rss_peak_mb": 779.73,
+      "verification": "fully_verified",
+      "audit_dir": "results/reps/rep5/sift1m/audit_dir/20261214-200903"
+    }
+  ],
+  "median": {
+    "qps": 10010.14,
+    "p50_us": 949,
+    "p95_us": 2562,
+    "p99_us": 5790,
+    "max_us": 12303,
+    "rss_final_mb": 203.59,
+    "rss_peak_mb": 779.73
+  },
+  "coefficient_of_variation_pct": {
+    "qps": 10.79,
+    "p50": 6.9,
+    "p95": 43.53,
+    "p99": 38.19,
+    "rss_final": 0.68,
+    "rss_peak": 0.06
+  },
+  "recall_identical_all_reps": {
+    "recall1": 0.99,
+    "recall10": 0.9983,
+    "recall100": 0.9921
+  },
+  "p99_investigation": {
+    "historical_claim_us": 1870,
+    "measured_median_us": 5790,
+    "controlled_worker_count": [
+      {
+        "workers": 1,
+        "qps": 1521,
+        "p50_us": 562,
+        "p99_us": 1275
+      },
+      {
+        "workers": 8,
+        "qps": 7493,
+        "p50_us": 955,
+        "p99_us": 2733
+      },
+      {
+        "workers": 14,
+        "qps": 10010,
+        "p50_us": 949,
+        "p99_us": 5790
+      }
+    ],
+    "pass_level_p99_us": {
+      "rep1": [
+        12811,
+        5790,
+        3677
+      ],
+      "rep2": [
+        5366,
+        4086,
+        2785
+      ],
+      "rep3": [
+        5670,
+        4875,
+        4817
+      ],
+      "rep4": [
+        17081,
+        10223,
+        8912
+      ],
+      "rep5": [
+        8227,
+        9428,
+        7203
+      ]
+    },
+    "conclusion": "No controlled evidence of a code regression: measurement code unchanged, recall identical, p50 flat while p99 scales with worker count and improves within each run. Historical raw artifacts are absent from this checkout, so the exact 1.87 ms run cannot be re-audited. Disclosed, not attributed.",
+    "historical_raw_available": false
+  },
+  "clean_directory_reproduction": {
+    "cwd": "C:/Users/tetal/AppData/Local/Temp/pxuser",
+    "command": "L2_BENCH_RESULTS_DIR=/tmp/pxuser/results C:/proxicord/target/release/proxicord.exe --benchmark --sift --protocol burst",
+    "query_cap": 100,
+    "exit": 0,
+    "verification": "fully_verified",
+    "qps": 7656,
+    "p99_us": 5284,
+    "note": "100-query cap; recall values (0.9970/0.9932) are over the first 100 workload queries, not the certified 1000-query triple."
+  },
+  "gt_spot_check_validation": {
+    "tests": "cargo test --release --lib stage09",
+    "result": "6 passed, 0 failed",
+    "classes": {
+      "tied_distances": "PASS (distance multiset; ties tolerated)",
+      "duplicate_ids": "FAIL named refusal",
+      "malformed_row_header": "FAIL named refusal",
+      "incorrect_result_length_row": "FAIL named refusal",
+      "incorrect_gt_file_length": "FAIL named refusal",
+      "out_of_range_id": "FAIL named refusal",
+      "corrupted_ids": "FAIL named refusal",
+      "frankenstein_dim_mismatch": "FAIL named refusal"
+    }
+  },
+  "deep1m_artifact_requirement": {
+    "test": "engines::benchmark::tests::calibrated_headline_artifacts_exist",
+    "required_paths": [
+      "artifacts/pitch/deep1m.index",
+      "artifacts/pitch/sift1m_spill2.index"
+    ],
+    "present": false,
+    "tracked_in_git": false,
+    "test_disabled": false,
+    "status": "FAIL (known) \u00e2\u20ac\u201d certified artifact cache must be regenerated on a bench host with a staged deep1m dataset; no artifact fabricated"
+  },
+  "dbpedia": {
+    "actual_base_vectors": 114386,
+    "documented_name": "DBpedia-114k",
+    "directory": "datasets/dbpedia-openai-100k (historical name kept)",
+    "status": "references verified and renamed in docs/BENCHMARKS.md"
+  },
+  "units": {
+    "bytes_fields": [
+      "raw_dataset_bytes",
+      "resident_index_bytes"
+    ],
+    "rss_fields": [
+      "rss_mb",
+      "rss_peak_mb",
+      "rss_final_mb"
+    ],
+    "rss_unit": "MiB (bytes / 1048576); metrics.csv label 'MB' documented as MiB",
+    "raw_outputs_per_run": [
+      "summary.json",
+      "manifest.json",
+      "metrics.csv",
+      "events.jsonl",
+      "execution.log",
+      "benchmark_result.json",
+      "benchmark_result.csv",
+      "benchmark_result.md"
+    ]
+  },
+  "ann_benchmarks_adapter": {
+    "exists": false,
+    "executes": false,
+    "ready_for_submission": false,
+    "evidence": "no file matches *ann*bench*; only the HDF5 dataset converter and documentation reference ANN-Benchmarks"
+  },
+  "independent_validation": false,
+  "acceptance": {
+    "P06-01": "PASS - DBpedia actual base count 114,386; table/heading renamed DBpedia-114k",
+    "P06-02": "PASS - bytes authoritative; RSS MiB conversion documented",
+    "P06-03": "PASS - dataset sources, revisions, licenses, checksums in datasets.json",
+    "P06-04": "PASS - raw JSON+CSV+manifest per run; copies under artifacts/benchmark-credibility/raw/reps-20261214",
+    "P06-05": "PASS - commands verified from a clean directory outside the repo (FullyVerified)",
+    "P06-06": "PASS - hardware/software in per-run manifest.json",
+    "P06-07": "PARTIAL - harness created; FAISS screening run (50k base, 200 queries) executed; full 1M matched-recall not run",
+    "P06-08": "PARTIAL - FAISS IVF-PQ+Refine ran in screening; full 1M run not executed",
+    "P06-09": "PASS - embedded vs server categories documented",
+    "P06-10": "PASS - FP16 semantics documented",
+    "P06-11": "PARTIAL - 10-minute sustained workload executed (2,759,686 queries, 0 errors); 30-60 minute run not executed",
+    "P06-12": "BLOCKED - only 1536-d staged; commands in report section 10.3",
+    "P06-13": "PASS - unfavorable results preserved (QPS 10,010 vs 13,599; p99 5,790 vs 1,870)",
+    "P06-14": "PARTIAL - 1M verified; 10M not staged; command in report section 10.4",
+    "P06-15": "ADAPTER CREATED; LOCAL TEST PASSED (smoke) - not submitted / not ready for submission",
+    "GT-validation": "PASS - 6 stage09 tests",
+    "deep1m-certified-artifact": "FAIL (known, not disabled) - sift1m_spill2 restored; deep1m.index missing (dataset not staged)"
+  },
+  "final_closure": {
+    "date": "2026-12-15",
+    "report": "docs/audits/PHASE_06_FINAL_CLOSURE.md",
+    "evidence_receipts": {
+      "tool": "scripts/benchmark_receipt.py",
+      "receipts": "artifacts/benchmark-credibility/receipts/rep1..rep5.json",
+      "checksums_file": "artifacts/benchmark-credibility/receipts/SHA256SUMS",
+      "verified": true,
+      "note": "append-only; existing receipt refused on overwrite; raw summaries cross-checked against this results file"
+    },
+    "memory_schema": {
+      "version": "benchmark-artifact/2",
+      "canonical_fields": [
+        "rss_peak_bytes",
+        "rss_peak_mib",
+        "rss_final_bytes",
+        "rss_final_mib",
+        "rss_bytes",
+        "rss_mib"
+      ],
+      "legacy_fields": {
+        "rss_mb": "MiB value; metrics.csv label MB kept for compatibility",
+        "rss_peak_mb": "MiB value",
+        "rss_final_mb": "MiB value"
+      },
+      "helpers": "src/utils/units.rs"
+    },
+    "tail_latency_diagnostic": {
+      "workers": [
+        {
+          "requested": 1,
+          "created": 1,
+          "qps": 1521.5,
+          "p50_us": 562,
+          "p95_us": 1123,
+          "p99_us": 1275,
+          "max_us": 1429,
+          "rss_final_mib": 199.31,
+          "rss_peak_mib": 779.64,
+          "cpu_peak_pct": 63.25
+        },
+        {
+          "requested": 8,
+          "created": 8,
+          "qps": 7492.6,
+          "p50_us": 955,
+          "p95_us": 2271,
+          "p99_us": 2733,
+          "max_us": 2919,
+          "rss_final_mib": 201.6,
+          "rss_peak_mib": 779.62,
+          "cpu_peak_pct": 56.5
+        },
+        {
+          "requested": 16,
+          "created": 14,
+          "qps": 10010.14,
+          "p50_us": 949,
+          "p95_us": 2562,
+          "p99_us": 5790,
+          "max_us": 12303,
+          "rss_final_mib": 203.59,
+          "rss_peak_mib": 779.73,
+          "cpu_peak_pct_range": [
+            57.77,
+            76.82
+          ]
+        }
+      ],
+      "root_cause": "ROOT CAUSE UNCONFIRMED",
+      "alternative_point": "8 workers: 7,493 QPS, p99 2,733 us (lower tail than 14-worker 5,790 us; default unchanged)",
+      "note": "16 requested clamps to 14 usable cores on this host; no distinct 16-thread run exists"
+    },
+    "gt_validation_final": {
+      "command": "cargo test --release --lib stage09",
+      "exit": 0,
+      "passed": 7,
+      "failed": 0,
+      "new_cases": [
+        "non-finite query",
+        "non-finite base",
+        "wrong metric (dot-product GT on L2 corpus)"
+      ],
+      "tolerance": "|a-b| <= 1e-4 * (1 + |a|) on exact squared-L2 distance multiset"
+    },
+    "certified_artifacts": {
+      "sift1m_spill2": {
+        "restored": true,
+        "source": "results/reps/rep1/sift1m/audit_dir/20261214-200330/artifacts/sift1m.index",
+        "bytes": 170482356,
+        "sha256": "adfbe730a9aed9ee9f963a4777ec5de0656d0648e427b35c2880a8d7816f6e88"
+      },
+      "deep1m": {
+        "present": false,
+        "status": "FAIL (known) \u2014 datasets/deep1m not staged",
+        "test_disabled": false
+      },
+      "bootstrap": "scripts/bootstrap_certified_artifacts.ps1"
+    },
+    "dbpedia_final": {
+      "actual_base_vectors": 114386,
+      "directory": "datasets/dbpedia-openai-100k",
+      "display_name": "DBpedia-114k",
+      "direct_check": "703245128 bytes / 6148 bytes per record = 114386 records"
+    },
+    "competitor_harness": {
+      "script": "scripts/competitor_harness.py",
+      "screening_json": "artifacts/benchmark-credibility/competitor-screening-20261215.json",
+      "screening": true,
+      "base_vectors_used": 50000,
+      "queries_used": 200,
+      "k": 100,
+      "threads": 1,
+      "status": "PARTIAL \u2014 screening only; full SIFT-1M matched-recall runs and server engines not executed"
+    },
+    "sustained_workload": {
+      "json": "artifacts/benchmark-credibility/sustained-10min-20261215.json",
+      "status": "PASS for >=10 min; 30-60 min NOT RUN",
+      "elapsed_sec": 600.298,
+      "completed_queries": 2759686,
+      "errors": 0,
+      "qps": 4597.2,
+      "p50_us": 1875,
+      "p95_us": 7354,
+      "p99_us": 21072,
+      "max_us": 132512,
+      "recall10_mean": 0.9987965,
+      "rss_peak_mib": 207.88,
+      "rss_final_mib": 222.99,
+      "cpu_avg_pct": 63.6,
+      "note": "forced Balanced path, nprobe=96 rerank=2000, 14 workers, real SIFT-1M spill-2 index; not the burst board pipeline"
+    },
+    "ann_benchmarks_adapter": {
+      "exists": true,
+      "path": "integrations/ann-benchmarks/",
+      "status": "ADAPTER CREATED; LOCAL TEST PASSED; not submitted",
+      "local_test": "smoke_test.py against shallow clone of erikbern/ann-benchmarks: euclidean+angular, 2000x32, recall@10 1.000, PASS",
+      "ready_for_submission": false,
+      "blockers": [
+        "Docker image not built",
+        "full upstream run.py experiment not executed",
+        "explicit maintainer approval not given"
+      ]
+    },
+    "final_tests": {
+      "cargo_check_all_targets": {
+        "exit": 0
+      },
+      "cargo_test_lib_stage09": {
+        "exit": 0,
+        "passed": 7
+      },
+      "cargo_test_lib_units": {
+        "exit": 0,
+        "passed": 2
+      },
+      "cargo_test_lib_cli_results": {
+        "exit": 0,
+        "passed": 2
+      },
+      "cargo_test_locked_release": {
+        "exit": 101,
+        "lib_passed": 461,
+        "lib_failed": 1,
+        "lib_ignored": 1,
+        "failure": "engines::benchmark::tests::calibrated_headline_artifacts_exist (missing deep1m.index)",
+        "note": "cargo stopped after lib failure; remaining targets not run"
+      },
+      "cargo_build_release": {
+        "exit": 0
+      }
+    },
+    "public_docs_updated": [
+      "README.md",
+      "docs/BENCHMARKS.md",
+      "docs/ARCHITECTURE.md",
+      "docs/TUNING.md",
+      "docs/KNOWN_LIMITATIONS.md",
+      "docs/VECTOR_REQUIREMENTS.md",
+      "ROADMAP.md",
+      "funding.json",
+      "src/cli/mod.rs"
+    ],
+    "independent_validation": false
+  }
+}

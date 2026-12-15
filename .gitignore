@@ -45,3 +45,18 @@ Thumbs.db
 confidential/
 breakroom/
 maclogs*.zip
+
+# Phase 06 lightweight benchmark evidence (receipts + raw JSON/CSV/log copies).
+# Large indexes and datasets stay ignored; only small public-safe evidence is
+# re-included so receipts can be distributed with the repository.
+!/artifacts/
+/artifacts/*
+!/artifacts/benchmark-credibility/
+/artifacts/benchmark-credibility/*
+!/artifacts/benchmark-credibility/receipts/
+!/artifacts/benchmark-credibility/receipts/**
+!/artifacts/benchmark-credibility/raw/
+!/artifacts/benchmark-credibility/raw/**
+!/artifacts/benchmark-credibility/raw/**/*.log
+!/artifacts/benchmark-credibility/raw/**/*.jsonl
+!/artifacts/benchmark-credibility/*.json

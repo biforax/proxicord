@@ -1,0 +1,23 @@
+# Proxicord ANN-Benchmarks image (candidate integration).
+#
+# Build context: the upstream ann-benchmarks repository root with the
+# Proxicord source staged at install/proxicord-src:
+#
+#   git clone https://github.com/biforax/proxicord /tmp/proxicord
+#   cp -r integrations/ann-benchmarks/ann_benchmarks/algorithms/proxicord \
+#         ann-benchmarks/ann_benchmarks/algorithms/
+#   cp -r /tmp/proxicord ann-benchmarks/install/proxicord-src
+#   cd ann-benchmarks
+#   docker build -f install/Dockerfile.proxicord -t ann-benchmarks-proxicord .
+#
+# The helper binary is built from the real Proxicord Rust source; the Python
+# adapter contains no retrieval logic and no prebuilt index.
+
+FROM rust:1.94-slim AS helper-build
+WORKDIR /src
+COPY install/proxicord-src /src
+RUN cargo build --release --bin proxicord_ann_helper
+
+FROM ann-benchmarks
+COPY --from=helper-build /src/target/release/proxicord_ann_helper /usr/local/bin/proxicord_ann_helper
+ENV PROXICORD_ANN_HELPER=/usr/local/bin/proxicord_ann_helper

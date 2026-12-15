@@ -1,0 +1,24 @@
+{
+  "fixture_version": "ffi_tiny v1",
+  "fixture_source": "exports/fixture/ffi_tiny.index (500 vectors, 16 dims, 8 clusters, seed 99)",
+  "engine_version_verified": "0.2.3",
+  "index_format": "Proxicord 2.x little-endian",
+  "distance_metric": "squared L2",
+  "dimensions": 16,
+  "n_vectors": 500,
+  "query_row": 7,
+  "k": 10,
+  "expected_top3": [
+    { "rank": 1, "row": 7, "distance": 0.0 },
+    { "rank": 2, "row": 471, "distance": 0.6950048208236694 },
+    { "rank": 3, "row": 407, "distance": 0.8566117882728577 }
+  ],
+  "tolerance": {
+    "id_exact": true,
+    "distance_abs": 1e-6
+  },
+  "checksums": {
+    "sample.index": "726f6832e0e7aa787c7e41a3f721b357bc7637fa347f0ebd4264d0ccbd20c4bc",
+    "query.json": "29a9d5ea94a665568681bc19bfb14d033df8e59a78d04598968f7dc67bea41cb"
+  }
+}

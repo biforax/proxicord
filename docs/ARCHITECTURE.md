@@ -1,6 +1,6 @@
 # Proxicord — Architecture
 
-**Proxicord** is a CPU-first semantic retrieval engine designed for high recall, low latency, and memory-efficient vector search. It is the semantic retrieval layer of the **Orbmem ecosystem**: it locates relevant memories, concepts, documents, and contextual information from large vector collections. Identity continuity, timeline reconstruction, memory organization, and structural reasoning are handled by **Nemotryx** (the sibling structural-memory layer — external to this crate).
+**Proxicord** is a CPU-first semantic retrieval engine designed for high recall, low latency, and memory-efficient vector search. It is the semantic retrieval layer of the **Biforax ecosystem**: it locates relevant memories, concepts, documents, and contextual information from large vector collections. Identity continuity, timeline reconstruction, memory organization, and structural reasoning are handled by **Nemotryx** (the sibling structural-memory layer — external to this crate).
 
 *Status: **production-oriented, actively developed.** Benchmark methodology and certified results are in `docs/BENCHMARKS.md`; every number in this document comes from a real run.*
 
@@ -109,8 +109,8 @@ The certified per-dataset operating points are the **engine's default configurat
 | Dataset | nprobe | rerank | subdim | spill | residual | Certified board |
 |---|---|---|---|---|---|---|
 | deep1m | 192 | 4000 | 8 | 1 | false | 8/9 — 0.997 / 0.9957 / 0.99173 (re-anchored 2026-11-14), ~11.4k QPS quiet-window |
-| sift1m | 96 | 2000 | 8 | **2** | false | 8/9 — 0.99 / 0.9983 / 0.99213, ~12.6-13.6k QPS (spill-2 build) |
-| dbpedia-openai | 256 | 4000 | 24 | 1 | false | recall triple reached (1536-d physics walls disclosed) |
+| sift1m | 96 | 2000 | 8 | **2** | false | 8/9 — 0.99 / 0.9983 / 0.99213; historical snapshot ~12.6–13.6k QPS; current 5-rep median 10,010 QPS (2026-12-14) |
+| dbpedia-openai (DBpedia-114k, 114,386 base) | 256 | 4000 | 24 | 1 | false | recall triple reached (1536-d physics walls disclosed) |
 | gist1m | 192 | 3000 | 16 | 1 | false | recall triple reached (960-d physics walls disclosed) |
 | glove-norm | 128 | 2000 | 8 | 1 | false | measured calibrated point |
 | deep1b | 128 | 2000 | 8 | 1 | false | measured calibrated point |
@@ -245,17 +245,17 @@ Comparability notes (quoted honestly): the baseline anchor and the dims=24 arm s
 
 ## Memory Model
 
-Compressed codes (PQ8: 12-64 B/vec) + F16 exact-rerank store (2 B/dim) + mmap'd sidecars. Certified memory boards: DEEP1M 201 MB resident / 276 RSS · SIFT1M 163 / 206 (with spilling). Disclosed physics walls: 1536-d dbpedia (351 MB F16 store alone) and 960-d gist (1.84 GB) exceed any 300 MB budget — measured, documented, not hidden.
+Compressed codes (PQ8: 12-64 B/vec) + F16 exact-rerank store (2 B/dim) + mmap'd sidecars. Current SIFT-1M five-run median final RSS is 203.59 MiB (peak 779.73 MiB); historical memory-board snapshot: DEEP1M 201 MB resident / 276 RSS · SIFT1M 163 / 206 (with spilling) — HISTORICAL UNVERIFIED. Disclosed physics walls: 1536-d DBpedia-114k (351 MB F16 store alone) and 960-d gist (1.84 GB) exceed any 300 MB budget — measured, documented, not hidden.
 
 ---
 
-## Certified Boards (16 W, Intel Ultra 7 255H, 14 workers)
+## Certified Boards (16 W, Intel Ultra 7 255H, 14 workers — historical snapshot where marked)
 
 | Dataset | dim | Point | Board | recall@1/@10/@100 | QPS | Walls |
 |---|---|---|---|---|---|---|
 | DEEP1M | 96 | np192/rr4000 | **8/9** | 0.997/0.9957/0.99173 (re-anchored) | ~11.4k (quiet 16 W) | max tail (scheduling class) |
-| SIFT1M | 128 | np96/rr2000 spill2 | **8/9** | 0.99/0.9983/0.9921 | 13,599 | max tail (same class) |
-| DBPEDIA (openai) | 1536 | np320/rr5000 s24 | 3/9 + physics | 0.995/0.9957/0.9920 | 2,359 | F16 store 351 MB; QPS frontier 2.1-2.4k |
+| SIFT1M | 128 | np96/rr2000 spill2 | **8/9** | 0.99/0.9983/0.9921 | 13,599 (historical); 10,010 (5-rep median, 2026-12-14) | max tail (same class) |
+| DBPEDIA-114k (openai) | 1536 | np320/rr5000 s24 | 3/9 + physics | 0.995/0.9957/0.9920 | 2,359 (historical) | F16 store 351 MB; QPS frontier 2.1-2.4k |
 | GIST1M | 960 | np192/rr3000 s16 | 3/9 + physics | 0.994/0.9936/0.9911 | 1,375 | F16 store 1.84 GB; scan 5-8x |
 | GLOVE-NORM | 100 | np128/rr2000 | 6/9 | 0.94/0.924/0.864 | 14,216 | angular ceiling 0.9670 (20-pt grid) |
 
@@ -267,7 +267,7 @@ The recall triple (all three >= 0.99) passes on 4 of 6 datasets. Every miss carr
 
 ---
 
-## Role Within Orbmem
+## Role Within Biforax
 
 ```text
 User Query

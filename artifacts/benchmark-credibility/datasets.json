@@ -1,0 +1,45 @@
+{
+  "generated_at": "2026-12-14",
+  "datasets": [
+    {
+      "id": "sift1m",
+      "name": "SIFT-1M (TEXMEX)",
+      "source_url": "ftp://ftp.irisa.fr/local/texmex/corpus/sift.tar.gz",
+      "source_revision": "TEXMEX corpus (md5 b23d1b3b2ee8469d819b61ca900ef0ed)",
+      "license": "Research use (TEXMEX corpus terms)",
+      "base_vectors": 1000000,
+      "query_vectors": 10000,
+      "dimensions": 128,
+      "metric": "squared L2",
+      "numeric": "float32",
+      "ground_truth": "exact top-100 (sift_groundtruth.ivecs)",
+      "files": {
+        "sift_base.fvecs": {"bytes": 516000000, "sha256": "21f66e2975057b5728ba56de1c825bac4f4d89d596609ae985741c6242631816"},
+        "sift_query.fvecs": {"bytes": 5160000, "sha256": "f7fc9be140accdfd64116c2fa2365ecdb69b8f084970c6b0532db5ff79ac8fdc"},
+        "sift_groundtruth.ivecs": {"bytes": 4040000, "sha256": "2b71de0a8d5a83e6a84eec3e23fb8b611d8801dd9b3a6cd62f070ab65ea65f4f"}
+      }
+    },
+    {
+      "id": "dbpedia-openai-114k",
+      "name": "DBpedia-OpenAI (first 3 of 26 shards)",
+      "source_url": "https://huggingface.co/datasets/KShivendu/dbpedia-entities-openai-1M",
+      "source_revision": "shards train-00000/00001/00002 of 00026",
+      "license": "see upstream Hugging Face dataset card",
+      "base_vectors": 114386,
+      "query_vectors": 1000,
+      "dimensions": 1536,
+      "metric": "squared L2 over unit-normalized vectors (equivalent to cosine ordering)",
+      "numeric": "float32 (cast from float64)",
+      "ground_truth": "exact top-100 cosine (dbpedia_openai_gt.ivecs)",
+      "parquet_rows_total": 115386,
+      "held_out_queries": 1000,
+      "seed": 42,
+      "files": {
+        "dbpedia_openai_base.fvecs": {"bytes": 703245128, "sha256": "3f9785d3b0330f81cdb62a2d3070dca6fa7b13ea37976571d4e86677eb68dd99"},
+        "dbpedia_openai_query.fvecs": {"bytes": 6148000, "sha256": "7d8feb36167e855d286542200b124d8861505b3e8e9a0eea8320f48256d2d"},
+        "dbpedia_openai_gt.ivecs": {"bytes": 404000, "sha256": "143953871171032cd350464d07d5b44a54db7c20cc22354718d04c76ae4585d7"}
+      },
+      "note": "Upstream repo is named *-1M but only the first 3 shards (115,386 rows) were downloaded; 114,386 base + 1,000 held-out queries. Do not describe this subset as 1M."
+    }
+  ]
+}

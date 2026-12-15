@@ -1,0 +1,14 @@
+float:
+  any:
+  - base_args: ['@metric']
+    constructor: Proxicord
+    disabled: false
+    docker_tag: ann-benchmarks-proxicord
+    module: ann_benchmarks.algorithms.proxicord
+    name: proxicord
+    run_groups:
+      build-2048:
+        # constructor args after @metric: [nlist, spill, subdim]
+        args: [[2048, 2, 8]]
+        # query args: Cartesian product of nprobe x rerank
+        query_args: [[64, 96, 128, 192], [1000, 2000, 4000]]

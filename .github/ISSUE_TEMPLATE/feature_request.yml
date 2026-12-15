@@ -6,14 +6,36 @@ body:
   - type: textarea
     id: problem
     attributes:
-      label: Problem / Use Case
+      label: Problem Statement
       description: What problem are you trying to solve?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed Solution
-      description: Describe the API, CLI flag, or behavior you would like to see.
+      label: Proposed Functionality
+      description: Describe the API, CLI flag, or behavior you would like.
     validations:
       required: true
+  - type: textarea
+    id: usecase
+    attributes:
+      label: Expected Use Case
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Existing Workaround
+  - type: textarea
+    id: perf
+    attributes:
+      label: Performance Implications
+  - type: textarea
+    id: compat
+    attributes:
+      label: Compatibility Considerations
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Potential Alternatives
