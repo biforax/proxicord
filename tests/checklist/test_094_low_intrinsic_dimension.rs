@@ -71,7 +71,7 @@ fn item_094_low_intrinsic_dim_isometry_and_exactness() {
     let budget = exact_budget(built, n);
 
     // The isometry survives: engine distance == 10D f64 truth.
-    let qa = &vectors[0 * d_emb..1 * d_emb];
+    let qa = &vectors[0..d_emb];
     for i in 1..20 {
         let got = index.rerank().dist(i as u32, qa);
         let want = l2sq_f64(&src[i * d_in..(i + 1) * d_in], &src[..d_in]);
