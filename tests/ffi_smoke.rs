@@ -20,6 +20,7 @@ use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryA};
 type LibHandle = isize; // windows-sys 0.52 HMODULE
 
 #[cfg(not(windows))]
+#[derive(Clone, Copy)]
 struct LibHandle(std::ptr::NonNull<()>);
 
 // Symbols resolved at runtime.
