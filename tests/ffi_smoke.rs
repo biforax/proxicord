@@ -61,7 +61,7 @@ unsafe fn symbol(lib: LibHandle, name: &str) -> Result<*const (), String> {
 #[cfg(not(windows))]
 unsafe fn symbol(lib: LibHandle, name: &str) -> Result<*const (), String> {
     let c = std::ffi::CString::new(name).unwrap();
-    let p = libc::dlsym(lib.0.as_ptr(), c.as_ptr());
+    let p = libc::dlsym(lib.0.as_ptr() as *mut std::ffi::c_void, c.as_ptr());
     if p.is_null() {
         return Err(format!("dlsym({name}) failed"));
     }
