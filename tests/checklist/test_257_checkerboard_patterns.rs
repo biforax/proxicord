@@ -46,7 +46,10 @@ fn item_257_checkerboard_patterns() {
     let mut content_counts: std::collections::HashMap<Vec<u32>, usize> =
         std::collections::HashMap::new();
     for i in 0..n {
-        let key: Vec<u32> = vectors[i * dim..(i + 1) * dim].iter().map(|f| f.to_bits()).collect();
+        let key: Vec<u32> = vectors[i * dim..(i + 1) * dim]
+            .iter()
+            .map(|f| f.to_bits())
+            .collect();
         *content_counts.entry(key).or_insert(0) += 1;
     }
     for i in (0..n).step_by(61) {

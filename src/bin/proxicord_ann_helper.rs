@@ -68,13 +68,9 @@ fn cmd_build(args: &[String]) -> Result<(), String> {
         }
     }
     cfg.index.spill = parse_usize(args, "--spill", 1).clamp(1, 2);
-    let index = proxicord::engines::index::IvfIndex::build(
-        &f.data,
-        f.dim,
-        &cfg,
-        RerankPrecision::Auto,
-    )
-    .map_err(|e| format!("index build: {e}"))?;
+    let index =
+        proxicord::engines::index::IvfIndex::build(&f.data, f.dim, &cfg, RerankPrecision::Auto)
+            .map_err(|e| format!("index build: {e}"))?;
     if let Some(parent) = std::path::Path::new(&out_path).parent() {
         if !parent.as_os_str().is_empty() {
             std::fs::create_dir_all(parent).map_err(|e| format!("create out dir: {e}"))?;
@@ -142,8 +138,13 @@ fn cmd_serve(args: &[String]) -> Result<(), String> {
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| "bad vector component".to_string())?;
         if vec.len() != index.dim {
-            writeln!(stdout, "ERR query dim {} != index dim {}", vec.len(), index.dim)
-                .map_err(|e| e.to_string())?;
+            writeln!(
+                stdout,
+                "ERR query dim {} != index dim {}",
+                vec.len(),
+                index.dim
+            )
+            .map_err(|e| e.to_string())?;
             stdout.flush().map_err(|e| e.to_string())?;
             continue;
         }
@@ -170,12 +171,7 @@ fn cmd_serve(args: &[String]) -> Result<(), String> {
         qid += 1;
         match execution.execute(&index, routing, &q, Some(ExecutionPath::Balanced)) {
             Ok(res) => {
-                let ids: Vec<String> = res
-                    .hits
-                    .iter()
-                    .take(k)
-                    .map(|c| c.id.to_string())
-                    .collect();
+                let ids: Vec<String> = res.hits.iter().take(k).map(|c| c.id.to_string()).collect();
                 writeln!(stdout, "{}", ids.join(" ")).map_err(|e| e.to_string())?;
             }
             Err(e) => {
@@ -275,10 +271,22 @@ fn process_cpu_times_us() -> Option<(u64, u64, u64)> {
     use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
     unsafe {
         let handle = GetCurrentProcess();
-        let mut creation = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
-        let mut exit = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
-        let mut kernel = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
-        let mut user = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+        let mut creation = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 0,
+        };
+        let mut exit = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 0,
+        };
+        let mut kernel = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 0,
+        };
+        let mut user = FILETIME {
+            dwLowDateTime: 0,
+            dwHighDateTime: 0,
+        };
         if GetProcessTimes(handle, &mut creation, &mut exit, &mut kernel, &mut user) == 0 {
             return None;
         }
@@ -298,8 +306,7 @@ fn process_cpu_times_us() -> Option<(u64, u64, u64)> {
     let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
     let after_paren = stat.rsplit(')').next()?.trim();
     let fields: Vec<&str> = after_paren.split_whitespace().collect();
-    let ticks: u64 =
-        fields.get(11)?.parse::<u64>().ok()? + fields.get(12)?.parse::<u64>().ok()?;
+    let ticks: u64 = fields.get(11)?.parse::<u64>().ok()? + fields.get(12)?.parse::<u64>().ok()?;
     let tick_us = ticks * (1_000_000 / 100);
     let wall = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -332,7 +339,10 @@ fn cmd_sustain(args: &[String]) -> Result<(), String> {
     let gt = load_ivecs(std::path::Path::new(&gt_path), Some(queries.n))
         .map_err(|e| format!("load gt: {e}"))?;
     if queries.dim != index.dim {
-        return Err(format!("query dim {} != index dim {}", queries.dim, index.dim));
+        return Err(format!(
+            "query dim {} != index dim {}",
+            queries.dim, index.dim
+        ));
     }
     if gt.n < queries.n {
         return Err(format!("gt has {} rows for {} queries", gt.n, queries.n));
@@ -409,9 +419,7 @@ fn cmd_sustain(args: &[String]) -> Result<(), String> {
                 let mut seq: u64 = 0;
                 let mut local_done: u64 = 0;
                 loop {
-                    if stop.load(Ordering::Relaxed)
-                        || std::time::Instant::now() >= deadline
-                    {
+                    if stop.load(Ordering::Relaxed) || std::time::Instant::now() >= deadline {
                         break;
                     }
                     let i = (seq % n_queries as u64) as usize;
@@ -464,7 +472,9 @@ fn cmd_sustain(args: &[String]) -> Result<(), String> {
         let mut recall_sum = 0.0f64;
         let mut total_samples: u64 = 0;
         for h in handles {
-            let (lats, errs, rsum, seq) = h.join().unwrap_or_else(|_| (Vec::new(), vec!["worker panicked".into()], 0.0, 0));
+            let (lats, errs, rsum, seq) = h
+                .join()
+                .unwrap_or_else(|_| (Vec::new(), vec!["worker panicked".into()], 0.0, 0));
             total_samples += seq;
             recall_sum += rsum;
             all_lats.extend(lats);
@@ -482,7 +492,9 @@ fn cmd_sustain(args: &[String]) -> Result<(), String> {
         (Some((k0, u0, w0)), Some((k1, u1, w1))) => {
             let busy = (k1 + u1).saturating_sub(k0 + u0);
             let wall = (w1.saturating_sub(w0)).max(1);
-            let cores = std::thread::available_parallelism().map(|n| n.get() as u64).unwrap_or(1);
+            let cores = std::thread::available_parallelism()
+                .map(|n| n.get() as u64)
+                .unwrap_or(1);
             busy as f64 / (wall as f64 * cores as f64) * 100.0
         }
         _ => 0.0,
@@ -527,8 +539,11 @@ fn cmd_sustain(args: &[String]) -> Result<(), String> {
             std::fs::create_dir_all(parent).map_err(|e| format!("create out dir: {e}"))?;
         }
     }
-    std::fs::write(&out_path, serde_json::to_string_pretty(&out).map_err(|e| e.to_string())?)
-        .map_err(|e| format!("write {out_path}: {e}"))?;
+    std::fs::write(
+        &out_path,
+        serde_json::to_string_pretty(&out).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| format!("write {out_path}: {e}"))?;
     println!(
         "sustained: elapsed={:.1}s queries={} qps={:.1} p50={}us p99={}us recall@10={:.4} rss_peak={:.2}MiB errors={}",
         elapsed, total_samples, total_samples as f64 / elapsed.max(1e-9),

@@ -114,12 +114,22 @@ impl CompositeSignal {
 
     /// Normalized selection value in [0, 1]: clamp((w.x - s_lo) / (s_hi -
     /// s_lo)). Pure, deterministic, total (degenerate ranges clamp to 0).
-    pub fn normalized(&self, difficulty: f32, inverse_concentration: f32, log_norm: f32, top16_cv: f32) -> f32 {
+    pub fn normalized(
+        &self,
+        difficulty: f32,
+        inverse_concentration: f32,
+        log_norm: f32,
+        top16_cv: f32,
+    ) -> f32 {
         if !self.s_lo.is_finite() || !self.s_hi.is_finite() || self.s_hi <= self.s_lo {
             return 0.0;
         }
         let x = [
-            if difficulty.is_finite() { difficulty } else { 0.0 },
+            if difficulty.is_finite() {
+                difficulty
+            } else {
+                0.0
+            },
             if inverse_concentration.is_finite() {
                 inverse_concentration
             } else {
@@ -233,12 +243,16 @@ impl PolicyTable {
                 .then(a.rr.cmp(&b.rr))
         });
         if !esc_margin_ratio.is_finite() || esc_margin_ratio < 0.0 {
-            return Err(format!("esc_margin_ratio must be finite >= 0, got {esc_margin_ratio}"));
+            return Err(format!(
+                "esc_margin_ratio must be finite >= 0, got {esc_margin_ratio}"
+            ));
         }
         if esc_lists == 0 {
             // 0 would mean "escalate unconditionally" in the M4.5 semantics —
             // exactly the collapse the table exists to prevent.
-            return Err("esc_lists must be >= 1 (a huge value disables the spread trigger)".to_string());
+            return Err(
+                "esc_lists must be >= 1 (a huge value disables the spread trigger)".to_string(),
+            );
         }
         for (i, b) in bands.iter().enumerate() {
             if !b.difficulty_max.is_finite() || b.difficulty_max <= 0.0 || b.difficulty_max > 1.0 {
@@ -248,7 +262,10 @@ impl PolicyTable {
                 ));
             }
             if b.np == 0 || b.rr == 0 {
-                return Err(format!("band {i}: np and rr must be >= 1, got np={} rr={}", b.np, b.rr));
+                return Err(format!(
+                    "band {i}: np and rr must be >= 1, got np={} rr={}",
+                    b.np, b.rr
+                ));
             }
             if i > 0 {
                 let prev = &bands[i - 1];
@@ -273,9 +290,9 @@ impl PolicyTable {
         // invariant needs esc_rerank >= every exact_top), and the fitted
         // ratio/lists must be well-formed.
         if let Some(esc) = &escalation {
-            let (min_np, min_rr) = bands
-                .iter()
-                .fold((usize::MAX, usize::MAX), |(a, b), x| (a.min(x.np), b.min(x.rr)));
+            let (min_np, min_rr) = bands.iter().fold((usize::MAX, usize::MAX), |(a, b), x| {
+                (a.min(x.np), b.min(x.rr))
+            });
             if esc.np < min_np || esc.rr < min_rr {
                 return Err(format!(
                     "escalation ceiling (np {}, rr {}) is below some band's phase-1 (min np {min_np}, rr {min_rr})",
@@ -501,10 +518,7 @@ impl OracleMap {
 ///   * `Ok(Some(table))` — the lane is ON with a validated table.
 ///   * `Err(msg)` — the lane was REQUESTED but the table is missing/broken:
 ///     the caller fails open to the default lane and warns once.
-fn resolve_lane(
-    enabled: bool,
-    table_path: Option<&str>,
-) -> Result<Option<PolicyTable>, String> {
+fn resolve_lane(enabled: bool, table_path: Option<&str>) -> Result<Option<PolicyTable>, String> {
     if !enabled {
         return Ok(None);
     }
@@ -513,8 +527,8 @@ fn resolve_lane(
     };
     let raw = std::fs::read_to_string(path)
         .map_err(|e| format!("policy table '{path}' unreadable: {e}"))?;
-    let table: PolicyTable =
-        serde_json::from_str(&raw).map_err(|e| format!("policy table '{path}' unparseable: {e}"))?;
+    let table: PolicyTable = serde_json::from_str(&raw)
+        .map_err(|e| format!("policy table '{path}' unparseable: {e}"))?;
     PolicyTable::build(
         table.bands,
         table.esc_margin_ratio,
@@ -523,7 +537,7 @@ fn resolve_lane(
         table.escalation,
     )
     .map(Some)
-        .map_err(|e| format!("policy table '{path}' invalid: {e}"))
+    .map_err(|e| format!("policy table '{path}' invalid: {e}"))
 }
 
 fn resolve_oracle(path: Option<&str>) -> Result<Option<OracleMap>, String> {
@@ -548,7 +562,12 @@ static EXACT_HATCH: OnceLock<Option<(f32, bool)>> = OnceLock::new();
 
 fn env_flag(name: &str) -> bool {
     std::env::var(name)
-        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "on" | "yes"))
+        .map(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "on" | "yes"
+            )
+        })
         .unwrap_or(false)
 }
 
@@ -659,7 +678,11 @@ mod tests {
     #[test]
     fn select_is_deterministic_and_edges_inclusive() {
         let t = PolicyTable::build(
-            vec![band(0.45, 64, 1000), band(0.8, 128, 2000), band(1.0, 192, 4000)],
+            vec![
+                band(0.45, 64, 1000),
+                band(0.8, 128, 2000),
+                band(1.0, 192, 4000),
+            ],
             0.25,
             1_000_000,
             None,
@@ -740,7 +763,9 @@ mod tests {
         // esc_lists 0 = the unconditional-escalation collapse; rejected.
         assert!(PolicyTable::build(vec![band(1.0, 64, 1000)], 0.25, 0, None, None).is_err());
         // Negative esc_margin_ratio; rejected.
-        assert!(PolicyTable::build(vec![band(1.0, 64, 1000)], -0.1, 1_000_000, None, None).is_err());
+        assert!(
+            PolicyTable::build(vec![band(1.0, 64, 1000)], -0.1, 1_000_000, None, None).is_err()
+        );
     }
 
     #[test]
@@ -754,7 +779,8 @@ mod tests {
         )
         .unwrap();
         assert_eq!(t.top_band_threshold(), 0.7);
-        let single = PolicyTable::build(vec![band(1.0, 64, 1000)], 0.25, 1_000_000, None, None).unwrap();
+        let single =
+            PolicyTable::build(vec![band(1.0, 64, 1000)], 0.25, 1_000_000, None, None).unwrap();
         assert_eq!(single.top_band_threshold(), 0.0);
     }
 
@@ -772,13 +798,25 @@ mod tests {
             points: vec![[96, 2000], [0, 0]],
         };
         // qid 0: oracle point wins over the difficulty band.
-        assert_eq!(t.select_with_oracle(0, 0.9, 0.5, 1.0, 0.5, Some(&m)), (96, 2000));
+        assert_eq!(
+            t.select_with_oracle(0, 0.9, 0.5, 1.0, 0.5, Some(&m)),
+            (96, 2000)
+        );
         // qid 1: zero entry filtered -> policy band.
-        assert_eq!(t.select_with_oracle(1, 0.9, 0.5, 1.0, 0.5, Some(&m)), (192, 4000));
+        assert_eq!(
+            t.select_with_oracle(1, 0.9, 0.5, 1.0, 0.5, Some(&m)),
+            (192, 4000)
+        );
         // Out of range -> policy band.
-        assert_eq!(t.select_with_oracle(99, 0.1, 0.5, 1.0, 0.5, Some(&m)), (64, 1000));
+        assert_eq!(
+            t.select_with_oracle(99, 0.1, 0.5, 1.0, 0.5, Some(&m)),
+            (64, 1000)
+        );
         // No map -> pure policy.
-        assert_eq!(t.select_with_oracle(0, 0.1, 0.5, 1.0, 0.5, None), (64, 1000));
+        assert_eq!(
+            t.select_with_oracle(0, 0.1, 0.5, 1.0, 0.5, None),
+            (64, 1000)
+        );
     }
 
     #[test]
@@ -803,7 +841,9 @@ mod tests {
         // Valid table -> Ok(Some).
         let p = dir.join("good_table.json");
         std::fs::write(&p, r#"{"bands":[{"difficulty_max":0.5,"np":64,"rr":1000},{"difficulty_max":1.0,"np":192,"rr":4000}],"esc_margin_ratio":0.25,"esc_lists":1000000}"#).unwrap();
-        let t = resolve_lane(true, Some(p.to_str().unwrap())).unwrap().unwrap();
+        let t = resolve_lane(true, Some(p.to_str().unwrap()))
+            .unwrap()
+            .unwrap();
         assert_eq!(t.max_band().rr, 4000);
     }
 
@@ -815,7 +855,11 @@ mod tests {
 
     fn three_band_table() -> PolicyTable {
         PolicyTable::build(
-            vec![band(0.45, 64, 1000), band(0.8, 128, 2000), band(1.0, 192, 4000)],
+            vec![
+                band(0.45, 64, 1000),
+                band(0.8, 128, 2000),
+                band(1.0, 192, 4000),
+            ],
             0.25,
             1_000_000,
             None,
@@ -886,7 +930,11 @@ mod tests {
         // Band i covers (edge[i-1], edge[i]] — inclusive upper edge.
         let expect = |d: f32| -> (usize, usize, usize) {
             let b = t.choose_band(d);
-            (b.np, b.rr, t.bands.iter().position(|x| std::ptr::eq(x, b)).unwrap())
+            (
+                b.np,
+                b.rr,
+                t.bands.iter().position(|x| std::ptr::eq(x, b)).unwrap(),
+            )
         };
         let mut table: Vec<String> = Vec::new();
         for (i, edge) in t.bands.iter().map(|b| b.difficulty_max).enumerate() {
@@ -897,7 +945,9 @@ mod tests {
             ];
             for (name, d) in cases {
                 let (np, rr, idx) = expect(d);
-                table.push(format!("{name:<16} d={d:e} -> band {idx} (np={np}, rr={rr})"));
+                table.push(format!(
+                    "{name:<16} d={d:e} -> band {idx} (np={np}, rr={rr})"
+                ));
                 if name.ends_with("exact") {
                     // Exactly at the edge: THIS band (inclusive upper edge).
                     assert_eq!(idx, i, "exact edge {edge:e} must select band {i}");
@@ -926,7 +976,9 @@ mod tests {
         ];
         for (name, d, want) in specials {
             let (np, rr, idx) = expect(d);
-            table.push(format!("{name:<16} d={d:e} -> band {idx} (np={np}, rr={rr})"));
+            table.push(format!(
+                "{name:<16} d={d:e} -> band {idx} (np={np}, rr={rr})"
+            ));
             assert_eq!(idx, want, "special {name} must map to band {want}");
         }
         eprintln!("[adaptive_op boundary battery]");
@@ -998,7 +1050,9 @@ mod tests {
                 rr: 4000,
                 margin_ratio: 0.18,
                 lists: 1_000_000,
-                max_concurrent: 0, wait_us: 0}),
+                max_concurrent: 0,
+                wait_us: 0,
+            }),
         )
         .unwrap();
         let back: PolicyTable = serde_json::from_str(&serde_json::to_string(&t).unwrap()).unwrap();
@@ -1006,14 +1060,8 @@ mod tests {
         // The wiring helper hands out the FITTED ceiling + threshold.
         assert_eq!(t.escalation_of(0), (192, 4000, 1_000_000, 0.18));
         // Without the block: the legacy max-band ceiling.
-        let t2 = PolicyTable::build(
-            vec![band(1.0, 64, 2000)],
-            0.25,
-            1_000_000,
-            None,
-            None,
-        )
-        .unwrap();
+        let t2 =
+            PolicyTable::build(vec![band(1.0, 64, 2000)], 0.25, 1_000_000, None, None).unwrap();
         assert_eq!(t2.escalation_of(0), (64, 2000, 1_000_000, 0.25));
     }
 
@@ -1045,7 +1093,9 @@ mod tests {
                 rr: 4000,
                 margin_ratio: 0.72,
                 lists: 1_000_000,
-                max_concurrent: 0, wait_us: 0}),
+                max_concurrent: 0,
+                wait_us: 0,
+            }),
         )
         .unwrap();
         assert_eq!(t.widest_rr(), 4000);
@@ -1060,7 +1110,9 @@ mod tests {
                 rr: 4000,
                 margin_ratio: 0.72,
                 lists: 1_000_000,
-                max_concurrent: 0, wait_us: 0}),
+                max_concurrent: 0,
+                wait_us: 0,
+            }),
         )
         .unwrap();
         assert_eq!(t.widest_rr(), 4000);
@@ -1079,7 +1131,9 @@ mod tests {
                 rr: 4000,
                 margin_ratio: 0.2,
                 lists: 1_000_000,
-                max_concurrent: 0, wait_us: 0}),
+                max_concurrent: 0,
+                wait_us: 0
+            }),
         )
         .is_err());
         assert!(PolicyTable::build(
@@ -1092,7 +1146,9 @@ mod tests {
                 rr: 2000,
                 margin_ratio: 0.2,
                 lists: 1_000_000,
-                max_concurrent: 0, wait_us: 0}),
+                max_concurrent: 0,
+                wait_us: 0
+            }),
         )
         .is_err());
         // Negative ratio: rejected.
@@ -1106,7 +1162,9 @@ mod tests {
                 rr: 4000,
                 margin_ratio: -0.5,
                 lists: 1_000_000,
-                max_concurrent: 0, wait_us: 0}),
+                max_concurrent: 0,
+                wait_us: 0
+            }),
         )
         .is_err());
         // Monotone with the block present (a multi-band table under one
@@ -1121,7 +1179,9 @@ mod tests {
                 rr: 4000,
                 margin_ratio: 0.2,
                 lists: 1_000_000,
-                max_concurrent: 0, wait_us: 0}),
+                max_concurrent: 0,
+                wait_us: 0
+            }),
         )
         .is_ok());
     }

@@ -337,9 +337,7 @@ fn assign_roles(reports: &mut Vec<(String, RoleReport)>) {
         .iter()
         .enumerate()
         .filter(|(_, (_, r))| {
-            r.format.starts_with("fvecs")
-                && r.records.is_some()
-                && r.records.unwrap_or(0) > 0
+            r.format.starts_with("fvecs") && r.records.is_some() && r.records.unwrap_or(0) > 0
         })
         .max_by_key(|(_, (_, r))| r.records.unwrap_or(0))
         .map(|(i, _)| i);
@@ -444,7 +442,9 @@ fn assign_roles(reports: &mut Vec<(String, RoleReport)>) {
                     || r.file.to_ascii_lowercase().contains("ground_truth"));
             if r.format.starts_with("ivecs") || claimed_gt {
                 let name = r.file.to_ascii_lowercase();
-                if name.contains("gt") || name.contains("groundtruth") || name.contains("ground_truth")
+                if name.contains("gt")
+                    || name.contains("groundtruth")
+                    || name.contains("ground_truth")
                 {
                     *hint = "gt".into();
                     r.role = if was_truncated && !r.format.starts_with("ivecs") {

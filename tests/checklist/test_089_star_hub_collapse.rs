@@ -23,7 +23,11 @@ fn star(n_rim: usize, d: usize, seed: u64) -> Vec<f32> {
         for _ in 0..d {
             row_v.push(lcg(&mut s));
         }
-        let norm: f64 = row_v.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>().sqrt();
+        let norm: f64 = row_v
+            .iter()
+            .map(|x| (*x as f64) * (*x as f64))
+            .sum::<f64>()
+            .sqrt();
         for (j, x) in row_v.iter().enumerate() {
             v[i * d + j] = (*x as f64 / norm) as f32;
         }
@@ -41,7 +45,10 @@ fn item_089_hub_collapse_does_not_stall() {
     let t0 = Instant::now();
     let index = build(&vectors, d, &cfg);
     let build_ms = t0.elapsed().as_millis();
-    assert!(build_ms < 60_000, "the star corpus build must stay bounded ({build_ms}ms)");
+    assert!(
+        build_ms < 60_000,
+        "the star corpus build must stay bounded ({build_ms}ms)"
+    );
 
     let engine = RetrievalEngine::new(cfg.pipeline.clone());
     let budget = exact_budget(nlist_built(&index, d), n);
@@ -55,16 +62,27 @@ fn item_089_hub_collapse_does_not_stall() {
     let t = Instant::now();
     let hits = search_exact(&index, &engine, &budget, &q0, n);
     let center_us = t.elapsed().as_micros();
-    assert_eq!(hits.len(), n, "the center's K=N query must return the whole star");
+    assert_eq!(
+        hits.len(),
+        n,
+        "the center's K=N query must return the whole star"
+    );
     assert_eq!(hits[0].0, 0, "the center is rank 1 for its own query");
     assert_eq!(hits[0].1, 0.0, "self distance exactly 0");
     for (id, dist) in hits.iter().skip(1) {
         assert!(*id as usize >= 1, "every other answer is a rim point");
-        assert!((1.0 - *dist).abs() < 1e-2, "every rim point sits at d2~1.0 (got {dist})");
+        assert!(
+            (1.0 - *dist).abs() < 1e-2,
+            "every rim point sits at d2~1.0 (got {dist})"
+        );
     }
     let mut ids: Vec<u32> = hits.iter().skip(1).map(|h| h.0).collect();
     ids.sort_unstable();
-    assert_eq!(ids, (1..n as u32).collect::<Vec<u32>>(), "the rim IS the answer");
+    assert_eq!(
+        ids,
+        (1..n as u32).collect::<Vec<u32>>(),
+        "the rim IS the answer"
+    );
 
     // Rim self-retrieval (sampled): the sphere geometry doesn't strand rows.
     for qi in [1usize, rim / 2, rim] {

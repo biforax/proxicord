@@ -43,10 +43,7 @@ fn mismatched_queries_are_refused_by_the_execution_funnel() {
     let cfg = fast_cfg(4000, d);
     let index = build(&vectors, d, &cfg);
     let routing = RoutingEngine::new(cfg.routing.clone());
-    let execution = ExecutionEngine::new(
-        RetrievalEngine::new(cfg.pipeline.clone()),
-        cfg.clone(),
-    );
+    let execution = ExecutionEngine::new(RetrievalEngine::new(cfg.pipeline.clone()), cfg.clone());
     for (label, len) in [("D-1", d - 1), ("D+1", d + 1)] {
         let q = vectors[..len].to_vec();
         let err = execution
@@ -59,7 +56,12 @@ fn mismatched_queries_are_refused_by_the_execution_funnel() {
     }
     // The funnel still answers a healthy query afterwards.
     let ok = execution
-        .execute(&index, &routing, &Query::new(2, vectors[..d].to_vec(), 10), None)
+        .execute(
+            &index,
+            &routing,
+            &Query::new(2, vectors[..d].to_vec(), 10),
+            None,
+        )
         .expect("healthy query must answer");
     assert_eq!(ok.hits.len(), 10);
     assert_eq!(ok.hits[0].id, 0);
@@ -72,10 +74,7 @@ fn a_mismatched_batch_item_is_refused_per_item_without_dragging_the_batch() {
     let cfg = fast_cfg(4000, d);
     let index = build(&vectors, d, &cfg);
     let routing = RoutingEngine::new(cfg.routing.clone());
-    let execution = ExecutionEngine::new(
-        RetrievalEngine::new(cfg.pipeline.clone()),
-        cfg.clone(),
-    );
+    let execution = ExecutionEngine::new(RetrievalEngine::new(cfg.pipeline.clone()), cfg.clone());
     let row = |i: usize| vectors[i * d..(i + 1) * d].to_vec();
     let batch = vec![
         Query::new(0, row(0), 10),
@@ -88,7 +87,10 @@ fn a_mismatched_batch_item_is_refused_per_item_without_dragging_the_batch() {
     assert_eq!(out.len(), 5, "per-item results in input order");
     for bad in [1usize, 3] {
         match &out[bad] {
-            Ok(r) => panic!("mismatched item {bad} must not fabricate an Ok ({} hits)", r.hits.len()),
+            Ok(r) => panic!(
+                "mismatched item {bad} must not fabricate an Ok ({} hits)",
+                r.hits.len()
+            ),
             Err(e) => assert!(
                 e.contains("!= index dim"),
                 "item {bad}: refusal must name the mismatch, got: {e}"

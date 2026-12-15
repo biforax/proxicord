@@ -27,7 +27,10 @@ fn item_099_k100_recall1_and_wellformed() {
         assert_wellformed(&hits, 100, n);
         let truth = brute_f64(&vectors, d, &q, 100);
         let rec = recall_at(&hits, &truth.iter().map(|t| t.0).collect::<Vec<_>>());
-        assert_eq!(rec, 1.0, "top-100 must be exact under the exact budget (query {qi})");
+        assert_eq!(
+            rec, 1.0,
+            "top-100 must be exact under the exact budget (query {qi})"
+        );
         // The deep answer's distances still ascend strictly to the f64
         // values (sampled fidelity at the boundary ranks).
         for (rank, (hit_id, dist)) in hits.iter().enumerate().take(100).skip(90) {

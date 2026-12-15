@@ -43,9 +43,21 @@ fn item_172_metrics_overhead_parity() {
     // Throughput parity: the observability counter is observed to MOVE with
     // queries (metrics are live), and the metrics-on QPS is within a factor
     // of 10 of the metrics-off (raw-lane) QPS.
-    let warm: usize = engine.metrics().counters.iter().find(|(n, _)| n == "queries_total").map(|(_, v)| *v as usize).unwrap_or(0);
+    let warm: usize = engine
+        .metrics()
+        .counters
+        .iter()
+        .find(|(n, _)| n == "queries_total")
+        .map(|(_, v)| *v as usize)
+        .unwrap_or(0);
     let qps_on = qps_single(&engine, &queries, 400, 10);
-    let after: usize = engine.metrics().counters.iter().find(|(n, _)| n == "queries_total").map(|(_, v)| *v as usize).unwrap_or(0);
+    let after: usize = engine
+        .metrics()
+        .counters
+        .iter()
+        .find(|(n, _)| n == "queries_total")
+        .map(|(_, v)| *v as usize)
+        .unwrap_or(0);
     assert!(
         after >= warm + 400,
         "metrics counters must move with queries (got {warm} -> {after})"

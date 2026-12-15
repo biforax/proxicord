@@ -38,7 +38,10 @@ fn item_063_finding_n1_shape_derived_config_must_not_panic() {
              with opq disabled, RerankPrecision::F32)."
         ),
         // Closure shape A: the build refuses by name (fail-closed).
-        Ok(Err(e)) => assert!(!e.to_string().is_empty(), "the refusal must carry a message"),
+        Ok(Err(e)) => assert!(
+            !e.to_string().is_empty(),
+            "the refusal must carry a message"
+        ),
         // Closure shape B: the build clamps nlist to 1 and serves.
         Ok(Ok(_)) => {}
     }
@@ -60,7 +63,11 @@ fn item_063_n1_with_explicit_nlist1_serves_k1_and_k10() {
         let hits = index.exact_search(&vectors, k);
         assert_eq!(hits.len(), 1, "K={k} on N=1 must return exactly 1 result");
         assert_eq!(hits[0].0, 0, "the only row is rank 1");
-        assert!(hits[0].1.abs() < 1e-6, "self distance must be ~0, got {}", hits[0].1);
+        assert!(
+            hits[0].1.abs() < 1e-6,
+            "self distance must be ~0, got {}",
+            hits[0].1
+        );
     }
 
     // The pipeline surface under an exact budget: same min(k, n) contract.
@@ -68,11 +75,19 @@ fn item_063_n1_with_explicit_nlist1_serves_k1_and_k10() {
     let budget = exact_budget(1, 1);
     for k in [1usize, 10] {
         let hits = search_exact(&index, &engine, &budget, &vectors, k);
-        assert_eq!(hits.len(), 1, "pipeline K={k} on N=1 must return exactly 1 result");
+        assert_eq!(
+            hits.len(),
+            1,
+            "pipeline K={k} on N=1 must return exactly 1 result"
+        );
         assert_self_rank1(&hits, 0);
     }
 
     // And the f64 reference agrees: the only neighbor is the row itself.
     let truth = brute_f64(&vectors, d, &vectors, 10);
-    assert_eq!(truth, vec![(0u32, 0.0f32)], "f64 ground truth for the single row");
+    assert_eq!(
+        truth,
+        vec![(0u32, 0.0f32)],
+        "f64 ground truth for the single row"
+    );
 }

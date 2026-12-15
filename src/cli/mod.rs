@@ -330,15 +330,15 @@ impl ProductFlags {
                 "--no-download" => p.no_download = true,
                 "--protocol" => match args.get(i + 1).map(|v| v.as_str()) {
                     Some("burst") | Some("sustained") => {
-                        p.protocol = Some(
-                            if args[i + 1] == "burst" { "burst" } else { "sustained" },
-                        );
+                        p.protocol = Some(if args[i + 1] == "burst" {
+                            "burst"
+                        } else {
+                            "sustained"
+                        });
                         i += 1;
                     }
                     Some(other) => {
-                        eprintln!(
-                            "error: --protocol {other} — the protocol is burst or sustained"
-                        );
+                        eprintln!("error: --protocol {other} — the protocol is burst or sustained");
                         return None;
                     }
                     None => {
@@ -421,7 +421,11 @@ fn exit_code(e: String) -> i32 {
         eprintln!("error: {e}");
     }
     let cancelled = e.to_lowercase().contains("cancel");
-    if cancelled { 130 } else { 1 }
+    if cancelled {
+        130
+    } else {
+        1
+    }
 }
 
 fn run_product(p: ProductFlags) -> i32 {
@@ -524,15 +528,14 @@ fn cmd_stats(json: bool) -> Result<(), String> {
     let store = if index_path.is_file() {
         use std::io::Read;
         let mut header = [0u8; 12];
-        let (magic_ok, format_version) = match std::fs::File::open(&index_path)
-            .and_then(|mut f| f.read_exact(&mut header))
-        {
-            Ok(()) => (
-                &header[0..8] == b"L2SPX001",
-                u32::from_le_bytes([header[8], header[9], header[10], header[11]]),
-            ),
-            Err(_) => (false, 0),
-        };
+        let (magic_ok, format_version) =
+            match std::fs::File::open(&index_path).and_then(|mut f| f.read_exact(&mut header)) {
+                Ok(()) => (
+                    &header[0..8] == b"L2SPX001",
+                    u32::from_le_bytes([header[8], header[9], header[10], header[11]]),
+                ),
+                Err(_) => (false, 0),
+            };
         let mut engine = crate::api::ProxicordEngine::new(cfg.clone());
         match engine.load_index(Some(index_path.to_string_lossy().as_ref())) {
             Ok(()) => {
@@ -593,9 +596,7 @@ fn cmd_stats(json: bool) -> Result<(), String> {
                 d.get("calibrated_point")
                     .and_then(|v| v.as_str())
                     .unwrap_or("auto-scaled (not certified)"),
-                d.get("artifact")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("none"),
+                d.get("artifact").and_then(|v| v.as_str()).unwrap_or("none"),
                 d.get("artifact_mb")
                     .and_then(|v| v.as_f64())
                     .map(|v| format!("{v:.1}"))
@@ -606,20 +607,44 @@ fn cmd_stats(json: bool) -> Result<(), String> {
         println!("STORE");
         match store.get("status").and_then(|v| v.as_str()) {
             Some("ok") => {
-                println!("  {:<24} {}", "Index", store.get("index_path").and_then(|v| v.as_str()).unwrap_or("?"));
+                println!(
+                    "  {:<24} {}",
+                    "Index",
+                    store
+                        .get("index_path")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("?")
+                );
                 println!(
                     "  {:<24} {} vectors x {} dims",
                     "Loaded",
-                    store.get("total_indexed").and_then(|v| v.as_u64()).map(|v| v.to_string()).unwrap_or_else(|| "?".into()),
-                    store.get("dimensions").and_then(|v| v.as_u64()).map(|v| v.to_string()).unwrap_or_else(|| "?".into()),
+                    store
+                        .get("total_indexed")
+                        .and_then(|v| v.as_u64())
+                        .map(|v| v.to_string())
+                        .unwrap_or_else(|| "?".into()),
+                    store
+                        .get("dimensions")
+                        .and_then(|v| v.as_u64())
+                        .map(|v| v.to_string())
+                        .unwrap_or_else(|| "?".into()),
                 );
                 println!("  {:<24} verified on load (checksum)", "Integrity");
             }
             Some("corrupt_store") => {
-                println!("  Integrity check FAILED: {}", store.get("error").and_then(|v| v.as_str()).unwrap_or("?"));
+                println!(
+                    "  Integrity check FAILED: {}",
+                    store.get("error").and_then(|v| v.as_str()).unwrap_or("?")
+                );
             }
             _ => {
-                println!("  No initialized vector store at {}.", store.get("index_path").and_then(|v| v.as_str()).unwrap_or("?"));
+                println!(
+                    "  No initialized vector store at {}.",
+                    store
+                        .get("index_path")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("?")
+                );
             }
         }
         println!();
@@ -655,7 +680,9 @@ fn dataset_stats(name: &str) -> serde_json::Value {
     // Artifact: the calibrated identity candidates (or the generic pair for
     // uncalibrated names).
     let cands = match &cal {
-        Some(c) => crate::engines::benchmark::calibrated_index_candidates(name, c.spill, c.residual),
+        Some(c) => {
+            crate::engines::benchmark::calibrated_index_candidates(name, c.spill, c.residual)
+        }
         None => crate::engines::benchmark::calibrated_index_candidates(name, 1, false),
     };
     let mut artifact = None;
@@ -684,7 +711,13 @@ fn dataset_stats(name: &str) -> serde_json::Value {
 
 /// Bounded one-level directory size (no recursion).
 fn dir_size_mb(dir: &std::path::Path) -> Option<f64> {
-    let total: u64 = std::fs::read_dir(dir).ok()?.filter_map(|e| e.ok()).filter_map(|e| e.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).sum();
+    let total: u64 = std::fs::read_dir(dir)
+        .ok()?
+        .filter_map(|e| e.ok())
+        .filter_map(|e| e.metadata().ok())
+        .filter(|m| m.is_file())
+        .map(|m| m.len())
+        .sum();
     Some(total as f64 / (1024.0 * 1024.0))
 }
 
@@ -755,7 +788,10 @@ fn search_executed(
         if precomputed {
             "pre-computed (--search-vector)".into()
         } else {
-            format!("{} via OPENAI_API_KEY", std::env::var("L2_EMBED_MODEL").unwrap_or_else(|_| embed::DEFAULT_MODEL.into()))
+            format!(
+                "{} via OPENAI_API_KEY",
+                std::env::var("L2_EMBED_MODEL").unwrap_or_else(|_| embed::DEFAULT_MODEL.into())
+            )
         }
     );
     println!("  top_k: {top_k}");
@@ -766,12 +802,26 @@ fn search_executed(
             .and_then(|d| d.get(c.id as usize))
             .map(|j| {
                 (
-                    j.get("title").and_then(|t| t.as_str()).unwrap_or("").to_string(),
-                    j.get("text").and_then(|t| t.as_str()).unwrap_or("").chars().take(160).collect::<String>(),
+                    j.get("title")
+                        .and_then(|t| t.as_str())
+                        .unwrap_or("")
+                        .to_string(),
+                    j.get("text")
+                        .and_then(|t| t.as_str())
+                        .unwrap_or("")
+                        .chars()
+                        .take(160)
+                        .collect::<String>(),
                 )
             })
             .unwrap_or_else(|| (String::new(), String::new()));
-        println!("  #{:<3} id={:<7} dist={:.4}  {}", rank + 1, c.id, c.distance, title);
+        println!(
+            "  #{:<3} id={:<7} dist={:.4}  {}",
+            rank + 1,
+            c.id,
+            c.distance,
+            title
+        );
         if !snippet.is_empty() {
             println!("        {snippet}...");
         }
@@ -908,9 +958,9 @@ fn read_menu_key() -> MenuKey {
                     0x0D => return MenuKey::Enter,  // VK_RETURN
                     0x1B => return MenuKey::Cancel, // VK_ESCAPE
                     _ => match ch {
-                        0x6B | 0x4B | 0x77 | 0x57 => return MenuKey::Up,   // k / w
+                        0x6B | 0x4B | 0x77 | 0x57 => return MenuKey::Up, // k / w
                         0x6A | 0x4A | 0x73 | 0x53 => return MenuKey::Down, // j / s
-                        0x71 | 0x51 | 0x03 => return MenuKey::Cancel,      // q / Ctrl+C
+                        0x71 | 0x51 | 0x03 => return MenuKey::Cancel,    // q / Ctrl+C
                         _ => return MenuKey::Other,
                     },
                 }
@@ -961,7 +1011,10 @@ fn prompt_benchmark_selection() -> Result<BenchSelection, String> {
             // Move cursor up 4 lines (header + 3 options)
             let _ = write!(out, "\x1b[4A");
         }
-        let _ = writeln!(out, "\x1b[2KSelect benchmark dataset (Up/Down arrows, Enter to start, Esc to cancel):");
+        let _ = writeln!(
+            out,
+            "\x1b[2KSelect benchmark dataset (Up/Down arrows, Enter to start, Esc to cancel):"
+        );
         for (i, (name, desc)) in OPTIONS.iter().enumerate() {
             if i == sel {
                 let _ = writeln!(out, "\x1b[2K  \x1b[36;1m> {name:<8}\x1b[0m {desc}");
@@ -1030,8 +1083,7 @@ fn cmd_benchmark(p: &ProductFlags) -> Result<(), String> {
     // The protocol override (L2_BENCH_PROTOCOL / --protocol): sustained is
     // the harder full-set stream; the named shortcuts default to burst.
     let env_protocol = std::env::var("L2_BENCH_PROTOCOL").ok();
-    let sustained =
-        p.protocol == Some("sustained") || env_protocol.as_deref() == Some("sustained");
+    let sustained = p.protocol == Some("sustained") || env_protocol.as_deref() == Some("sustained");
     match &selection {
         Some(BenchSelection::Registered(name)) => {
             cfg.dataset = name.clone();
@@ -1071,8 +1123,10 @@ fn cmd_benchmark(p: &ProductFlags) -> Result<(), String> {
     let hub = std::sync::Arc::new(bp::event::EventHub::new());
     // PROXICORD_TUI=1 forces the professional renderer even when piped (the
     // capture path; bars render as plain redraw lines, documented degrade).
-    let forced_tui =
-        !p.json && std::env::var("PROXICORD_TUI").map(|v| v.trim() == "1").unwrap_or(false);
+    let forced_tui = !p.json
+        && std::env::var("PROXICORD_TUI")
+            .map(|v| v.trim() == "1")
+            .unwrap_or(false);
     let interactive = forced_tui || (!p.json && std::io::stderr().is_terminal());
     if interactive {
         hub.add(bp::renderer::TuiSubscriber::new_arc_forced(forced_tui));
@@ -1083,9 +1137,7 @@ fn cmd_benchmark(p: &ProductFlags) -> Result<(), String> {
     // Explicit burst override for ANY dataset (the shortcut default is burst
     // already; --path / env datasets can opt into the certified shape too).
     let env_protocol = std::env::var("L2_BENCH_PROTOCOL").ok();
-    if !sustained
-        && (p.protocol == Some("burst") || env_protocol.as_deref() == Some("burst"))
-    {
+    if !sustained && (p.protocol == Some("burst") || env_protocol.as_deref() == Some("burst")) {
         cfg.protocol = crate::pipeline::benchmark::Protocol::Burst;
     }
     if let Some(v) = std::env::var("L2_BENCH_BURST_PASSES")
@@ -1191,8 +1243,8 @@ fn maybe_install_dataset(
             .map(|v| v.trim() == "1")
             .unwrap_or(false);
     if disabled {
-        let ladder = download::ladder_for(name)
-            .ok_or_else(|| format!("no download ladder for '{name}'"))?;
+        let ladder =
+            download::ladder_for(name).ok_or_else(|| format!("no download ladder for '{name}'"))?;
         let steps: String = ladder
             .rungs
             .iter()
@@ -1257,9 +1309,7 @@ fn maybe_install_dataset(
 /// The plain-mode final summary block (the TUI prints the same numbers via
 /// the event stream; this is the printed payload of the run).
 #[cfg(feature = "benchmark-pipeline")]
-fn print_benchmark_summary(
-    summary: &crate::pipeline::benchmark::RunSummary,
-) {
+fn print_benchmark_summary(summary: &crate::pipeline::benchmark::RunSummary) {
     use crate::pipeline::benchmark as bp;
     let line = "─".repeat(72);
     println!();
@@ -1292,7 +1342,9 @@ fn print_benchmark_summary(
             s.get("qps").and_then(|v| v.as_f64()).unwrap_or(0.0),
             s.get("p50_us").and_then(|v| v.as_u64()).unwrap_or(0),
             s.get("p99_us").and_then(|v| v.as_u64()).unwrap_or(0),
-            s.get("queries_processed").and_then(|v| v.as_u64()).unwrap_or(0),
+            s.get("queries_processed")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0),
         );
     }
     if let Some(b) = summary.build_ms {
@@ -1308,10 +1360,12 @@ fn print_benchmark_summary(
 /// no "cancel").
 #[cfg(not(feature = "benchmark-pipeline"))]
 fn cmd_benchmark(_p: &ProductFlags) -> Result<(), String> {
-    Err("the benchmark pipeline is not included in this library build — \
+    Err(
+        "the benchmark pipeline is not included in this library build — \
          rebuild with default features (cargo build --release) or use the \
          full `proxicord` binary; the engine FFI surface is unaffected"
-        .to_string())
+            .to_string(),
+    )
 }
 
 #[cfg(test)]
@@ -1328,8 +1382,14 @@ mod tests {
 
     #[test]
     fn parses_the_frozen_surface() {
-        let p = ProductFlags::parse(&args(&["--search", "hello world", "--top-k", "5", "--json"]))
-            .unwrap();
+        let p = ProductFlags::parse(&args(&[
+            "--search",
+            "hello world",
+            "--top-k",
+            "5",
+            "--json",
+        ]))
+        .unwrap();
         assert_eq!(p.search.as_deref(), Some("hello world"));
         assert_eq!(p.top_k, 5);
         assert!(p.json);
@@ -1413,10 +1473,16 @@ mod tests {
         // that is EXACTLY the binary name is the cargo-run echo and is
         // TOLERATED (the owner's `cargo run proxicord --benchmark --deep`
         // habit); every OTHER stray positional is an unknown argument.
-        assert!(ProductFlags::parse(&args(&["proxicord", "--benchmark"])).unwrap().benchmark);
-        assert!(ProductFlags::parse(&args(&["proxicord.exe", "--stats", "--json"]))
-            .unwrap()
-            .stats);
+        assert!(
+            ProductFlags::parse(&args(&["proxicord", "--benchmark"]))
+                .unwrap()
+                .benchmark
+        );
+        assert!(
+            ProductFlags::parse(&args(&["proxicord.exe", "--stats", "--json"]))
+                .unwrap()
+                .stats
+        );
         // A genuine stray (not the binary name) still refuses.
         assert!(ProductFlags::parse(&args(&["foo", "--benchmark"])).is_none());
         assert!(ProductFlags::parse(&args(&["--benchmark", "foo"])).is_none());
@@ -1505,8 +1571,10 @@ mod tests {
     fn path_twice_is_a_named_parse_error() {
         // One dataset per run — --path A --path B must refuse, not last-win.
         assert!(ProductFlags::parse(&args(&["--path", "C:/a", "--path", "C:/b"])).is_none());
-        assert!(ProductFlags::parse(&args(&["--benchmark", "--path", "C:/a", "--path", "C:/b"]))
-            .is_none());
+        assert!(
+            ProductFlags::parse(&args(&["--benchmark", "--path", "C:/a", "--path", "C:/b"]))
+                .is_none()
+        );
     }
 
     #[test]
@@ -1618,9 +1686,18 @@ mod tests {
 
     #[test]
     fn strip_surrounding_quotes_handles_quoted_and_unquoted_paths() {
-        assert_eq!(strip_surrounding_quotes(r#""C:\data\sift1m""#), r"C:\data\sift1m");
-        assert_eq!(strip_surrounding_quotes("'C:/data/sift1m'"), "C:/data/sift1m");
-        assert_eq!(strip_surrounding_quotes("  C:/data/sift1m  "), "C:/data/sift1m");
+        assert_eq!(
+            strip_surrounding_quotes(r#""C:\data\sift1m""#),
+            r"C:\data\sift1m"
+        );
+        assert_eq!(
+            strip_surrounding_quotes("'C:/data/sift1m'"),
+            "C:/data/sift1m"
+        );
+        assert_eq!(
+            strip_surrounding_quotes("  C:/data/sift1m  "),
+            "C:/data/sift1m"
+        );
         let p_q = ProductFlags::parse(&[
             "--benchmark".into(),
             "--path".into(),

@@ -67,8 +67,11 @@ fn item_176_simd_clobber_bit_exact() {
                     let r = e
                         .search(&q[i % q.len()], 10)
                         .unwrap_or_else(|err| panic!("t{t}: {err}"));
-                    let got: Vec<(u32, u32)> =
-                        r.hits.iter().map(|h| (h.id, h.distance.to_bits())).collect();
+                    let got: Vec<(u32, u32)> = r
+                        .hits
+                        .iter()
+                        .map(|h| (h.id, h.distance.to_bits()))
+                        .collect();
                     assert_eq!(
                         got,
                         base[i % q.len()],

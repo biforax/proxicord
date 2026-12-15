@@ -384,7 +384,10 @@ mod tests {
         assert_eq!(version, 5, "two-tier files must carry FORMAT_VERSION 5");
         // Old-gate rejection: a pre-v5 binary (accepting only 3/4) refuses.
         let old_gate_accepts = version == 4 || version == 3;
-        assert!(!old_gate_accepts, "pre-v5 binaries must reject v5 files (BadVersion)");
+        assert!(
+            !old_gate_accepts,
+            "pre-v5 binaries must reject v5 files (BadVersion)"
+        );
         // Roundtrip: identical payload bytes and identical queries.
         let loaded = engine.load_index(path_str).unwrap();
         assert!(loaded.filter_quant().is_some());
@@ -418,9 +421,7 @@ mod tests {
         assert!(index.filter_quant().is_none());
         let payload = index.to_bytes();
         assert!(
-            payload
-                .windows(4)
-                .all(|w| w != b"TT01"),
+            payload.windows(4).all(|w| w != b"TT01"),
             "no-two-tier payload must carry no TT01 marker"
         );
         // The payload parses fully (all bytes consumed = the v4-shaped tail).
@@ -428,7 +429,12 @@ mod tests {
         assert!(parsed.filter_quant().is_none());
         // And the v5 envelope still loads through the storage engine.
         let dir = tempfile::tempdir().unwrap();
-        let path_str = dir.path().join("plain_v5.idx").to_str().unwrap().to_string();
+        let path_str = dir
+            .path()
+            .join("plain_v5.idx")
+            .to_str()
+            .unwrap()
+            .to_string();
         let engine = StorageEngine::new(StorageConfig::default());
         engine.save_index(&index, &path_str).unwrap();
         let raw = std::fs::read(&path_str).unwrap();
@@ -448,8 +454,8 @@ mod tests {
         use rand::{Rng, SeedableRng};
         let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(7);
         let vectors: Vec<f32> = (0..n * dim).map(|_| rng.gen::<f32>() * 8.0).collect();
-        let index = IvfIndex::build(&vectors, dim, &two_tier_config(), RerankPrecision::Auto)
-            .unwrap();
+        let index =
+            IvfIndex::build(&vectors, dim, &two_tier_config(), RerankPrecision::Auto).unwrap();
         let dir = tempfile::tempdir().unwrap();
         let path_str = dir.path().join("tt_fb.idx").to_str().unwrap().to_string();
         let engine = StorageEngine::new(StorageConfig::default());
@@ -468,7 +474,9 @@ mod tests {
             assert!((e.1 - a.1).abs() <= 2e-5);
         }
         // The sidecar holds the packed payload (n * ceil(dim/2) bytes + 40).
-        let sidecar = std::fs::metadata(format!("{path_str}.rerank")).unwrap().len();
+        let sidecar = std::fs::metadata(format!("{path_str}.rerank"))
+            .unwrap()
+            .len();
         assert_eq!(sidecar as usize, 40 + n * dim.div_ceil(2));
     }
 

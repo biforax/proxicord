@@ -48,7 +48,9 @@ fn item_282_negative_config_refusals() {
     // The engine still builds and searches with an honest config after all
     // the refusals (no poisoned state).
     let e = build_engine_locked(400, dim, 282);
-    let r = e.search(&vec![0.25f32; dim], 5).expect("search after refusals");
+    let r = e
+        .search(&vec![0.25f32; dim], 5)
+        .expect("search after refusals");
     assert!(!r.hits.is_empty());
 }
 

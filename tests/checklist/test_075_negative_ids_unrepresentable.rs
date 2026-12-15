@@ -22,9 +22,19 @@ fn item_075_negative_ids_unrepresentable_u32_boundary_pinned() {
     // exists to insert.
     let ids = [0u32, 1, 123_456, u32::MAX];
     let vectors = corpus(ids.len(), d, 1075);
-    let index = IvfIndex::build_with_ids(&vectors, d, &ids, &fast_cfg(ids.len(), d), RerankPrecision::F32)
-        .unwrap_or_else(|e| panic!("extreme-id build refused: {e}"));
-    assert_eq!(index.row_for_id(u32::MAX), Some(3), "u32::MAX is a valid id");
+    let index = IvfIndex::build_with_ids(
+        &vectors,
+        d,
+        &ids,
+        &fast_cfg(ids.len(), d),
+        RerankPrecision::F32,
+    )
+    .unwrap_or_else(|e| panic!("extreme-id build refused: {e}"));
+    assert_eq!(
+        index.row_for_id(u32::MAX),
+        Some(3),
+        "u32::MAX is a valid id"
+    );
     assert_eq!(index.row_for_id(0), Some(0));
 
     // The facade's tombstone surface handles the extreme id too.
@@ -34,12 +44,14 @@ fn item_075_negative_ids_unrepresentable_u32_boundary_pinned() {
     // extreme set to exercise the same surface the type boundary lives on.
     let cloned = e.clone_index().expect("clone index");
     let mut idx2 = cloned;
-    idx2.set_vector_ids(&ids).expect("re-point ids at the extreme set");
+    idx2.set_vector_ids(&ids)
+        .expect("re-point ids at the extreme set");
     let hits = idx2.exact_search(&vectors[3 * d..4 * d], 1);
     assert_eq!(hits[0].0, u32::MAX, "the extreme id is searchable");
 
     // Purge the extreme id: honored exactly like any other.
-    e.remove_vectors(&[u32::MAX - 1, 65_000]).expect("purge extremes");
+    e.remove_vectors(&[u32::MAX - 1, 65_000])
+        .expect("purge extremes");
     let q = vectors[3 * d..4 * d].to_vec();
     let r = e.exact_search(&q, 4).expect("exact after purge");
     // u32::MAX-1 was never assigned here (implicit ids 0..3) — the purge of

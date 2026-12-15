@@ -34,6 +34,9 @@ fn item_105_full_probe_recall_is_exact() {
         // Set equality with the engine's own exhaustive scan.
         let exact: Vec<u32> = index.exact_search(&q, 10).iter().map(|h| h.0).collect();
         let got: Vec<u32> = hits.iter().map(|h| h.0).collect();
-        assert_eq!(got, exact, "full-probe answer == the exact scan (query {qi})");
+        assert_eq!(
+            got, exact,
+            "full-probe answer == the exact scan (query {qi})"
+        );
     }
 }

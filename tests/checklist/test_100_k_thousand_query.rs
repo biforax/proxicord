@@ -10,7 +10,6 @@
 /// n=1200 returns EXACTLY 1000 sorted unique in-domain hits (recall@1000 ==
 /// 1.0 vs f64), and the production-budget answer is well-formed (no
 /// garbage, no panic). Status: ADAPTED.
-
 use crate::cx34::*;
 
 #[test]
@@ -25,7 +24,11 @@ fn item_100_k1000_exact_budget_contract() {
     let q = vectors[500 * d..501 * d].to_vec();
 
     let hits = search_exact(&index, &engine, &budget, &q, 1000);
-    assert_eq!(hits.len(), 1000, "exact budget: K=1000 must fill exactly 1000");
+    assert_eq!(
+        hits.len(),
+        1000,
+        "exact budget: K=1000 must fill exactly 1000"
+    );
     assert_sorted_unique(&hits);
     assert_wellformed(&hits, 1000, n);
     // The top of the deep answer is still exact.
@@ -49,7 +52,10 @@ fn item_100_k1000_production_budget_stays_wellformed() {
         r.hits.len()
     );
     for w in r.hits.windows(2) {
-        assert!(w[0].distance <= w[1].distance, "no garbage in the deep answer");
+        assert!(
+            w[0].distance <= w[1].distance,
+            "no garbage in the deep answer"
+        );
     }
     let mut ids: Vec<u32> = r.hits.iter().map(|h| h.id).collect();
     ids.sort_unstable();

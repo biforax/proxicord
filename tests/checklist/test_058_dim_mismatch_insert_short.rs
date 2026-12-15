@@ -19,7 +19,10 @@ fn too_short_buffer_is_refused_by_name() {
     let cfg = fast_cfg(n, d);
     let err = match IvfIndex::build(&vectors, d, &cfg, RerankPrecision::F32) {
         Err(e) => e,
-        Ok(_) => panic!("a {}-float buffer claiming dim {d} must be refused", vectors.len()),
+        Ok(_) => panic!(
+            "a {}-float buffer claiming dim {d} must be refused",
+            vectors.len()
+        ),
     };
     let msg = err.to_string();
     assert!(

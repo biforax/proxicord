@@ -64,7 +64,13 @@ impl CostModel {
             sse += e * e;
             sst += (l - ml) * (l - ml);
         }
-        let r2 = if sst > 0.0 { (1.0 - sse / sst).clamp(0.0, 1.0) } else if sse <= 0.0 { 1.0 } else { 0.0 };
+        let r2 = if sst > 0.0 {
+            (1.0 - sse / sst).clamp(0.0, 1.0)
+        } else if sse <= 0.0 {
+            1.0
+        } else {
+            0.0
+        };
         Some(CostModel {
             slope,
             intercept,
@@ -80,7 +86,11 @@ impl CostModel {
 
     /// The scored-vectors work proxy of an operating point.
     pub fn work_of(nprobe: usize, rerank: usize, n: usize, nlist: usize) -> f64 {
-        let per_list = if nlist > 0 { n as f64 / nlist as f64 } else { n as f64 };
+        let per_list = if nlist > 0 {
+            n as f64 / nlist as f64
+        } else {
+            n as f64
+        };
         nprobe as f64 * per_list + rerank as f64
     }
 }
@@ -91,7 +101,9 @@ mod tests {
 
     #[test]
     fn fits_a_perfect_line_exactly() {
-        let pts: Vec<(f64, f64)> = (0..10).map(|i| (i as f64 * 10.0, 2.0 + 0.5 * i as f64 * 10.0)).collect();
+        let pts: Vec<(f64, f64)> = (0..10)
+            .map(|i| (i as f64 * 10.0, 2.0 + 0.5 * i as f64 * 10.0))
+            .collect();
         let m = CostModel::fit(&pts).expect("2+ points fit");
         assert!((m.slope - 0.5).abs() < 1e-12);
         assert!((m.intercept - 2.0).abs() < 1e-9);
@@ -101,7 +113,13 @@ mod tests {
 
     #[test]
     fn noisy_data_gets_a_honest_r2() {
-        let pts = vec![(0.0, 1.0), (10.0, 6.5), (20.0, 10.4), (30.0, 16.1), (40.0, 21.2)];
+        let pts = vec![
+            (0.0, 1.0),
+            (10.0, 6.5),
+            (20.0, 10.4),
+            (30.0, 16.1),
+            (40.0, 21.2),
+        ];
         let m = CostModel::fit(&pts).expect("fit");
         assert!(m.r2 > 0.98 && m.r2 < 1.0);
     }

@@ -58,7 +58,11 @@ fn item_288_duplicate_ids_in_batch() {
         err.contains("duplicate or deleted vector ID 7"),
         "named refusal expected, got: {err}"
     );
-    assert_eq!(e.shadow_len(), 0, "failed batch must leave the shadow empty");
+    assert_eq!(
+        e.shadow_len(),
+        0,
+        "failed batch must leave the shadow empty"
+    );
 
     // Duplicate against an EXISTING id too.
     let err = e
@@ -152,5 +156,9 @@ fn item_288_reader_continues_during_with_ids_add() {
         reads > 0,
         "the reader must complete searches during the add"
     );
-    assert_eq!(e.shadow_len(), 2, "both explicit-id rows landed in the shadow");
+    assert_eq!(
+        e.shadow_len(),
+        2,
+        "both explicit-id rows landed in the shadow"
+    );
 }

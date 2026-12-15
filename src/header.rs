@@ -40,7 +40,7 @@
 
 #![forbid(unsafe_code)]
 
-use crate::calibration::{CalibrationReport, GtMode, GridPoint};
+use crate::calibration::{CalibrationReport, GridPoint, GtMode};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -194,8 +194,8 @@ impl CalibrationHeader {
     /// HMAC-SHA256 over the header_hash bytes (hex).
     pub fn compute_hmac(&self, key: &[u8]) -> String {
         use hmac::{Hmac, Mac};
-        let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(key)
-            .expect("HMAC accepts any key length");
+        let mut mac =
+            <Hmac<Sha256> as Mac>::new_from_slice(key).expect("HMAC accepts any key length");
         mac.update(self.header_hash.as_bytes());
         let out = mac.finalize().into_bytes();
         let mut s = String::with_capacity(64);
@@ -236,7 +236,10 @@ mod tests {
 
     fn sample_header() -> CalibrationHeader {
         let report = CalibrationReport {
-            chosen: GridPoint { nprobe: 96, rerank: 2000 },
+            chosen: GridPoint {
+                nprobe: 96,
+                rerank: 2000,
+            },
             recall_point: 0.995,
             recall_lb: 0.99,
             latency_ms: 0.8,
@@ -264,7 +267,13 @@ mod tests {
             rerank_precision: "f16".into(),
         };
         let cfg = crate::engines::config::L2Config::from_shape(50_000, 96);
-        CalibrationHeader::build("synthetic-50k", b"fake index bytes", geometry, &report, &cfg)
+        CalibrationHeader::build(
+            "synthetic-50k",
+            b"fake index bytes",
+            geometry,
+            &report,
+            &cfg,
+        )
     }
 
     #[test]
@@ -294,7 +303,9 @@ mod tests {
         // Bad magic refuses (named check).
         let mut bad = framed.clone();
         bad[0] = b'X';
-        assert!(CalibrationHeader::from_framed(&bad).unwrap_err().contains("magic"));
+        assert!(CalibrationHeader::from_framed(&bad)
+            .unwrap_err()
+            .contains("magic"));
         // Truncation refuses.
         assert!(CalibrationHeader::from_framed(&framed[..20]).is_err());
         assert!(CalibrationHeader::from_framed(&[]).is_err());

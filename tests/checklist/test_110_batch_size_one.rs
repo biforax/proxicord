@@ -7,7 +7,6 @@
 /// fused pipeline lane, and the per-query latency baseline is REPORTED
 /// (host noise is disclosed, not asserted beyond a hard bound). Status:
 /// IMPLEMENTED (adapted scale).
-
 use crate::cx34::*;
 use proxicord::engines::execution::ExecutionEngine;
 use proxicord::engines::routing::RoutingEngine;
@@ -26,7 +25,12 @@ fn item_110_batch_size1_equals_single_execute() {
     for qi in (0..n).step_by(97) {
         let q = vectors[qi * d..(qi + 1) * d].to_vec();
         let single = ex
-            .execute(&index, &routing, &Query::new(qi as u64, q.clone(), 10), None)
+            .execute(
+                &index,
+                &routing,
+                &Query::new(qi as u64, q.clone(), 10),
+                None,
+            )
             .expect("single execute");
         worst_us = worst_us.max(single.stats.total_us);
         let batch = ex
@@ -36,7 +40,10 @@ fn item_110_batch_size1_equals_single_execute() {
         // 1-for-1 parity, ids exact.
         let got: Vec<u32> = batch.hits.iter().map(|h| h.id).collect();
         let want: Vec<u32> = single.hits.iter().map(|h| h.id).collect();
-        assert_eq!(got, want, "batch-1 must match the single query 1-for-1 (row {qi})");
+        assert_eq!(
+            got, want,
+            "batch-1 must match the single query 1-for-1 (row {qi})"
+        );
         // Distances within f32 tolerance.
         for (b, s) in batch.hits.iter().zip(single.hits.iter()) {
             assert!(

@@ -37,7 +37,10 @@ fn item_103_nprobe1_completes_cleanly_and_accounts_one_cell() {
     let built = nlist_built(&index, d);
     let engine = RetrievalEngine::new(cfg.pipeline.clone());
     let budget = exact_budget(built, n);
-    let b1 = PathBudget { nprobe: 1, ..budget };
+    let b1 = PathBudget {
+        nprobe: 1,
+        ..budget
+    };
 
     // Clean completion at the minimum beam (the item's primary contract).
     for qi in (0..n).step_by(40) {
@@ -46,20 +49,33 @@ fn item_103_nprobe1_completes_cleanly_and_accounts_one_cell() {
             .search(&index, &q, 10, &b1, ExecutionPath::Balanced)
             .expect("nprobe=1 must complete cleanly");
         assert_eq!(st.cells_searched, 1, "exactly one list searched");
-        assert!(hits.len() <= 10, "the 1-list pool may under-fill K (got {})", hits.len());
+        assert!(
+            hits.len() <= 10,
+            "the 1-list pool may under-fill K (got {})",
+            hits.len()
+        );
         assert_sorted_unique(&hits);
         for (id, dist) in &hits {
-            assert!(*id < n as u32 && dist.is_finite(), "no garbage at the minimum beam");
+            assert!(
+                *id < n as u32 && dist.is_finite(),
+                "no garbage at the minimum beam"
+            );
         }
     }
 
     // The nprobe clamp: 0 -> 1 (never a zero-division).
-    let b0 = PathBudget { nprobe: 0, ..budget };
+    let b0 = PathBudget {
+        nprobe: 0,
+        ..budget
+    };
     let q = vectors[..d].to_vec();
     let (hits, st) = engine
         .search(&index, &q, 5, &b0, ExecutionPath::Balanced)
         .expect("nprobe=0 clamps to 1");
-    assert_eq!(st.cells_searched, 1, "the clamp must yield exactly one list");
+    assert_eq!(
+        st.cells_searched, 1,
+        "the clamp must yield exactly one list"
+    );
     assert!(hits.len() <= 5);
 
     // Recall degradation at the minimum beam: REPORTED (the beam tradeoff).
@@ -93,7 +109,10 @@ fn item_103_finding_nprobe1_must_probe_the_nearest_list() {
     let built = nlist_built(&index, d);
     let engine = RetrievalEngine::new(cfg.pipeline.clone());
     let budget = exact_budget(built, n);
-    let b1 = PathBudget { nprobe: 1, ..budget };
+    let b1 = PathBudget {
+        nprobe: 1,
+        ..budget
+    };
 
     // The pure-function repro: the 1-probe order must be the argmin list.
     let q = vectors[500 * d..501 * d].to_vec();
@@ -124,7 +143,8 @@ fn item_103_finding_nprobe1_must_probe_the_nearest_list() {
         .search(&index, &q, 5, &b1, ExecutionPath::Balanced)
         .expect("1-probe search");
     assert_eq!(
-        st.scanned_vectors, expected_size,
+        st.scanned_vectors,
+        expected_size,
         "FINDING (item 103 / F-CL-4): a 1-probe search must scan the NEAREST list \
          (list {nearest}, {expected_size} rows) — it scans list 0 ({} rows) instead, \
          routing the minimum beam to a fixed list independent of the query",

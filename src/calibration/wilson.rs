@@ -103,7 +103,7 @@ pub fn z_from_confidence(confidence: f64) -> f64 {
             break;
         }
         let u = err / e; // full Newton step
-        // Halley: f'' = -x·phi(x) folds the second order into the divisor.
+                         // Halley: f'' = -x·phi(x) folds the second order into the divisor.
         x -= u / (1.0 + u * x / 2.0);
     }
     x
@@ -210,10 +210,7 @@ impl WilsonInterval {
         let z2 = z * z;
         let denom = 1.0 + z2 / n;
         let center = (p + z2 / (2.0 * n)) / denom;
-        let half = (z / denom)
-            * (p * (1.0 - p) / n + z2 / (4.0 * n * n))
-                .max(0.0)
-                .sqrt();
+        let half = (z / denom) * (p * (1.0 - p) / n + z2 / (4.0 * n * n)).max(0.0).sqrt();
         WilsonInterval {
             lower: (center - half).clamp(0.0, 1.0),
             center: center.clamp(0.0, 1.0),
@@ -320,12 +317,7 @@ mod tests {
     /// actually certify the floor; one query fewer must not).
     #[test]
     fn min_n_for_confidence_matches_scipy_and_self_consistency() {
-        for &(floor, expected) in &[
-            (0.99f64, 381usize),
-            (0.95, 73),
-            (0.90, 35),
-            (0.80, 16),
-        ] {
+        for &(floor, expected) in &[(0.99f64, 381usize), (0.95, 73), (0.90, 35), (0.80, 16)] {
             let n = min_n_for_confidence(floor, 0.95);
             assert_eq!(n, expected, "floor {floor}");
             // Self-consistency: a perfect n-sample certifies, n-1 does not.

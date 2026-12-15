@@ -27,7 +27,10 @@ fn item_251_reverse_outlier_needle() {
     assert!(hits[0].1.abs() < 1e-3, "needle self distance must be ~0");
     // Every other hit is a far body row (huge distances, finite).
     for (id, dist) in &hits[1..] {
-        assert!(dist.is_finite() && *dist > 1e6, "body hit ({id}, {dist}) unexpected");
+        assert!(
+            dist.is_finite() && *dist > 1e6,
+            "body hit ({id}, {dist}) unexpected"
+        );
     }
 
     let truth = brute_f64(&vectors, dim, &origin, 10);

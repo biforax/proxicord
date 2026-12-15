@@ -12,8 +12,8 @@
 //! not a use-after-free.
 
 use crate::cx689::*;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 #[test]
 fn item_180_row_lookup_vs_delete() {
@@ -85,9 +85,7 @@ fn item_180_row_lookup_vs_delete() {
                             r.stats.path,
                             e.search(&q, 10).map(|again| again.hits).map_err(|err| err)
                         );
-                        panic!(
-                            "purged id 42 surfaced mid-purge (flag observed BEFORE the search)"
-                        );
+                        panic!("purged id 42 surfaced mid-purge (flag observed BEFORE the search)");
                     }
                 }
             });
@@ -101,9 +99,19 @@ fn item_180_row_lookup_vs_delete() {
     // hits (the exact lane's filter-BEFORE-top-k contract returns k live —
     // checked under items 80/277).
     let post = engine.search(&q42, 10).expect("post");
-    assert!(!post.hits.iter().any(|h| h.id == 42), "42 resurfaced post-hammer");
-    assert_eq!(post.hits.len(), 9, "the purged self rank-1 shrinks the pipeline answer by one");
-    assert!(engine.row_f32(42).is_some(), "store row retained (positional law)");
+    assert!(
+        !post.hits.iter().any(|h| h.id == 42),
+        "42 resurfaced post-hammer"
+    );
+    assert_eq!(
+        post.hits.len(),
+        9,
+        "the purged self rank-1 shrinks the pipeline answer by one"
+    );
+    assert!(
+        engine.row_f32(42).is_some(),
+        "store row retained (positional law)"
+    );
     for h in &post.hits {
         assert!(
             h.id == 42 || baseline_ids.contains(&h.id),

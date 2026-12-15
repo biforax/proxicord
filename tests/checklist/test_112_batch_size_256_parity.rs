@@ -7,7 +7,6 @@
 /// fused pipeline lane vs 256 single `execute` calls — 1-for-1 id parity
 /// and distance parity, in input order, plus a bounded total wall clock.
 /// Status: IMPLEMENTED.
-
 use crate::cx34::*;
 use proxicord::engines::execution::ExecutionEngine;
 use proxicord::engines::routing::RoutingEngine;

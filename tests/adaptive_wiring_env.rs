@@ -109,4 +109,3 @@ pub fn build_fixture() -> (IvfIndex, RoutingEngine, ExecutionEngine, Vec<f32>) {
 // tests/adaptive_wiring_helper.rs (own process — a test here would run
 // inside every including target's process and race the lane env against
 // the host's fixture build, campaign finding F-PX-6).
-

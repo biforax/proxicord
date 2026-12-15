@@ -19,14 +19,21 @@ fn item_199_atomic_overwrite() {
 
     // Overwrite with artifact B (n=900, different corpus).
     let b = build_engine(900, 16, 1992);
-    b.save_index(Some(path.to_str().unwrap())).expect("save B over A");
+    b.save_index(Some(path.to_str().unwrap()))
+        .expect("save B over A");
     let b_bytes = std::fs::read(&path).expect("read B");
 
     // The file is exactly one of the two — never a torn mixture.
     assert_ne!(a_bytes, b_bytes, "overwrite must have replaced the bytes");
     let mut loader = ProxicordEngine::new(crate::common::small_config(900, 16));
-    loader.load_index(Some(path.to_str().unwrap())).expect("overwritten artifact loads");
-    assert_eq!(loader.index_info().map(|i| i.n), Some(900), "the NEW artifact must be live");
+    loader
+        .load_index(Some(path.to_str().unwrap()))
+        .expect("overwritten artifact loads");
+    assert_eq!(
+        loader.index_info().map(|i| i.n),
+        Some(900),
+        "the NEW artifact must be live"
+    );
     let q = &synthetic(900, 16, 113, 1992)[16 * 5..16 * 6];
     let r = loader.search(q, 5).expect("search overwritten index");
     assert!(!r.hits.is_empty());

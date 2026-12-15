@@ -9,7 +9,6 @@
 /// be NON-DECREASING across the sweep — probing more lists is a superset
 /// operation, so any decrease is a real defect. Measured values are printed
 /// for the breaker. Status: IMPLEMENTED (adapted sweep points + scale).
-
 use crate::cx34::*;
 
 #[test]
@@ -37,7 +36,10 @@ fn item_106_recall_monotonic_in_nprobe() {
 
     let mut prev = -1.0f64;
     for nprobe in [16usize, 64, 128, 192, 256] {
-        let b = PathBudget { nprobe, ..exact_budget(built, n) };
+        let b = PathBudget {
+            nprobe,
+            ..exact_budget(built, n)
+        };
         let mut total = 0.0f64;
         for (q, truth) in &truths {
             let (hits, _) = engine
@@ -54,5 +56,8 @@ fn item_106_recall_monotonic_in_nprobe() {
         );
         prev = avg;
     }
-    assert!(prev > 0.90, "the sweep must actually discriminate (final recall {prev})");
+    assert!(
+        prev > 0.90,
+        "the sweep must actually discriminate (final recall {prev})"
+    );
 }

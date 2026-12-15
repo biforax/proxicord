@@ -31,9 +31,7 @@ fn zero_row_in_index_agrees_with_brute_force_over_100_queries() {
         let scale = ((s >> 33) as f32) / (1u32 << 31) as f32;
         // Queries sweep tiny (norm << 1) to normal (norm ~ 2): the zero row
         // wins only for the tiny ones — both sides must agree.
-        let q: Vec<f32> = (0..d)
-            .map(|_| (lcg(&mut s) * 2.0) * scale * 2.0)
-            .collect();
+        let q: Vec<f32> = (0..d).map(|_| (lcg(&mut s) * 2.0) * scale * 2.0).collect();
         let hits = search_exact(&index, &engine, &budget, &q, 10);
         assert_wellformed(&hits, 10, n);
         let truth = brute_f64(&vectors, d, &q, 10);

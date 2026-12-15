@@ -242,7 +242,11 @@ impl<'a> LaneGuard<'a> {
     /// signal needs the sorted probe order the batch lane does not keep, so
     /// only the list-spread signals apply there (OR'd fast guardrail +
     /// predictive spread — the pre-refactor batch condition).
-    pub fn decide_post_scan_batch(&self, path: ExecutionPath, lists_used: usize) -> PostScanDecision {
+    pub fn decide_post_scan_batch(
+        &self,
+        path: ExecutionPath,
+        lists_used: usize,
+    ) -> PostScanDecision {
         if path == ExecutionPath::Fast && lists_used > self.fast_guardrail_lists {
             return PostScanDecision {
                 escalate: true,
@@ -290,9 +294,8 @@ mod tests {
 
     fn guard_with(cfg: &L2Config) -> (LaneGuard<'static>, &'static RoutingEngine) {
         // Leak a static router so the guard's lifetime is test-friendly.
-        let routing: &'static RoutingEngine = Box::leak(Box::new(RoutingEngine::new(
-            RoutingConfig::default(),
-        )));
+        let routing: &'static RoutingEngine =
+            Box::leak(Box::new(RoutingEngine::new(RoutingConfig::default())));
         (LaneGuard::new(routing, cfg), routing)
     }
 
@@ -314,8 +317,14 @@ mod tests {
         let (guard, _) = guard_with(&L2Config::default());
         assert_eq!(guard.classify(false, &[1.0]), QueryClass::InvalidDimension);
         assert_eq!(guard.classify(true, &[1.0]), QueryClass::Adaptive);
-        assert_eq!(guard.classify(true, &[f32::NAN, 1.0]), QueryClass::UnsafeQuery);
-        assert_eq!(guard.classify(true, &[f32::INFINITY]), QueryClass::UnsafeQuery);
+        assert_eq!(
+            guard.classify(true, &[f32::NAN, 1.0]),
+            QueryClass::UnsafeQuery
+        );
+        assert_eq!(
+            guard.classify(true, &[f32::INFINITY]),
+            QueryClass::UnsafeQuery
+        );
         assert_eq!(guard.classify(true, &[1e20; 4]), QueryClass::UnsafeQuery);
     }
 
@@ -363,7 +372,11 @@ mod tests {
         routing.record_failure(); // default trip threshold 5
         assert!(routing.is_tripped());
         let d = guard.decide_pre_scan(&analysis(0.1, 1.0), Some(ExecutionPath::Fast));
-        assert_eq!(d.path, ExecutionPath::Safety, "breaker must override the fast lane");
+        assert_eq!(
+            d.path,
+            ExecutionPath::Safety,
+            "breaker must override the fast lane"
+        );
         let d = guard.decide_pre_scan(&analysis(0.1, 1.0), None);
         assert!(d.exact_fallback, "open circuit must fail open to exact");
         routing.record_success();
@@ -468,12 +481,16 @@ mod tests {
         let mut cfg = L2Config::default();
         cfg.predictive.enabled = false;
         let (guard, _) = guard_with(&cfg);
-        assert!(guard
-            .decide_post_scan(ExecutionPath::Fast, 9, 0.0, 0.0)
-            .escalate);
-        assert!(!guard
-            .decide_post_scan(ExecutionPath::Balanced, 9, 0.0, 0.0)
-            .escalate);
+        assert!(
+            guard
+                .decide_post_scan(ExecutionPath::Fast, 9, 0.0, 0.0)
+                .escalate
+        );
+        assert!(
+            !guard
+                .decide_post_scan(ExecutionPath::Balanced, 9, 0.0, 0.0)
+                .escalate
+        );
         let d = guard.decide_post_scan(ExecutionPath::Fast, 9, 0.0, 0.0);
         assert_eq!(d.reason, EscalationReason::FastGuardrail);
     }
@@ -484,7 +501,10 @@ mod tests {
         // order -> same difficulty/risk), not a reimplementation.
         let (guard, routing) = guard_with(&L2Config::default());
         use crate::engines::routing::probe_order;
-        let dists = [1.0f32, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0];
+        let dists = [
+            1.0f32, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0,
+            16.0, 17.0,
+        ];
         let order = probe_order(&dists, 17);
         let a1 = guard.analyze_order(&order);
         let a2 = routing.analyze_from_order(&order);

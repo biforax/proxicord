@@ -139,10 +139,10 @@ pub fn select(
 ) -> Result<Selection, CalibError> {
     if grid.is_empty() {
         return Err(CalibError::Infeasible {
-            diagnosis: "the sweep grid is empty (no operating points to evaluate)"
-                .to_string(),
-            suggestion: "check the index geometry: nlist and the vector count must both be positive"
-                .to_string(),
+            diagnosis: "the sweep grid is empty (no operating points to evaluate)".to_string(),
+            suggestion:
+                "check the index geometry: nlist and the vector count must both be positive"
+                    .to_string(),
         });
     }
     // Cost-order (ascending work) — stage 1 walks the cheap end first.
@@ -170,8 +170,7 @@ pub fn select(
 
     // Feasibility (a measured point meets floor + budget).
     let is_feasible = |m: &Measurement| -> bool {
-        m.recall_lower_bound(confidence) >= floor
-            && (budget_ms <= 0.0 || m.latency_ms <= budget_ms)
+        m.recall_lower_bound(confidence) >= floor && (budget_ms <= 0.0 || m.latency_ms <= budget_ms)
     };
     let best_feasible_latency = |measured: &[Option<Measurement>]| -> Option<f64> {
         measured
@@ -264,7 +263,11 @@ pub fn select(
     // noise), measured LATENCY under a budget (the budgeted quantity;
     // machine-timed by nature, disclosed in the module docs).
     let cost = |m: &Measurement| -> f64 {
-        if latency_free { m.work } else { m.latency_ms }
+        if latency_free {
+            m.work
+        } else {
+            m.latency_ms
+        }
     };
     // Pareto frontier over (recall_lb, cost): a point is dominated when
     // another feasible point has recall_lb ≥ and cost ≤ (one strict).
@@ -322,13 +325,11 @@ pub fn classify_infeasible(
     confidence: f64,
     budget_ms: f64,
 ) -> CalibError {
-    let best = measured
-        .iter()
-        .max_by(|a, b| {
-            a.recall_lower_bound(confidence)
-                .partial_cmp(&b.recall_lower_bound(confidence))
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
+    let best = measured.iter().max_by(|a, b| {
+        a.recall_lower_bound(confidence)
+            .partial_cmp(&b.recall_lower_bound(confidence))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     let (diagnosis, suggestion) = match best {
         None => (
             "no operating point could be measured".to_string(),
@@ -409,8 +410,8 @@ mod tests {
     fn selects_the_pareto_min_feasible_point() {
         let grid = default_grid(64, 100_000, 100);
         assert!(!grid.is_empty());
-        let sel = select(&grid, 0.95, 0.95, 0.0, &synth_work, &mut synth_measure)
-            .expect("feasible grid");
+        let sel =
+            select(&grid, 0.95, 0.95, 0.0, &synth_work, &mut synth_measure).expect("feasible grid");
         // The winner must meet the floor with Wilson confidence...
         assert!(sel.recall_lb >= 0.95);
         // ...and no CHEAPER measured point may also meet it (Pareto-min).
@@ -440,7 +441,10 @@ mod tests {
         let err = select(&grid, 0.999999, 0.95, 0.0, &synth_work, &mut synth_measure)
             .expect_err("unreachable floor must refuse");
         match &err {
-            CalibError::Infeasible { diagnosis, suggestion } => {
+            CalibError::Infeasible {
+                diagnosis,
+                suggestion,
+            } => {
                 assert!(diagnosis.contains("recall_lb"));
                 assert!(suggestion.contains("floor") || suggestion.contains("geometry"));
             }
@@ -453,7 +457,11 @@ mod tests {
             count += 1;
             synth_measure(p)
         });
-        assert_eq!(count, grid.len(), "an Infeasible verdict must be exhaustive");
+        assert_eq!(
+            count,
+            grid.len(),
+            "an Infeasible verdict must be exhaustive"
+        );
     }
 
     #[test]

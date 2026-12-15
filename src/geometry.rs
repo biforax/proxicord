@@ -105,7 +105,10 @@ mod tests {
             for target in [0usize, 1, 2, 8, 31, 64, 65, 1000, usize::MAX] {
                 let (subdim, m) = Subdim::for_dim(d, target);
                 if d >= 1 {
-                    assert!((1..=64).contains(&m), "m out of kernel range d={d} t={target}: {m}");
+                    assert!(
+                        (1..=64).contains(&m),
+                        "m out of kernel range d={d} t={target}: {m}"
+                    );
                     assert_eq!(m * subdim.value(), d, "geometry must tile d exactly");
                     assert!(subdim.value() >= 1, "subdim must be >= 1 for d >= 1");
                     assert!(d % m == 0);

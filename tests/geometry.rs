@@ -56,11 +56,7 @@ fn f1_no_panic_any_dimension() {
             let result = engine
                 .search(&query, k)
                 .unwrap_or_else(|e| panic!("[{label}] search failed: {e}"));
-            assert_eq!(
-                result.hits.len(),
-                k,
-                "[{label}] must return {k} results"
-            );
+            assert_eq!(result.hits.len(), k, "[{label}] must return {k} results");
             // The engine must report the geometry it actually built with —
             // m must respect the kernel cap at every dimensionality.
             if let Some(info) = engine.index_info() {
@@ -79,16 +75,25 @@ fn f1_no_panic_any_dimension() {
 /// d == 0 degrades to (0, 1) instead of panicking.
 #[test]
 fn subdim_for_dim_is_total() {
-    for d in [0usize, 1, 2, 3, 4, 5, 7, 8, 13, 31, 50, 96, 100, 127, 128, 200, 384, 1536, 3072, 10_001] {
+    for d in [
+        0usize, 1, 2, 3, 4, 5, 7, 8, 13, 31, 50, 96, 100, 127, 128, 200, 384, 1536, 3072, 10_001,
+    ] {
         for target in [0usize, 1, 3, 8, 12, 25, 48, 63, 64, 65, 4096, usize::MAX] {
             let (subdim, m) = Subdim::for_dim(d, target);
             if d == 0 {
                 assert_eq!((subdim.value(), m), (0, 1));
                 continue;
             }
-            assert!((1..=64).contains(&m), "d={d} t={target}: m={m} outside [1,64]");
+            assert!(
+                (1..=64).contains(&m),
+                "d={d} t={target}: m={m} outside [1,64]"
+            );
             assert_eq!(d % m, 0, "d={d} t={target}: m={m} must divide d");
-            assert_eq!(m * subdim.value(), d, "d={d} t={target}: geometry must tile d");
+            assert_eq!(
+                m * subdim.value(),
+                d,
+                "d={d} t={target}: geometry must tile d"
+            );
             assert!(subdim.value() >= 1);
         }
     }

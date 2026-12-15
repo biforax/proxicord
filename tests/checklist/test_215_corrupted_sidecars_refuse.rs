@@ -18,8 +18,10 @@ fn item_215_corrupted_sidecars_refuse() {
     let e = build_engine(800, dim, 2151);
     let dir = tempfile::tempdir().expect("tmp");
     let path = dir.path().join("idx215.bin");
-    e.remove_vectors(&(0..50u32).collect::<Vec<_>>()).expect("purge some");
-    e.save_index(Some(path.to_str().unwrap())).expect("save with tombstones");
+    e.remove_vectors(&(0..50u32).collect::<Vec<_>>())
+        .expect("purge some");
+    e.save_index(Some(path.to_str().unwrap()))
+        .expect("save with tombstones");
     let tomb = dir.path().join("idx215.bin.tomb");
     assert!(tomb.exists(), "tomb sidecar must exist");
     let index_bytes = std::fs::read(&path).expect("index intact");
@@ -51,5 +53,8 @@ fn item_215_corrupted_sidecars_refuse() {
     let err = proxicord::load::load_verified(&index_path, 0.0, 20_000)
         .expect_err("corrupted calibration sidecar must refuse");
     let proxicord::index_state::VerifyError::Failed { check, detail } = err;
-    assert_eq!(check, "magic", "the corrupted sidecar must refuse at magic: {detail}");
+    assert_eq!(
+        check, "magic",
+        "the corrupted sidecar must refuse at magic: {detail}"
+    );
 }

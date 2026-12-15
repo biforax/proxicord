@@ -36,9 +36,9 @@ fn periodic_padded(query: &[f32], d: usize, shift: usize) -> Vec<f32> {
 
 fn query_period(query: &[f32]) -> usize {
     let d = query.len();
-    (1..=d).find(|p| {
-        query.iter().enumerate().all(|(i, x)| *x == query[i % p])
-    }).unwrap_or(d)
+    (1..=d)
+        .find(|p| query.iter().enumerate().all(|(i, x)| *x == query[i % p]))
+        .unwrap_or(d)
 }
 
 #[test]
@@ -57,9 +57,18 @@ fn shifted_address_queries_answer_identically_through_the_pipeline() {
     // (the period must divide d AND the shift for the window to be
     // rotation-invariant; d = 16 admits periods 1, 2, 4).
     let queries: Vec<Vec<f32>> = vec![
-        vec![0.75f32; d],                                  // period 1: any shift
-        (0..d).map(|i| if i % 2 == 0 { 0.5 } else { -1.25 }).collect(), // period 2
-        (0..d).map(|i| match i % 4 { 0 => 1.0, 1 => -2.0, 2 => 0.5, _ => 3.0 }).collect(), // period 4
+        vec![0.75f32; d], // period 1: any shift
+        (0..d)
+            .map(|i| if i % 2 == 0 { 0.5 } else { -1.25 })
+            .collect(), // period 2
+        (0..d)
+            .map(|i| match i % 4 {
+                0 => 1.0,
+                1 => -2.0,
+                2 => 0.5,
+                _ => 3.0,
+            })
+            .collect(), // period 4
     ];
 
     for (qi, q) in queries.iter().enumerate() {
@@ -72,7 +81,11 @@ fn shifted_address_queries_answer_identically_through_the_pipeline() {
             let buf = periodic_padded(q, d, shift);
             let shifted = &buf[shift..shift + d];
             // The window must hold exactly the query values.
-            assert_eq!(shifted, &q[..], "shift {shift}: window content must equal the query");
+            assert_eq!(
+                shifted,
+                &q[..],
+                "shift {shift}: window content must equal the query"
+            );
             let hits = search_exact(&index, &engine, &budget, shifted, 10);
             assert_eq!(
                 hits.iter().map(|h| h.0).collect::<Vec<_>>(),
@@ -109,7 +122,8 @@ fn shifted_address_exact_scan_is_bit_identical() {
         assert_eq!(shifted, &q[..]);
         let got = index.exact_search(shifted, 10);
         assert_eq!(
-            got, aligned,
+            got,
+            aligned,
             "shift {shift} floats (+{} bytes): the exact scan must be bit-identical",
             shift * 4
         );

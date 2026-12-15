@@ -32,18 +32,23 @@ fn process_cpu_times_us() -> Option<(u64, u64, u64)> {
         use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
         unsafe {
             let handle = GetCurrentProcess();
-            let mut creation = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
-            let mut exit = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
-            let mut kernel = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
-            let mut user = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
-            if GetProcessTimes(
-                handle,
-                &mut creation,
-                &mut exit,
-                &mut kernel,
-                &mut user,
-            ) == 0
-            {
+            let mut creation = FILETIME {
+                dwLowDateTime: 0,
+                dwHighDateTime: 0,
+            };
+            let mut exit = FILETIME {
+                dwLowDateTime: 0,
+                dwHighDateTime: 0,
+            };
+            let mut kernel = FILETIME {
+                dwLowDateTime: 0,
+                dwHighDateTime: 0,
+            };
+            let mut user = FILETIME {
+                dwLowDateTime: 0,
+                dwHighDateTime: 0,
+            };
+            if GetProcessTimes(handle, &mut creation, &mut exit, &mut kernel, &mut user) == 0 {
                 return None;
             }
             let ft_us = |f: &FILETIME| -> u64 {
@@ -115,10 +120,9 @@ pub fn start() {
                     if let Some(prev) = prev_cpu {
                         let wall_us = prev_wall.elapsed().as_micros() as u64;
                         if wall_us > 0 {
-                            let busy_us = (cur.0 + cur.1)
-                                .saturating_sub(prev.0 + prev.1);
-                            let pct_x100 = (busy_us * 100 * 100)
-                                .saturating_div(wall_us * s.cores.max(1));
+                            let busy_us = (cur.0 + cur.1).saturating_sub(prev.0 + prev.1);
+                            let pct_x100 =
+                                (busy_us * 100 * 100).saturating_div(wall_us * s.cores.max(1));
                             s.peak_cpu_x100.fetch_max(pct_x100, Ordering::Relaxed);
                         }
                     }

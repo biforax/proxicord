@@ -29,8 +29,10 @@ fn item_179_read_write_waves() {
         if w % 2 == 0 {
             // Pure read wave.
             let reports = run_readers(engine.clone(), queries.clone(), 8, 12, 10);
-            let mut all: Vec<f64> =
-                reports.iter().flat_map(|r| r.lat_ms.iter().copied()).collect();
+            let mut all: Vec<f64> = reports
+                .iter()
+                .flat_map(|r| r.lat_ms.iter().copied())
+                .collect();
             all.sort_by(|a, b| a.partial_cmp(b).unwrap());
             for rep in &reports {
                 assert!(rep.errs.is_empty(), "wave {w}: {:?}", rep.errs.first());
@@ -41,7 +43,8 @@ fn item_179_read_write_waves() {
             let t0 = std::time::Instant::now();
             let e = Arc::clone(&engine);
             let off = w * 4 * dim;
-            e.add_vectors(&adds[off..off + 4 * dim], dim).expect("wave add");
+            e.add_vectors(&adds[off..off + 4 * dim], dim)
+                .expect("wave add");
             e.merge_shadow().expect("wave merge");
             wave_p50s.push(t0.elapsed().as_secs_f64() * 1000.0);
         }

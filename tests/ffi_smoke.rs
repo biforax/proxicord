@@ -81,14 +81,7 @@ fn cdylib_path() -> std::path::PathBuf {
 }
 
 type OpenFn = unsafe extern "C" fn(*const std::os::raw::c_char) -> *mut ();
-type SearchFn = unsafe extern "C" fn(
-    *mut (),
-    *const f32,
-    i32,
-    i32,
-    *mut u32,
-    *mut f32,
-) -> i32;
+type SearchFn = unsafe extern "C" fn(*mut (), *const f32, i32, i32, *mut u32, *mut f32) -> i32;
 type CloseFn = unsafe extern "C" fn(*mut ());
 
 /// Tiny deterministic clustered corpus (same shape as the lib tests).
@@ -161,7 +154,14 @@ fn ffi_abi_open_search_close_roundtrip() {
         let mut ids = [0u32; 10];
         let mut dists = [0f32; 10];
         let query = vectors[7 * dim..(7 + 1) * dim].as_ptr();
-        let rc = search(handle, query, dim as i32, k, ids.as_mut_ptr(), dists.as_mut_ptr());
+        let rc = search(
+            handle,
+            query,
+            dim as i32,
+            k,
+            ids.as_mut_ptr(),
+            dists.as_mut_ptr(),
+        );
         assert_eq!(rc, k, "proxicord_search must write k results on success");
         assert_eq!(ids[0], 7, "exact corpus point must rank 1");
         assert!(
@@ -178,7 +178,14 @@ fn ffi_abi_open_search_close_roundtrip() {
         }
 
         // 4. Error codes: dim mismatch and null handle.
-        let rc = search(handle, query, (dim + 1) as i32, k, ids.as_mut_ptr(), dists.as_mut_ptr());
+        let rc = search(
+            handle,
+            query,
+            (dim + 1) as i32,
+            k,
+            ids.as_mut_ptr(),
+            dists.as_mut_ptr(),
+        );
         assert_eq!(rc, -2, "dim mismatch must return -2");
         let rc = search(
             std::ptr::null_mut(),
@@ -189,17 +196,29 @@ fn ffi_abi_open_search_close_roundtrip() {
             dists.as_mut_ptr(),
         );
         assert_eq!(rc, -1, "null handle must return -1");
-        let rc = search(handle, query, dim as i32, 0, ids.as_mut_ptr(), dists.as_mut_ptr());
+        let rc = search(
+            handle,
+            query,
+            dim as i32,
+            0,
+            ids.as_mut_ptr(),
+            dists.as_mut_ptr(),
+        );
         assert_eq!(rc, -4, "k <= 0 must return -4");
 
         // 5. Open failures: missing file + NULL path.
         let bad = std::ffi::CString::new("does-not-exist-12345.index").unwrap();
-        assert!(open(bad.as_ptr()).is_null(), "missing file must return NULL");
-        assert!(open(std::ptr::null()).is_null(), "NULL path must return NULL");
+        assert!(
+            open(bad.as_ptr()).is_null(),
+            "missing file must return NULL"
+        );
+        assert!(
+            open(std::ptr::null()).is_null(),
+            "NULL path must return NULL"
+        );
 
         // 6. Close (and a NULL close is a no-op).
         close(handle);
         close(std::ptr::null_mut());
-
     }
 }

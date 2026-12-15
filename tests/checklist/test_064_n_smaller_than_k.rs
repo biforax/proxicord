@@ -23,23 +23,39 @@ fn item_064_n5_k50_returns_exactly_n() {
 
     // Exact scan: exactly min(k, n) = 5 well-formed hits.
     let hits = index.exact_search(&q, k);
-    assert_eq!(hits.len(), n, "K={k} on N={n} must return exactly {n} results");
+    assert_eq!(
+        hits.len(),
+        n,
+        "K={k} on N={n} must return exactly {n} results"
+    );
     assert_wellformed(&hits, n, n);
     let ids: Vec<u32> = hits.iter().map(|h| h.0).collect();
     let mut sorted_ids = ids.clone();
     sorted_ids.sort_unstable();
-    assert_eq!(sorted_ids, vec![0, 1, 2, 3, 4], "the answer must be the whole id domain, no padding");
+    assert_eq!(
+        sorted_ids,
+        vec![0, 1, 2, 3, 4],
+        "the answer must be the whole id domain, no padding"
+    );
 
     // Exact-budget pipeline: the same contract.
     let hits = search_exact(&index, &engine, &budget, &q, k);
-    assert_eq!(hits.len(), n, "pipeline K={k} on N={n} must return exactly {n} results");
+    assert_eq!(
+        hits.len(),
+        n,
+        "pipeline K={k} on N={n} must return exactly {n} results"
+    );
     assert_wellformed(&hits, n, n);
 
     // Engine facade (n=5 rides the exact bruteforce lane): same contract.
     let mut e = ProxicordEngine::new(engine_cfg(n, d));
     e.build(vectors.clone(), d).expect("build");
     let r = e.search(&q, k).expect("facade search");
-    assert_eq!(r.hits.len(), n, "facade K={k} on N={n} must return exactly {n} results");
+    assert_eq!(
+        r.hits.len(),
+        n,
+        "facade K={k} on N={n} must return exactly {n} results"
+    );
     for w in r.hits.windows(2) {
         assert!(w[0].distance <= w[1].distance, "facade answer must ascend");
     }

@@ -23,7 +23,11 @@ fn item_227_boundary_allocations() {
         "the boundary insert must have evicted the older entry"
     );
     mem.cache_put(3, vec![0u8; 4097]); // capacity+1: dropped, never cached
-    assert_eq!(mem.cache_get(3), None, "over-boundary insert must be dropped");
+    assert_eq!(
+        mem.cache_get(3),
+        None,
+        "over-boundary insert must be dropped"
+    );
     let (_h, _m, evictions) = mem.cache_stats();
     assert!(evictions >= 1, "at least the first entry was evicted");
 
@@ -48,5 +52,9 @@ fn item_227_boundary_allocations() {
     ledger.track_alloc(4096);
     assert_eq!(ledger.allocated_bytes(), before + 4096);
     ledger.track_free(4096);
-    assert_eq!(ledger.allocated_bytes(), before, "ledger must return exactly");
+    assert_eq!(
+        ledger.allocated_bytes(),
+        before,
+        "ledger must return exactly"
+    );
 }

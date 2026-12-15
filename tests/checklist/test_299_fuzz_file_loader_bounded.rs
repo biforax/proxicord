@@ -95,7 +95,11 @@ fn item_299_fuzz_file_loader_bounded() {
                 parsed += 1;
                 // A parsed mutant must still be a SAFE index: sane shape,
                 // answers bounded queries.
-                assert!(parsed_index.n <= 400 + 1, "iter {i}: forged n accepted: {}", parsed_index.n);
+                assert!(
+                    parsed_index.n <= 400 + 1,
+                    "iter {i}: forged n accepted: {}",
+                    parsed_index.n
+                );
                 let q = vec![0.5f32; parsed_index.dim];
                 let hits = parsed_index.exact_search(&q, 10);
                 assert!(hits.len() <= 10, "iter {i}: fabricated hit count");
@@ -106,6 +110,9 @@ fn item_299_fuzz_file_loader_bounded() {
     eprintln!("item 299 (measured): {refused} refused, {parsed} parsed over 3000 mutants");
     // Structural forgeries (cases 0-4, 2000+2500 mutants of them) must ALL
     // refuse; only value-level corruption (case 5) may parse.
-    assert!(refused >= 2500, "the structural forgeries must dominate refusals");
+    assert!(
+        refused >= 2500,
+        "the structural forgeries must dominate refusals"
+    );
     let _ = IvfIndex::from_bytes;
 }

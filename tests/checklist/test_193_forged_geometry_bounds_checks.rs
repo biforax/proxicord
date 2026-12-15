@@ -12,8 +12,8 @@
 //!    (the L2-008 hardening in src/engines/index.rs::from_bytes).
 
 use crate::common::build_engine;
-use proxicord::engines::storage::{fnv1a64, StorageEngine};
 use proxicord::engines::config::StorageConfig;
+use proxicord::engines::storage::{fnv1a64, StorageEngine};
 
 /// The artifact envelope: magic (8) + version (4) + checksum (8).
 const MAGIC: &[u8; 8] = b"L2SPX001";
@@ -42,7 +42,9 @@ fn item_193_forged_geometry_bounds_checks() {
     flipped[bytes.len() / 2] ^= 0x80;
     let p = dir.path().join("idx193_flip.bin");
     std::fs::write(&p, &flipped).expect("write");
-    let err = e.load_index(Some(p.to_str().unwrap())).expect_err("flip must refuse");
+    let err = e
+        .load_index(Some(p.to_str().unwrap()))
+        .expect_err("flip must refuse");
     assert!(err.contains("checksum mismatch"), "got: {err}");
 
     // Layer 2a: forged dim field (payload[0..4], LE u32) with the checksum
@@ -93,5 +95,8 @@ fn item_193_forged_geometry_bounds_checks() {
     let engine = StorageEngine::new(StorageConfig::default());
     let _ = engine; // the load path used above is the same parser + envelope
     let direct = proxicord::engines::index::IvfIndex::from_bytes(&forged);
-    assert!(direct.is_err(), "forged payload must refuse the direct parser");
+    assert!(
+        direct.is_err(),
+        "forged payload must refuse the direct parser"
+    );
 }

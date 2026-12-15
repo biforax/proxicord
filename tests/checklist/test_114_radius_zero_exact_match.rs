@@ -10,7 +10,6 @@
 /// match), no other row sits at 0.0, and a caller-side `d <= 0.0` filter
 /// over the full enumeration reproduces the same single-member set.
 /// Status: ADAPTED.
-
 use crate::cx34::*;
 
 #[test]
@@ -25,9 +24,17 @@ fn item_114_radius_zero_selects_only_the_exact_match() {
         let q = vectors[qi * d..(qi + 1) * d].to_vec();
         // The exhaustive enumeration a radius filter would scan.
         let all = index.exact_search_all(&q);
-        assert_eq!(all.len(), n, "the enumeration covers the whole corpus, sorted");
+        assert_eq!(
+            all.len(),
+            n,
+            "the enumeration covers the whole corpus, sorted"
+        );
         // Exactly one exact match, and it is the query's own row.
-        let exact: Vec<(u32, f32)> = all.iter().copied().filter(|(_, dist)| *dist == 0.0).collect();
+        let exact: Vec<(u32, f32)> = all
+            .iter()
+            .copied()
+            .filter(|(_, dist)| *dist == 0.0)
+            .collect();
         assert_eq!(
             exact,
             vec![(qi as u32, 0.0f32)],

@@ -7,9 +7,7 @@
 //! unbounded walk). Discovery only NAMES candidates; roles are decided by
 //! stage 02 from record content, never from extensions.
 
-use super::{
-    Discovery, ErrorKind, FileCandidate, PipelineCtx, PipelineError, PipelineStage,
-};
+use super::{Discovery, ErrorKind, FileCandidate, PipelineCtx, PipelineError, PipelineStage};
 
 pub fn run(ctx: &PipelineCtx) -> Result<Discovery, PipelineError> {
     let stage = PipelineStage::Discovery;

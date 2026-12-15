@@ -66,7 +66,9 @@ fn item_151_read_only_saturation_sweep() {
                      (torn read or fabricated hits)"
                 );
                 assert_hits_sorted_unique(
-                    &ans.iter().map(|&(id, d)| proxicord::core::types::Candidate { id, distance: d }).collect::<Vec<_>>(),
+                    &ans.iter()
+                        .map(|&(id, d)| proxicord::core::types::Candidate { id, distance: d })
+                        .collect::<Vec<_>>(),
                 );
             }
         }

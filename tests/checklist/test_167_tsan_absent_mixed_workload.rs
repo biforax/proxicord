@@ -38,7 +38,8 @@ fn item_167_tsan_absent_mixed_workload() {
             s.spawn(move || {
                 for b in 0..20 {
                     let off = (w * 20 + b) * 4 * dim;
-                    e.add_vectors(&adds[off..off + 4 * dim], dim).expect("insert");
+                    e.add_vectors(&adds[off..off + 4 * dim], dim)
+                        .expect("insert");
                 }
             });
         }

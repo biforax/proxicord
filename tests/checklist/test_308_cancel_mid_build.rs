@@ -47,7 +47,10 @@ fn item_308_cancel_mid_build() {
     }
 
     // The guard restored the previous token: a full build now succeeds.
-    assert!(!check_cancel(), "the cancellation must not leak past the guard");
+    assert!(
+        !check_cancel(),
+        "the cancellation must not leak past the guard"
+    );
     let idx = IvfIndex::build(&data, dim, &cfg, RerankPrecision::F32).expect("build after restore");
     assert_eq!(idx.n, 2000, "the post-cancel build must be complete");
 }

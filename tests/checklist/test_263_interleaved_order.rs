@@ -74,6 +74,9 @@ fn item_263_interleaved_order() {
         let truth = brute_f64(&vectors, dim, &q, 10);
         let r = recall_at(&hits, &truth.iter().map(|t| t.0).collect::<Vec<_>>());
         println!("item 263: cluster {c} partial-budget recall@10={r:.3}");
-        assert!(r >= 0.3, "cluster {c} degraded under interleaved order: recall {r}");
+        assert!(
+            r >= 0.3,
+            "cluster {c} degraded under interleaved order: recall {r}"
+        );
     }
 }

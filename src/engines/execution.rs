@@ -337,15 +337,17 @@ impl ExecutionEngine {
                 let band_idx = policy
                     .bands
                     .iter()
-                    .position(|b| std::ptr::eq(
-                        b,
-                        policy.choose_band(policy.selection_value(
-                            analysis.difficulty,
-                            analysis.concentration,
-                            qnorm,
-                            top16_cv,
-                        )),
-                    ))
+                    .position(|b| {
+                        std::ptr::eq(
+                            b,
+                            policy.choose_band(policy.selection_value(
+                                analysis.difficulty,
+                                analysis.concentration,
+                                qnorm,
+                                top16_cv,
+                            )),
+                        )
+                    })
                     .unwrap_or(policy.bands.len() - 1);
                 let (cap_np, cap_rr, esc_l, esc_m) = policy.escalation_of(band_idx);
                 max_probe = cap_np.min(order.len()).max(1);
@@ -375,7 +377,9 @@ impl ExecutionEngine {
                 stats.difficulty = analysis.difficulty;
                 stats.risk = analysis.risk.as_str().to_string();
                 stats.predictor_overhead_us = pred_us;
-                stats.stage_times_us.push(("pq_coarse".to_string(), route_us));
+                stats
+                    .stage_times_us
+                    .push(("pq_coarse".to_string(), route_us));
                 stats.total_us = t0.elapsed().as_micros() as u64;
                 return Ok(SearchResult {
                     query_id: query.id,
@@ -449,7 +453,9 @@ impl ExecutionEngine {
                         // legacy fast-path guardrail).
                         stats2.escalated = true;
                         stats2.predictor_overhead_us = pred_us;
-                        stats2.stage_times_us.push(("pq_coarse".to_string(), route_us));
+                        stats2
+                            .stage_times_us
+                            .push(("pq_coarse".to_string(), route_us));
                         stats2.total_us = t0.elapsed().as_micros() as u64;
                         guard.record_success();
                         return Ok(SearchResult {
@@ -471,7 +477,9 @@ impl ExecutionEngine {
                 stats.difficulty = analysis.difficulty;
                 stats.risk = analysis.risk.as_str().to_string();
                 stats.predictor_overhead_us = pred_us;
-                stats.stage_times_us.push(("pq_coarse".to_string(), route_us));
+                stats
+                    .stage_times_us
+                    .push(("pq_coarse".to_string(), route_us));
                 stats.total_us = t0.elapsed().as_micros() as u64;
                 Ok(SearchResult {
                     query_id: query.id,
@@ -551,7 +559,8 @@ impl ExecutionEngine {
             dists_list.push(index.coarse_distances(&queries[qi].vector));
         }
         let valid_cnt = dists_list.len().max(1);
-        let coarse_us_per_q = ((t_coarse_batch.elapsed().as_nanos() / valid_cnt as u128) / 1000) as u64;
+        let coarse_us_per_q =
+            ((t_coarse_batch.elapsed().as_nanos() / valid_cnt as u128) / 1000) as u64;
         // Align dists with query indices.
         let mut dists_by_q: Vec<Option<Vec<f32>>> = vec![None; nq];
         for qi in 0..nq {
@@ -635,7 +644,8 @@ impl ExecutionEngine {
                 .search_fused_batch(index, &qs, &ks, &bs, &ps, &ds);
             for (slot, r) in valid_ids.iter().zip(results) {
                 if let Ok(mut v) = r {
-                    v.1.stage_times_us.push(("pq_coarse".to_string(), coarse_us_per_q));
+                    v.1.stage_times_us
+                        .push(("pq_coarse".to_string(), coarse_us_per_q));
                     per_query[*slot] = Some(v);
                 }
             }
@@ -652,7 +662,8 @@ impl ExecutionEngine {
                     paths[qi],
                     dists_by_q[qi].as_ref().unwrap(),
                 ) {
-                    v.1.stage_times_us.push(("pq_coarse".to_string(), coarse_us_per_q));
+                    v.1.stage_times_us
+                        .push(("pq_coarse".to_string(), coarse_us_per_q));
                     per_query[qi] = Some(v);
                 }
             }

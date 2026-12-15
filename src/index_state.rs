@@ -43,7 +43,7 @@
 
 use crate::core::types::{ExecutionPath, SearchStats};
 use crate::engines::config::{L2Config, RerankPrecision};
-use crate::engines::index::{IvfIndex, IndexError};
+use crate::engines::index::{IndexError, IvfIndex};
 use crate::engines::retrieval::{RetrievalEngine, RetrievalError};
 use std::marker::PhantomData;
 
@@ -94,10 +94,7 @@ pub use crate::calibration::CalibError;
 pub enum VerifyError {
     /// A named check refused. `check` is the stable check id (P3), `detail`
     /// the measured-vs-expected evidence.
-    Failed {
-        check: &'static str,
-        detail: String,
-    },
+    Failed { check: &'static str, detail: String },
 }
 
 impl std::fmt::Display for VerifyError {
@@ -352,13 +349,17 @@ impl Index<Verified> {
 
     /// Batch query: one fused pass per query set where the pipeline supports
     /// it, per-query otherwise. Order matches `queries`.
-    pub fn query_batch(&self, queries: &[Vec<f32>], k: usize) -> Result<Vec<QueryAnswer>, RetrievalError> {
+    pub fn query_batch(
+        &self,
+        queries: &[Vec<f32>],
+        k: usize,
+    ) -> Result<Vec<QueryAnswer>, RetrievalError> {
         let budget = self.config.path_budget(ExecutionPath::Balanced);
         let mut out = Vec::with_capacity(queries.len());
         for q in queries {
-            let (hits, _) = self
-                .retrieval
-                .search(&self.inner, q, k, &budget, ExecutionPath::Balanced)?;
+            let (hits, _) =
+                self.retrieval
+                    .search(&self.inner, q, k, &budget, ExecutionPath::Balanced)?;
             out.push(hits);
         }
         Ok(out)
@@ -378,19 +379,15 @@ impl Index<Verified> {
     /// serve. NOT a state transition: the operator decides on re-calibration.
     pub fn health_check(&self, floor: f64) -> HealthStatus {
         let spec = crate::calibration::CalibrationSpec::default();
-        let protocol = match crate::calibration::build_protocol(
-            &self.inner,
-            128,
-            spec.k,
-            spec.pool_cap,
-        ) {
-            Ok(p) => p,
-            Err(e) => {
-                return HealthStatus::Unmeasurable {
-                    detail: e.to_string(),
+        let protocol =
+            match crate::calibration::build_protocol(&self.inner, 128, spec.k, spec.pool_cap) {
+                Ok(p) => p,
+                Err(e) => {
+                    return HealthStatus::Unmeasurable {
+                        detail: e.to_string(),
+                    }
                 }
-            }
-        };
+            };
         let point = crate::calibration::GridPoint {
             nprobe: self.config.paths.balanced_nprobe,
             rerank: self.config.paths.balanced_rerank,
@@ -523,8 +520,7 @@ mod tests {
         let d = 16;
         let n = 4000;
         let cfg = L2Config::from_shape(n, d);
-        let idx =
-            Index::build(&corpus(n, d, 13), d, &cfg, RerankPrecision::F32).expect("build");
+        let idx = Index::build(&corpus(n, d, 13), d, &cfg, RerankPrecision::F32).expect("build");
         let spec = crate::calibration::CalibrationSpec {
             floor: 0.90,
             k: 10,
@@ -543,13 +539,21 @@ mod tests {
         let d = 96;
         let n = 256;
         let corpus = corpus(n, d, 9);
-        let manual = Index::build(&corpus, d, &L2Config::from_shape(n, d), RerankPrecision::F32)
-            .expect("manual shape build");
+        let manual = Index::build(
+            &corpus,
+            d,
+            &L2Config::from_shape(n, d),
+            RerankPrecision::F32,
+        )
+        .expect("manual shape build");
         let oneshot =
             Index::build_from_shape(&corpus, d, 0.0, RerankPrecision::F32).expect("one-shot build");
         assert_eq!(manual.n(), oneshot.n());
         assert_eq!(manual.config().quant.subdim, oneshot.config().quant.subdim);
         assert_eq!(manual.config().index.nlist, oneshot.config().index.nlist);
-        assert_eq!(manual.inner().to_bytes().len(), oneshot.inner().to_bytes().len());
+        assert_eq!(
+            manual.inner().to_bytes().len(),
+            oneshot.inner().to_bytes().len()
+        );
     }
 }

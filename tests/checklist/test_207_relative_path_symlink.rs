@@ -21,7 +21,8 @@ fn item_207_relative_path_symlink() {
 
     // 1. Plain relative save + load.
     let rel = rel_root.join("rel_sub/idx207.bin");
-    e.save_index(Some(rel.to_str().unwrap())).expect("save via relative path");
+    e.save_index(Some(rel.to_str().unwrap()))
+        .expect("save via relative path");
     let mut loader = ProxicordEngine::new(crate::common::small_config(400, 16));
     loader
         .load_index(Some(rel.to_str().unwrap()))
@@ -43,7 +44,8 @@ fn item_207_relative_path_symlink() {
         let _ = std::os::unix::fs::symlink(rel.canonicalize().unwrap_or(rel.clone()), &link);
         if link.exists() {
             let mut l = ProxicordEngine::new(crate::common::small_config(400, 16));
-            l.load_index(Some(link.to_str().unwrap())).expect("load via symlink");
+            l.load_index(Some(link.to_str().unwrap()))
+                .expect("load via symlink");
         }
     }
     #[cfg(windows)]

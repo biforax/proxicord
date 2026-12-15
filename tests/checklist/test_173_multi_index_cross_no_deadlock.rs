@@ -10,8 +10,8 @@
 //! writers land exactly.
 
 use crate::cx689::*;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 #[test]
 fn item_173_multi_index_cross_no_deadlock() {
@@ -101,8 +101,16 @@ fn item_173_multi_index_cross_no_deadlock() {
 
             a.merge_shadow().expect("final merge a");
             b.merge_shadow().expect("final merge b");
-            assert_eq!(a.index_info().unwrap().n, n + 96, "A landed (24 adds x 4 vectors)");
-            assert_eq!(b.index_info().unwrap().n, n + 96, "B landed (24 adds x 4 vectors)");
+            assert_eq!(
+                a.index_info().unwrap().n,
+                n + 96,
+                "A landed (24 adds x 4 vectors)"
+            );
+            assert_eq!(
+                b.index_info().unwrap().n,
+                n + 96,
+                "B landed (24 adds x 4 vectors)"
+            );
             // Post-write parity: after the storm, both engines are
             // read-only and must answer their per-query references exactly
             // (no state corruption from the cross-handle pattern). The

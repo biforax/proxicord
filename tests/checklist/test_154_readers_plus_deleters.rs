@@ -15,8 +15,8 @@
 //! is exact.
 
 use crate::cx689::*;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 #[test]
 fn item_154_readers_plus_concurrent_deleters() {
@@ -30,7 +30,7 @@ fn item_154_readers_plus_concurrent_deleters() {
     );
     let k = 10;
     let to_purge: Vec<u32> = (0..160u32).map(|i| 1000 + i).collect(); // distinct ranges per deleter
-    // The shared ledger of COMPLETED purges (deleters record; readers rely).
+                                                                      // The shared ledger of COMPLETED purges (deleters record; readers rely).
     let purged: Arc<std::sync::Mutex<std::collections::BTreeSet<u32>>> =
         Arc::new(std::sync::Mutex::new(std::collections::BTreeSet::new()));
 
@@ -96,7 +96,10 @@ fn item_154_readers_plus_concurrent_deleters() {
     // (d) exact live accounting.
     seen_deleted.fetch_add(to_purge.len(), Ordering::Relaxed);
     let info = engine.index_info().expect("index present");
-    assert_eq!(info.n, n, "hard purge keeps the positional store (tombstones hide)");
+    assert_eq!(
+        info.n, n,
+        "hard purge keeps the positional store (tombstones hide)"
+    );
     let q = vec![0.5f32; dim];
     let full = engine.exact_search(&q, n).expect("exact full sweep");
     assert_eq!(
@@ -115,7 +118,11 @@ fn item_154_readers_plus_concurrent_deleters() {
     // coherence is pinned by reader A's ledger during the storm and by (d)'s
     // post-storm exact sweep.
     for rep in &reports {
-        assert!(rep.errs.is_empty(), "reader errored: {:?}", rep.errs.first());
+        assert!(
+            rep.errs.is_empty(),
+            "reader errored: {:?}",
+            rep.errs.first()
+        );
         assert_eq!(rep.ok, 64);
         for ans in &rep.answers {
             assert!(

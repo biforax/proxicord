@@ -34,16 +34,17 @@ fn item_235_slowest_query_breakdown() {
         stats.push(s);
     }
 
-    let (max_i, max_ms) = wall_ms
-        .iter()
-        .enumerate()
-        .fold((0usize, 0.0f64), |acc, (i, v)| {
-            if *v > acc.1 {
-                (i, *v)
-            } else {
-                acc
-            }
-        });
+    let (max_i, max_ms) =
+        wall_ms.iter().enumerate().fold(
+            (0usize, 0.0f64),
+            |acc, (i, v)| {
+                if *v > acc.1 {
+                    (i, *v)
+                } else {
+                    acc
+                }
+            },
+        );
     let s = &stats[max_i];
     println!(
         "item 235: slowest query #{max_i} wall={max_ms:.2}ms path={} difficulty={} risk={} \
@@ -58,7 +59,10 @@ fn item_235_slowest_query_breakdown() {
         s.predictor_overhead_us,
         s.escalated
     );
-    println!("item 235: stage_times_us={:?} budget_exhausted={}", s.stage_times_us, s.budget_exhausted);
+    println!(
+        "item 235: stage_times_us={:?} budget_exhausted={}",
+        s.stage_times_us, s.budget_exhausted
+    );
     let p50ms = {
         let mut v = wall_ms.clone();
         v.sort_by(|a, b| a.partial_cmp(b).unwrap());
@@ -67,10 +71,17 @@ fn item_235_slowest_query_breakdown() {
     println!("item 235: battery p50={p50ms:.2}ms over 400 queries (n={n})");
 
     // Self-consistency of the slowest query's stats.
-    assert!(s.scanned_vectors <= n, "scanned {} exceeds the corpus {n}", s.scanned_vectors);
-    assert!(s.candidates_scored <= s.scanned_vectors.max(1) || s.path == "bruteforce_small",
+    assert!(
+        s.scanned_vectors <= n,
+        "scanned {} exceeds the corpus {n}",
+        s.scanned_vectors
+    );
+    assert!(
+        s.candidates_scored <= s.scanned_vectors.max(1) || s.path == "bruteforce_small",
         "candidates {} > scanned {} — impossible accounting",
-        s.candidates_scored, s.scanned_vectors);
+        s.candidates_scored,
+        s.scanned_vectors
+    );
     for (name, us) in &s.stage_times_us {
         let _ = (name, us); // reported above; presence is the pin
     }

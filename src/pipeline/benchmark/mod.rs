@@ -666,10 +666,7 @@ impl PipelineCtx {
 
     /// The ordered stage log (finished stages only; the driver appends).
     pub fn stage_log(&self) -> Vec<StageRecord> {
-        self.stages
-            .lock()
-            .map(|s| s.clone())
-            .unwrap_or_default()
+        self.stages.lock().map(|s| s.clone()).unwrap_or_default()
     }
 
     fn record_stage(&self, rec: StageRecord) {
@@ -704,10 +701,7 @@ impl PipelineCtx {
     }
 
     pub fn warnings(&self) -> Vec<String> {
-        self.warnings
-            .lock()
-            .map(|w| w.clone())
-            .unwrap_or_default()
+        self.warnings.lock().map(|w| w.clone()).unwrap_or_default()
     }
 }
 
@@ -745,25 +739,31 @@ pub fn run(cfg: PipelineConfig, hub: Arc<EventHub>) -> Result<RunSummary, Pipeli
     if cfg.default_subscribers {
         if !cfg.terminal_pre_attached {
             hub.add(match cfg.terminal_renderer {
-                TerminalRenderer::Plain => Arc::new(event::TerminalSubscriber) as Arc<dyn event::BenchmarkSubscriber>,
+                TerminalRenderer::Plain => {
+                    Arc::new(event::TerminalSubscriber) as Arc<dyn event::BenchmarkSubscriber>
+                }
                 TerminalRenderer::Tui => renderer::TuiSubscriber::new_arc_forced(false),
             });
         }
         match event::ExecutionLogSubscriber::create(&run_dir.join("execution.log")) {
             Ok(s) => hub.add(Arc::new(s)),
-            Err(e) => return Err(PipelineError {
-                stage: "00-setup",
-                kind: ErrorKind::Io,
-                message: e,
-            }),
+            Err(e) => {
+                return Err(PipelineError {
+                    stage: "00-setup",
+                    kind: ErrorKind::Io,
+                    message: e,
+                })
+            }
         }
         match event::JsonLinesSubscriber::to_file(&run_dir.join("events.jsonl")) {
             Ok(s) => hub.add(Arc::new(s)),
-            Err(e) => return Err(PipelineError {
-                stage: "00-setup",
-                kind: ErrorKind::Io,
-                message: e,
-            }),
+            Err(e) => {
+                return Err(PipelineError {
+                    stage: "00-setup",
+                    kind: ErrorKind::Io,
+                    message: e,
+                })
+            }
         }
     }
 
@@ -785,8 +785,14 @@ pub fn run(cfg: PipelineConfig, hub: Arc<EventHub>) -> Result<RunSummary, Pipeli
     // from its own records.
     if let Some(p) = ctx.cfg.download_provenance.clone() {
         let rung = p.get("rung_used").and_then(|v| v.as_str()).unwrap_or("?");
-        let bytes = p.get("bytes_downloaded").and_then(|v| v.as_u64()).unwrap_or(0);
-        let receipt = p.get("receipt_path").and_then(|v| v.as_str()).unwrap_or("?");
+        let bytes = p
+            .get("bytes_downloaded")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0);
+        let receipt = p
+            .get("receipt_path")
+            .and_then(|v| v.as_str())
+            .unwrap_or("?");
         ctx.warn(format!(
             "dataset auto-download provenance: rung '{rung}', {} bytes, receipt {receipt} (embedded in manifest.dataset.download)",
             download::human_bytes(bytes)
@@ -794,10 +800,15 @@ pub fn run(cfg: PipelineConfig, hub: Arc<EventHub>) -> Result<RunSummary, Pipeli
         if let Some(vs) = p.get("sha_verdicts").and_then(|v| v.as_array()) {
             for v in vs {
                 let file = v.get("file").and_then(|f| f.as_str()).unwrap_or("?");
-                let identical = v.get("matches_certified").and_then(|m| m.as_bool()).unwrap_or(false);
+                let identical = v
+                    .get("matches_certified")
+                    .and_then(|m| m.as_bool())
+                    .unwrap_or(false);
                 let note = v.get("expected_mismatch_note").and_then(|n| n.as_str());
                 if identical {
-                    ctx.warn(format!("downloaded {file}: byte-identical to the certified staging"));
+                    ctx.warn(format!(
+                        "downloaded {file}: byte-identical to the certified staging"
+                    ));
                 } else {
                     ctx.warn(format!(
                         "downloaded {file}: NOT byte-identical to the certified staging — {}",
@@ -906,15 +917,7 @@ fn drive(ctx: &PipelineCtx) -> Result<RunSummary, PipelineError> {
 
     // -- Stage 09: verification ---------------------------------------------
     let verif = match guarded(ctx, PipelineStage::Verification, || {
-        stage09_verification::run(
-            ctx,
-            &insp,
-            &prep,
-            &plan,
-            &built,
-            &search,
-            &recall,
-        )
+        stage09_verification::run(ctx, &insp, &prep, &plan, &built, &search, &recall)
     }) {
         Ok(v) => v,
         Err(back) => return finalize_from(ctx, back, dataset),
@@ -922,7 +925,9 @@ fn drive(ctx: &PipelineCtx) -> Result<RunSummary, PipelineError> {
 
     // -- Stage 10: results ---------------------------------------------------
     let summary = match guarded(ctx, PipelineStage::Results, || {
-        stage10_results::run(ctx, &insp, &val, &prep, &plan, &built, &search, &recall, &verif)
+        stage10_results::run(
+            ctx, &insp, &val, &prep, &plan, &built, &search, &recall, &verif,
+        )
     }) {
         Ok(v) => v,
         Err(back) => return finalize_from(ctx, back, dataset),
@@ -999,8 +1004,12 @@ fn guarded<T>(
                 // the summary says Partial. Before construction: Failed.
                 let built = matches!(
                     stage,
-                    PipelineStage::SearchEval | PipelineStage::RecallEval | PipelineStage::Verification | PipelineStage::Results
-                ) && ctx.stage_status(PipelineStage::Construction) == Some(StageStatus::Complete);
+                    PipelineStage::SearchEval
+                        | PipelineStage::RecallEval
+                        | PipelineStage::Verification
+                        | PipelineStage::Results
+                ) && ctx.stage_status(PipelineStage::Construction)
+                    == Some(StageStatus::Complete);
                 if built {
                     RunStatus::Partial
                 } else {
@@ -1302,12 +1311,27 @@ mod tests {
         assert_eq!(summary.status, RunStatus::Failed);
 
         // The disclosures are in the run summary's warning list.
-        let joined = summary.warnings.join("
-");
-        assert!(joined.contains("dataset auto-download provenance: rung 'test-rung'"), "{joined}");
-        assert!(joined.contains("12.1 KB"), "bytes are human-readable: {joined}");
-        assert!(joined.contains("NOT byte-identical to the certified staging — chunk provenance differs"), "{joined}");
-        assert!(joined.contains("byte-identical to the certified staging"), "{joined}");
+        let joined = summary.warnings.join(
+            "
+",
+        );
+        assert!(
+            joined.contains("dataset auto-download provenance: rung 'test-rung'"),
+            "{joined}"
+        );
+        assert!(
+            joined.contains("12.1 KB"),
+            "bytes are human-readable: {joined}"
+        );
+        assert!(
+            joined
+                .contains("NOT byte-identical to the certified staging — chunk provenance differs"),
+            "{joined}"
+        );
+        assert!(
+            joined.contains("byte-identical to the certified staging"),
+            "{joined}"
+        );
 
         // execution.log carries the provenance lines.
         let log = std::fs::read_to_string(summary.run_dir.join("execution.log")).unwrap();
@@ -1316,7 +1340,10 @@ mod tests {
 
         // events.jsonl carries them as warning events (automation contract).
         let events = std::fs::read_to_string(summary.run_dir.join("events.jsonl")).unwrap();
-        assert!(events.contains(r#""t":"warning""#) && events.contains("auto-download provenance"), "{events}");
+        assert!(
+            events.contains(r#""t":"warning""#) && events.contains("auto-download provenance"),
+            "{events}"
+        );
     }
 
     #[test]
@@ -1325,7 +1352,11 @@ mod tests {
         for (i, s) in ALL_STAGES.iter().enumerate() {
             assert_eq!(s.ordinal(), i as u8 + 1);
             let prefix = format!("{:02}-", s.ordinal());
-            assert!(s.id().starts_with(&prefix), "stage id {} lacks ordinal prefix", s.id());
+            assert!(
+                s.id().starts_with(&prefix),
+                "stage id {} lacks ordinal prefix",
+                s.id()
+            );
             assert!(!s.label().is_empty());
         }
         assert_eq!(ALL_STAGES[0], PipelineStage::Discovery);

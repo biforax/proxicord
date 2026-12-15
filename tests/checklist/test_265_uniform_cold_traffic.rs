@@ -50,7 +50,10 @@ fn item_265_uniform_cold_traffic() {
         }
         if qi % 40 == 0 {
             let truth = brute_f64(&vectors, dim, q, 10);
-            recalls.push(recall_at(&hits, &truth.iter().map(|t| t.0).collect::<Vec<_>>()));
+            recalls.push(recall_at(
+                &hits,
+                &truth.iter().map(|t| t.0).collect::<Vec<_>>(),
+            ));
         }
     }
     lat.sort_by(|a, b| a.partial_cmp(b).unwrap());

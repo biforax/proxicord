@@ -49,8 +49,11 @@ fn item_168_arc_reclamation_churn() {
                         }
                     }
                     let r = h.search(&qq, 10).expect("clone handle search");
-                    let got: Vec<(u32, u32)> =
-                        r.hits.iter().map(|h| (h.id, h.distance.to_bits())).collect();
+                    let got: Vec<(u32, u32)> = r
+                        .hits
+                        .iter()
+                        .map(|h| (h.id, h.distance.to_bits()))
+                        .collect();
                     assert_eq!(got, base, "t{t} round {i}: clone diverged from baseline");
                     drop(h); // refcount reclamation churn
                 }
@@ -60,6 +63,10 @@ fn item_168_arc_reclamation_churn() {
 
     // The shared engine survived the churn with intact state.
     let post = engine.search(&q, 10).expect("post-churn");
-    let post: Vec<(u32, u32)> = post.hits.iter().map(|h| (h.id, h.distance.to_bits())).collect();
+    let post: Vec<(u32, u32)> = post
+        .hits
+        .iter()
+        .map(|h| (h.id, h.distance.to_bits()))
+        .collect();
     assert_eq!(post, baseline, "engine state corrupted by clone churn");
 }

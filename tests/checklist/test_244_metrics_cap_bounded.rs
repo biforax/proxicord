@@ -22,25 +22,41 @@ fn item_244_metrics_cap_bounded() {
     engine.search(&queries[0], 10).expect("warmup");
     let snap_before = engine.metrics();
     let counters_before = snap_before.counters.len();
-    let buckets_before = snap_before.histogram.first().map(|(_, b, _)| b.len()).unwrap_or(0);
+    let buckets_before = snap_before
+        .histogram
+        .first()
+        .map(|(_, b, _)| b.len())
+        .unwrap_or(0);
 
     // The flood.
     for i in 0..20_000 {
-        let _ = engine.search(&queries[i % queries.len()], 10).expect("flood query");
+        let _ = engine
+            .search(&queries[i % queries.len()], 10)
+            .expect("flood query");
     }
 
     let snap_after = engine.metrics();
     let counters_after = snap_after.counters.len();
-    let buckets_after = snap_after.histogram.first().map(|(_, b, _)| b.len()).unwrap_or(0);
+    let buckets_after = snap_after
+        .histogram
+        .first()
+        .map(|(_, b, _)| b.len())
+        .unwrap_or(0);
     let (_, count) = snap_after
         .histogram
         .first()
         .map(|(_, _, c)| (0u64, *c))
         .unwrap_or((0, 0));
 
-    assert_eq!(counters_before, counters_after, "counter set grew with queries");
+    assert_eq!(
+        counters_before, counters_after,
+        "counter set grew with queries"
+    );
     assert_eq!(buckets_before, buckets_after, "histogram buckets grew");
-    assert_eq!(buckets_after, 16, "the histogram must stay the fixed 16-bucket shape");
+    assert_eq!(
+        buckets_after, 16,
+        "the histogram must stay the fixed 16-bucket shape"
+    );
     assert_eq!(count, 20_001, "every query observed exactly once");
     assert!(
         snap_after.events.len() <= 2048,

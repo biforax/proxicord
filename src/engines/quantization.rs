@@ -303,7 +303,7 @@ impl PqQuantizer {
         let bits = self.bits.clone();
         let ks = self.ks.clone();
         let mut data = vec![0.0f32; m * (256 * subdim)]; // worst-case 8-bit groups
-        // Per-group Progress (one event per subquantizer, not per vector).
+                                                         // Per-group Progress (one event per subquantizer, not per vector).
         let trained = std::sync::atomic::AtomicU64::new(0);
         data.par_chunks_mut(256 * subdim)
             .take(m)
@@ -600,9 +600,7 @@ impl PqQuantizer {
                     // SAFETY: same bounds as the scalar kernel below, and
                     // avx512f was runtime-detected by the selector (calling
                     // the 512-bit body without the feature would be UB).
-                    unsafe {
-                        scan_planes_avx512_bounded(lut, planes, self.m, n_codes, bound, out)
-                    }
+                    unsafe { scan_planes_avx512_bounded(lut, planes, self.m, n_codes, bound, out) }
                     return;
                 }
                 BoundedScanKernel::Avx2 => {
@@ -800,7 +798,11 @@ impl PqQuantizer {
     /// reintroduce the allocation churn M5 removed. `out` is cleared first,
     /// then filled with exactly `self.m` descriptors; layout identical to
     /// `subset_descriptors`.
-    pub fn subset_descriptors_into(&self, n: usize, out: &mut Vec<(u8, u32, usize, usize)>) -> usize {
+    pub fn subset_descriptors_into(
+        &self,
+        n: usize,
+        out: &mut Vec<(u8, u32, usize, usize)>,
+    ) -> usize {
         let stride4 = n.div_ceil(2);
         out.clear();
         for s in 0..self.m {
@@ -1614,8 +1616,14 @@ pub unsafe fn scan_coarse_u16_avx2(
             let lo_nib = _mm_and_si128(codes, nibble_mask);
             let hi_nib = _mm_and_si128(_mm_srli_epi16(codes, 4), nibble_mask);
             let idx = _mm_unpacklo_epi8(lo_nib, hi_nib);
-            acc_lo = _mm_add_epi16(acc_lo, _mm_unpacklo_epi8(_mm_shuffle_epi8(tbl_lo, idx), zero));
-            acc_hi = _mm_add_epi16(acc_hi, _mm_unpacklo_epi8(_mm_shuffle_epi8(tbl_hi, idx), zero));
+            acc_lo = _mm_add_epi16(
+                acc_lo,
+                _mm_unpacklo_epi8(_mm_shuffle_epi8(tbl_lo, idx), zero),
+            );
+            acc_hi = _mm_add_epi16(
+                acc_hi,
+                _mm_unpacklo_epi8(_mm_shuffle_epi8(tbl_hi, idx), zero),
+            );
             g += 1;
         }
         let d = _mm256_add_epi32(
@@ -1718,7 +1726,10 @@ pub unsafe fn scan_coarse_u16_mq_avx2(
     // `[(__m128i, __m128i); 4]` cover every lane and the fused-lane hot path
     // is allocation-free (the previous per-block `vec![]`/`collect()` pair
     // cost three heap allocations per 8-vector block per list-chunk).
-    debug_assert!((2..=4).contains(&q), "mq tier-F kernel requires 2..=4 queries");
+    debug_assert!(
+        (2..=4).contains(&q),
+        "mq tier-F kernel requires 2..=4 queries"
+    );
     let mut acc_lo = [_mm_setzero_si128(); 4];
     let mut acc_hi = [_mm_setzero_si128(); 4];
     let mut tbl = [(_mm_setzero_si128(), _mm_setzero_si128()); 4];
@@ -2382,10 +2393,17 @@ mod tests {
             let mut scalar = vec![0u32; n];
             scan_coarse_u16_scalar(&lut_lo, &lut_hi, &planes, m4, stride4, n, &mut scalar);
             let mut via_dispatcher = vec![0u32; n];
-            scan_coarse_u16(&lut_lo, &lut_hi, &planes, m4, stride4, n, &mut via_dispatcher);
+            scan_coarse_u16(
+                &lut_lo,
+                &lut_hi,
+                &planes,
+                m4,
+                stride4,
+                n,
+                &mut via_dispatcher,
+            );
             assert_eq!(
-                scalar,
-                via_dispatcher,
+                scalar, via_dispatcher,
                 "dispatcher != scalar at m4={m4} n={n}"
             );
             #[cfg(target_arch = "x86_64")]
@@ -2477,7 +2495,15 @@ mod tests {
         let hi_refs: Vec<&[u8]> = luts_hi.iter().map(|v| v.as_slice()).collect();
         let mut out_refs: Vec<&mut [u32]> = outs.iter_mut().map(|v| v.as_mut_slice()).collect();
         let ((), delta) = count_allocations_in(|| {
-            scan_coarse_u16_mq(&lo_refs, &hi_refs, &planes, m4, stride4, n, &mut out_refs[..q]);
+            scan_coarse_u16_mq(
+                &lo_refs,
+                &hi_refs,
+                &planes,
+                m4,
+                stride4,
+                n,
+                &mut out_refs[..q],
+            );
         });
         assert_eq!(
             delta, 0,
@@ -2531,10 +2557,16 @@ mod tests {
             ks.sort_unstable();
             ks.into_iter().take(keep).map(|(_, p)| p).collect()
         };
-        let ref_keys: Vec<(u32, u32)> =
-            f32d.iter().enumerate().map(|(j, &d)| (d.to_bits(), j as u32)).collect();
-        let tt_keys: Vec<(u32, u32)> =
-            u16d.iter().enumerate().map(|(j, &d)| (d, j as u32)).collect();
+        let ref_keys: Vec<(u32, u32)> = f32d
+            .iter()
+            .enumerate()
+            .map(|(j, &d)| (d.to_bits(), j as u32))
+            .collect();
+        let tt_keys: Vec<(u32, u32)> = u16d
+            .iter()
+            .enumerate()
+            .map(|(j, &d)| (d, j as u32))
+            .collect();
         let ref_keep: std::collections::HashSet<u32> = keep_of(&ref_keys).into_iter().collect();
         let tt_keep = keep_of(&tt_keys);
         let overlap = tt_keep.iter().filter(|p| ref_keep.contains(p)).count();
@@ -2559,12 +2591,18 @@ mod tests {
         let planes = vec![0u8; 12 * n.div_ceil(2)];
         let mut out = vec![0u32; n];
         scan_coarse_u16(&lut_lo, &lut_hi, &planes, 12, n.div_ceil(2), n, &mut out);
-        assert!(out.iter().all(|&d| d == 0), "degenerate LUT must give zero keys");
+        assert!(
+            out.iter().all(|&d| d == 0),
+            "degenerate LUT must give zero keys"
+        );
         // All keys tie at 0: the keep rule must degrade to the first keep_n
         // positions ascending (never empty, never arbitrary).
         let keep_n = 20usize;
-        let mut ks: Vec<(u32, u32)> =
-            out.iter().enumerate().map(|(j, &d)| (d, j as u32)).collect();
+        let mut ks: Vec<(u32, u32)> = out
+            .iter()
+            .enumerate()
+            .map(|(j, &d)| (d, j as u32))
+            .collect();
         ks.sort_unstable();
         let keep: Vec<u32> = ks.into_iter().take(keep_n).map(|(_, p)| p).collect();
         assert_eq!(
@@ -2626,4 +2664,3 @@ mod tests {
         }
     }
 }
-

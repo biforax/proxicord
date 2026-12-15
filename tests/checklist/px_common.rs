@@ -131,7 +131,10 @@ pub fn brute_f64(vectors: &[f32], d: usize, query: &[f32], k: usize) -> Vec<(u32
     scored.select_nth_unstable_by(keep - 1, |a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     scored.truncate(keep);
     scored.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-    scored.into_iter().map(|(d64, id)| (id, d64 as f32)).collect()
+    scored
+        .into_iter()
+        .map(|(d64, id)| (id, d64 as f32))
+        .collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -142,7 +145,12 @@ pub fn brute_f64(vectors: &[f32], d: usize, query: &[f32], k: usize) -> Vec<(u32
 pub fn assert_wellformed(hits: &[(u32, f32)], k: usize, n: usize) {
     assert_eq!(hits.len(), k, "an exact budget must fill k");
     for w in hits.windows(2) {
-        assert!(w[0].1 <= w[1].1, "answer must ascend: {} > {}", w[0].1, w[1].1);
+        assert!(
+            w[0].1 <= w[1].1,
+            "answer must ascend: {} > {}",
+            w[0].1,
+            w[1].1
+        );
     }
     for (id, dist) in hits {
         assert!((*id as usize) < n, "id {id} out of domain [0, {n})");

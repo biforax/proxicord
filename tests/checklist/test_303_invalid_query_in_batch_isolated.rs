@@ -22,7 +22,13 @@ fn item_303_invalid_query_in_batch_isolated() {
                 EngineRequest::with_payload(OP_SEARCH, payload.join(","))
             } else {
                 let row = &corpus[(i * 11 % 400) * dim..((i * 11 % 400) + 1) * dim];
-                EngineRequest::with_payload(OP_SEARCH, row.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(","))
+                EngineRequest::with_payload(
+                    OP_SEARCH,
+                    row.iter()
+                        .map(|v| v.to_string())
+                        .collect::<Vec<_>>()
+                        .join(","),
+                )
             }
         })
         .collect();
@@ -44,7 +50,11 @@ fn item_303_invalid_query_in_batch_isolated() {
         if i == 16 {
             continue;
         }
-        assert!(resp.success, "item #{i} was collateral damage: {:?}", resp.message);
+        assert!(
+            resp.success,
+            "item #{i} was collateral damage: {:?}",
+            resp.message
+        );
         assert!(
             resp.payload.contains(':'),
             "item #{i} must carry id:distance hits, got: {}",

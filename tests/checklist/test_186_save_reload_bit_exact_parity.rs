@@ -35,19 +35,32 @@ fn item_186_save_reload_bit_exact_parity() {
         let q = &corpus[i * dim..(i + 1) * dim];
         let before = e.search(q, 10).expect("search before");
         let after = e2.search(q, 10).expect("search after");
-        assert_eq!(before.hits, after.hits, "query {i}: reload changed the hits");
+        assert_eq!(
+            before.hits, after.hits,
+            "query {i}: reload changed the hits"
+        );
         crate::common::assert_hits_sorted_unique(&after.hits);
     }
 
     // Determinism law 1: two builds of the same input -> byte-identical
     // artifact bytes (build_ms written ZEROED).
     let cfg = small_config(n, dim);
-    let b1 = IvfIndex::build(&corpus, dim, &cfg, proxicord::engines::config::RerankPrecision::F32)
-        .expect("build 1")
-        .to_bytes();
-    let b2 = IvfIndex::build(&corpus, dim, &cfg, proxicord::engines::config::RerankPrecision::F32)
-        .expect("build 2")
-        .to_bytes();
+    let b1 = IvfIndex::build(
+        &corpus,
+        dim,
+        &cfg,
+        proxicord::engines::config::RerankPrecision::F32,
+    )
+    .expect("build 1")
+    .to_bytes();
+    let b2 = IvfIndex::build(
+        &corpus,
+        dim,
+        &cfg,
+        proxicord::engines::config::RerankPrecision::F32,
+    )
+    .expect("build 2")
+    .to_bytes();
     assert_eq!(b1.len(), b2.len(), "artifact length drifted between builds");
     assert!(
         b1 == b2,

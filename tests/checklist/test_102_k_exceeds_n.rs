@@ -27,13 +27,20 @@ fn item_102_k500_on_n120_returns_all_sorted() {
     assert_sorted_unique(&hits);
     let mut ids: Vec<u32> = hits.iter().map(|h| h.0).collect();
     ids.sort_unstable();
-    assert_eq!(ids, (0..n as u32).collect::<Vec<u32>>(), "the answer is the whole corpus");
+    assert_eq!(
+        ids,
+        (0..n as u32).collect::<Vec<u32>>(),
+        "the answer is the whole corpus"
+    );
 
     // The ordering matches the f64 ground truth (whole-corpus ranking).
     let truth = brute_f64(&vectors, d, &q, n);
     let want: Vec<u32> = truth.iter().map(|t| t.0).collect();
     let got: Vec<u32> = hits.iter().map(|h| h.0).collect();
-    assert_eq!(got, want, "the K>N ordering must equal the f64 full ranking");
+    assert_eq!(
+        got, want,
+        "the K>N ordering must equal the f64 full ranking"
+    );
 
     // Facade lane (n=120 rides the exact lane): same contract.
     let mut e = ProxicordEngine::new(engine_cfg(n, d));

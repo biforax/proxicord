@@ -42,7 +42,7 @@ jobs:
         with:
           components: rustfmt, clippy
       - name: Formatting check
-        run: cargo fmt --all -- --check
+        run: cargo fmt -- --check
       - name: Clippy all targets
         run: cargo clippy --locked --all-targets
       - name: Full test suite (all targets, no fail fast)

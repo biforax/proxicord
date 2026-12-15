@@ -31,9 +31,15 @@ fn pq_pool_ranking_correlates_with_the_exact_distances() {
     let built = nlist_built(&index, d);
     let exact = exact_budget(built, n);
     // Every list probed; the exact stage scores only the PQ-top-30.
-    let pool30 = PathBudget { rerank_top: 30, ..exact_budget(built, n) };
+    let pool30 = PathBudget {
+        rerank_top: 30,
+        ..exact_budget(built, n)
+    };
     // A wider pool as a second rung.
-    let pool100 = PathBudget { rerank_top: 100, ..exact_budget(built, n) };
+    let pool100 = PathBudget {
+        rerank_top: 100,
+        ..exact_budget(built, n)
+    };
 
     let mut s = 27002u64;
     let mut worst30 = 1.0f64;

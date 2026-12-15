@@ -54,7 +54,10 @@ fn origin_query_returns_the_whole_hypersphere_at_distance_one() {
     let bf = index.exact_search(&origin, n);
     assert_eq!(bf.len(), n);
     for (id, dist) in &bf {
-        assert!((*dist - 1.0).abs() <= 1e-4, "exact surface: {dist} for {id}");
+        assert!(
+            (*dist - 1.0).abs() <= 1e-4,
+            "exact surface: {dist} for {id}"
+        );
     }
     for w in bf.windows(2) {
         assert!(w[0].1 <= w[1].1, "exact surface must ascend by distance");
@@ -79,7 +82,10 @@ fn sphere_point_query_puts_the_rest_at_cosine_distance_one() {
     // above the self distance.
     for h in &hits[1..] {
         assert!(h.1 > 1e-6, "no other point may sit at distance 0");
-        assert!(h.1 < 4.0 + 1e-4, "squared distance on the sphere cannot exceed 4");
+        assert!(
+            h.1 < 4.0 + 1e-4,
+            "squared distance on the sphere cannot exceed 4"
+        );
     }
     // Distances match the external f64 reference.
     for h in hits.iter().take(8) {

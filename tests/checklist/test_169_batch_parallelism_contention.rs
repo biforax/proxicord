@@ -28,7 +28,15 @@ fn item_169_batch_parallelism_contention() {
     // Single-query reference for every batch item.
     let single: Vec<Vec<u32>> = queries
         .iter()
-        .map(|q| engine.search(q, 10).expect("single ref").hits.iter().map(|h| h.id).collect())
+        .map(|q| {
+            engine
+                .search(q, 10)
+                .expect("single ref")
+                .hits
+                .iter()
+                .map(|h| h.id)
+                .collect()
+        })
         .collect();
 
     let t0 = Instant::now();
@@ -78,9 +86,8 @@ fn parse_ids(payload: &str) -> Vec<u32> {
         .map(|tok| {
             let tok = tok.trim();
             if let Some((id, _)) = tok.split_once(':') {
-                id.parse::<u32>().unwrap_or_else(|_| {
-                    panic!("unexpected payload token {tok:?} in {payload:?}")
-                })
+                id.parse::<u32>()
+                    .unwrap_or_else(|_| panic!("unexpected payload token {tok:?} in {payload:?}"))
             } else {
                 tok.parse::<u32>()
                     .unwrap_or_else(|_| panic!("unexpected payload token {tok:?}"))

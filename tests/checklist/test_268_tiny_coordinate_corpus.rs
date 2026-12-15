@@ -44,10 +44,8 @@ fn item_268_tiny_coordinate_corpus() {
         );
         // Set parity allowing f32-tie swaps: distances that agree within
         // the scale's ulp may reorder.
-        let truth_ids: std::collections::HashSet<u32> =
-            truth.iter().map(|t| t.0).collect();
-        let got_ids: std::collections::HashSet<u32> =
-            hits.iter().map(|h| h.0).collect();
+        let truth_ids: std::collections::HashSet<u32> = truth.iter().map(|t| t.0).collect();
+        let got_ids: std::collections::HashSet<u32> = hits.iter().map(|h| h.0).collect();
         if got_ids != truth_ids {
             // Allowed only if the disagreeing rows are within-tie of the
             // top-10 boundary in f64 (f32 cannot resolve them).

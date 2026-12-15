@@ -47,7 +47,10 @@ fn ray_points_order_strictly_monotonic_from_the_origin() {
     }
     // Strict monotonicity (not just non-decreasing).
     for w in hits.windows(2) {
-        assert!(w[1].1 > w[0].1, "collinear ordering must be STRICTLY monotonic");
+        assert!(
+            w[1].1 > w[0].1,
+            "collinear ordering must be STRICTLY monotonic"
+        );
     }
 }
 

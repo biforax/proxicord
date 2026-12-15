@@ -11,8 +11,8 @@
 //! writer latency is REPORTED.
 
 use crate::cx689::*;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 #[test]
 fn item_165_writer_completes_under_read_flood() {
@@ -32,14 +32,19 @@ fn item_165_writer_completes_under_read_flood() {
             // Warm the counters, then flood with readers on 16 threads.
             let reports = run_readers(engine.clone(), queries.clone(), 16, 128, 10);
             for rep in &reports {
-                assert!(rep.errs.is_empty(), "read flood errored: {:?}", rep.errs.first());
+                assert!(
+                    rep.errs.is_empty(),
+                    "read flood errored: {:?}",
+                    rep.errs.first()
+                );
             }
 
             // The single writer, racing the read flood.
             let e_w = Arc::clone(&engine);
             let batch = synthetic(8, dim, 10, 1651);
             let t0 = std::time::Instant::now();
-            e_w.add_vectors(&batch, dim).expect("writer add under flood");
+            e_w.add_vectors(&batch, dim)
+                .expect("writer add under flood");
             e_w.merge_shadow().expect("writer merge under flood");
             let writer_ms = t0.elapsed().as_secs_f64() * 1000.0;
             println!("item 165: writer completed in {writer_ms:.1}ms under 16-thread read flood");

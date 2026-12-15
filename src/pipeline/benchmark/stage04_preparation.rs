@@ -19,8 +19,8 @@
 //!   separation).
 
 use super::{
-    Discovery, ErrorKind, FileFingerprint, Inspection, PipelineCtx, PipelineError,
-    PipelineStage, Prepared, ValidationReport,
+    Discovery, ErrorKind, FileFingerprint, Inspection, PipelineCtx, PipelineError, PipelineStage,
+    Prepared, ValidationReport,
 };
 
 pub fn run(
@@ -89,9 +89,8 @@ pub fn run(
     // Prepared-work separation: the directory exists for any prepared
     // artifacts; nothing touches the original dataset tree.
     let prepared_dir = ctx.run_dir.join("dataset").join("prepared");
-    std::fs::create_dir_all(&prepared_dir).map_err(|e| {
-        PipelineError::new(stage, ErrorKind::Io, format!("prepared dir: {e}"))
-    })?;
+    std::fs::create_dir_all(&prepared_dir)
+        .map_err(|e| PipelineError::new(stage, ErrorKind::Io, format!("prepared dir: {e}")))?;
     notes.push(format!(
         "originals used in place (read-only); prepared work dir: {}",
         prepared_dir.display()
@@ -108,19 +107,14 @@ pub fn run(
     // tail, the index must be built over the REDUCED base (the held-out rows
     // excluded) — the prepared file the derive wrote. The original corpus is
     // never modified; the disclosure rides in the notes.
-    let base_path = match insp
-        .derived
-        .as_ref()
-        .and_then(|d| d.prepared_base.clone())
-    {
+    let base_path = match insp.derived.as_ref().and_then(|d| d.prepared_base.clone()) {
         Some(reduced) => {
             let fp = fingerprint(&reduced)?;
             notes.push(format!(
                 "held-out derive: the index is built over the REDUCED base {} ({} rows, the \
                  corpus tail rows excluded) — the ann-benchmarks holdout standard",
                 reduced.display(),
-                insp
-                    .derived
+                insp.derived
                     .as_ref()
                     .and_then(|d| d.base_rows)
                     .map(|n| n.to_string())
@@ -136,19 +130,14 @@ pub fn run(
     // tail, the index must be built over the REDUCED base (the held-out rows
     // excluded) — the prepared file the derive wrote. The original corpus is
     // never modified; the disclosure rides in the notes.
-    let base_path = match insp
-        .derived
-        .as_ref()
-        .and_then(|d| d.prepared_base.clone())
-    {
+    let base_path = match insp.derived.as_ref().and_then(|d| d.prepared_base.clone()) {
         Some(reduced) => {
             let fp = fingerprint(&reduced)?;
             notes.push(format!(
                 "held-out derive: the index is built over the REDUCED base {} ({} rows, the \
                  corpus tail rows excluded) — the ann-benchmarks holdout standard",
                 reduced.display(),
-                insp
-                    .derived
+                insp.derived
                     .as_ref()
                     .and_then(|d| d.base_rows)
                     .map(|n| n.to_string())
@@ -202,7 +191,9 @@ fn cross_check_receipt(receipt: &std::path::Path, base: &std::path::Path) -> Res
         .get("base_fvecs_bytes")
         .and_then(|b| b.as_u64())
         .ok_or("receipt has no base_fvecs_bytes")?;
-    let actual = std::fs::metadata(base).map_err(|e| format!("meta: {e}"))?.len();
+    let actual = std::fs::metadata(base)
+        .map_err(|e| format!("meta: {e}"))?
+        .len();
     if claimed != actual {
         return Err(format!(
             "receipt claims base {claimed} bytes, on disk {actual} bytes (stale receipt \
@@ -231,7 +222,11 @@ mod tests {
     }
 
     /// Drive stages 01-03 to get a real Inspection + ValidationReport.
-    fn drive_upstream(g: &TempDir, dataset: &str, with_gt: bool) -> (PipelineCtx, Discovery, Inspection, ValidationReport) {
+    fn drive_upstream(
+        g: &TempDir,
+        dataset: &str,
+        with_gt: bool,
+    ) -> (PipelineCtx, Discovery, Inspection, ValidationReport) {
         let ds = g.dir.join(dataset);
         std::fs::create_dir_all(&ds).unwrap();
         write_fvecs(&ds.join("base.fvecs"), 100, 8);
@@ -254,8 +249,7 @@ mod tests {
         let ctx = make_ctx(cfg, &g.dir.join("run"));
         let disc = super::super::stage01_discovery::run(&ctx).unwrap();
         let insp = super::super::stage02_inspection::run(&ctx, &disc).unwrap();
-        let val =
-            super::super::stage03_validation::run(&ctx, &disc, &insp).unwrap();
+        let val = super::super::stage03_validation::run(&ctx, &disc, &insp).unwrap();
         (ctx, disc, insp, val)
     }
 
@@ -263,7 +257,9 @@ mod tests {
     fn fingerprints_originals_and_crosschecks_receipt() {
         let g = TempDir::new("px_stage04_full");
         let (ctx, disc, insp, val) = drive_upstream(&g, "set", true);
-        let expected_bytes = std::fs::metadata(disc.dir.join("base.fvecs")).unwrap().len();
+        let expected_bytes = std::fs::metadata(disc.dir.join("base.fvecs"))
+            .unwrap()
+            .len();
         std::fs::write(
             disc.dir.join("conversion_receipt.json"),
             format!(r#"{{"base_fvecs_bytes": {expected_bytes}}}"#),
@@ -279,11 +275,7 @@ mod tests {
             .iter()
             .any(|n| n.contains("receipt cross-check passed")));
         // The prepared work dir exists under the RUN dir, not the dataset dir.
-        assert!(ctx
-            .run_dir
-            .join("dataset")
-            .join("prepared")
-            .is_dir());
+        assert!(ctx.run_dir.join("dataset").join("prepared").is_dir());
     }
 
     #[test]

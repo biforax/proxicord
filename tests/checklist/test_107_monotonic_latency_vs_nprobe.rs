@@ -13,7 +13,6 @@
 /// hard bound. Strict per-step monotonicity is NOT asserted — at
 /// sub-millisecond scale, host jitter swamps the step deltas (disclosed).
 /// Status: ADAPTED.
-
 use crate::cx34::*;
 
 #[test]

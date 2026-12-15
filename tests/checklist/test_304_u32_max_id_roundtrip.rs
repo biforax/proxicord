@@ -33,28 +33,39 @@ fn item_304_u32_max_id_roundtrip() {
     let row = idx.row_f32_for_id(big_id).expect("huge id maps");
     assert_eq!(
         row.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
-        data[2 * dim..3 * dim].iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+        data[2 * dim..3 * dim]
+            .iter()
+            .map(|v| v.to_bits())
+            .collect::<Vec<_>>(),
         "id u32::MAX must map to its own vector, bit-exact"
     );
 
     // Search: the huge-id vector is found as its own top-1 with the EXACT id.
     let q = &data[2 * dim..3 * dim];
     let hits = idx.exact_search(q, 3);
-    assert_eq!(hits[0].0, big_id, "u32::MAX must survive the ranking round-trip");
+    assert_eq!(
+        hits[0].0, big_id,
+        "u32::MAX must survive the ranking round-trip"
+    );
 
     // Engine-level: the BMP DELETE payload parser enforces the u32 space —
     // a 2^53+1-style oversized id is refused by name (cannot silently
     // truncate).
     let e = ProxicordEngine::new(small_config(64, dim));
-    let resp = futures::executor::block_on(e.execute(&proxicord::engine_interface::EngineRequest::with_payload(
-        proxicord::engine_interface::OP_DELETE,
-        "9007199254740993",
-    )));
+    let resp = futures::executor::block_on(e.execute(
+        &proxicord::engine_interface::EngineRequest::with_payload(
+            proxicord::engine_interface::OP_DELETE,
+            "9007199254740993",
+        ),
+    ));
     assert!(!resp.success, "an id beyond the u32 space must refuse");
     assert!(
         resp.message.contains("bad id") || resp.message.contains("invalid"),
         "named refusal expected, got: {}",
         resp.message
     );
-    assert!(!resp.message.contains("9007199254740993:"), "no truncation artifact");
+    assert!(
+        !resp.message.contains("9007199254740993:"),
+        "no truncation artifact"
+    );
 }

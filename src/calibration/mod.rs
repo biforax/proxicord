@@ -48,8 +48,8 @@
 #![forbid(unsafe_code)]
 
 pub mod cost_model;
-pub mod gt;
 pub mod grid;
+pub mod gt;
 pub mod sampling;
 pub mod wilson;
 
@@ -62,7 +62,7 @@ use std::collections::HashSet;
 use std::time::Instant;
 
 pub use cost_model::CostModel;
-pub use grid::{default_grid, classify_infeasible, GridPoint, Measurement, Selection};
+pub use grid::{classify_infeasible, default_grid, GridPoint, Measurement, Selection};
 pub use sampling::stratified_sample;
 pub use wilson::{min_n_for_confidence, WilsonInterval};
 
@@ -75,10 +75,7 @@ pub use wilson::{min_n_for_confidence, WilsonInterval};
 pub enum CalibError {
     /// The corpus/sample is too small for the Wilson-gated sample size: no
     /// calibration can distinguish signal from noise at this n.
-    TooFewVectors {
-        n: usize,
-        min_required: usize,
-    },
+    TooFewVectors { n: usize, min_required: usize },
     /// No operating point on the grid meets the recall floor within the
     /// resource budget. Hard refusal: `diagnosis` names the closest point
     /// and its shortfall, `suggestion` names the measured escape hatch.
@@ -286,8 +283,12 @@ pub fn run_calibration(
                 crate::engines::config::RerankPrecision::F32,
             )
             .map_err(|e| CalibError::Infeasible {
-                diagnosis: format!("cannot build the evidence index over the {pool_rows}-row pool: {e}"),
-                suggestion: "the pool may be degenerate for this geometry; raise pool_cap or lower nlist".to_string(),
+                diagnosis: format!(
+                    "cannot build the evidence index over the {pool_rows}-row pool: {e}"
+                ),
+                suggestion:
+                    "the pool may be degenerate for this geometry; raise pool_cap or lower nlist"
+                        .to_string(),
             })?;
             evidence.prewarm_f16();
             // Full-Corpus protocol over the evidence universe: pool-local row
@@ -318,9 +319,8 @@ pub fn run_calibration(
     // The work proxy stays on the REAL scale (the cost model transfers to
     // the real corpus; the evidence measurements order points by recall and
     // latency whose RATIO across points is what the Pareto-min consumes).
-    let work_of = |p: GridPoint| -> f64 {
-        CostModel::work_of(p.nprobe, p.rerank, n, nlist_built.max(1))
-    };
+    let work_of =
+        |p: GridPoint| -> f64 { CostModel::work_of(p.nprobe, p.rerank, n, nlist_built.max(1)) };
     let mut measure = |p: GridPoint| -> Measurement {
         measure_point(
             &sweep_protocol,
@@ -390,7 +390,6 @@ pub fn run_calibration(
         cost_model: selection.cost_model,
     })
 }
-
 
 /// The calibration measurement protocol, materialized once and reused for
 /// every grid point (and by the load path's re-measure): the pool (an evenly
@@ -505,8 +504,7 @@ pub fn build_protocol(
     let ground_truth: Vec<Vec<(u32, f64)>> = gt::exact_knn(&pool_flat, dim, &q_flat, k)
         .into_iter()
         .map(|gt_q| {
-            gt_q
-                .into_iter()
+            gt_q.into_iter()
                 .map(|(local, d)| (pool_ids[local as usize], d))
                 .collect()
         })
@@ -564,9 +562,13 @@ pub fn measure_point(
     let t0 = Instant::now();
     for (qi, _qpos) in protocol.q_positions.iter().enumerate() {
         let q = &protocol.q_flat[qi * dim..(qi + 1) * dim];
-        let Ok((hits, _)) =
-            retrieval.search(index, q, protocol.k_search, &budget, ExecutionPath::Balanced)
-        else {
+        let Ok((hits, _)) = retrieval.search(
+            index,
+            q,
+            protocol.k_search,
+            &budget,
+            ExecutionPath::Balanced,
+        ) else {
             continue; // a refused query contributes 0/k — counted, not skipped
         };
         // Sub-population protocol: the first `k` pool ids in distance order
@@ -703,8 +705,7 @@ mod tests {
             }
         }
         let cfg = L2Config::from_shape(n, d);
-        let index = IvfIndex::build(&base, d, &cfg, RerankPrecision::F32)
-            .expect("clustered build");
+        let index = IvfIndex::build(&base, d, &cfg, RerankPrecision::F32).expect("clustered build");
         let mut config = cfg.clone();
         let spec = CalibrationSpec {
             floor: 0.90, // attainable at this scale
@@ -714,7 +715,10 @@ mod tests {
         };
         // 60 queries < min_n(0.90)=35? 60 >= 35 — passes the gate.
         let report = run_calibration(&index, &mut config, &spec).expect("feasible calibration");
-        assert!(report.recall_lb >= 0.90, "chosen point must certify: {report:?}");
+        assert!(
+            report.recall_lb >= 0.90,
+            "chosen point must certify: {report:?}"
+        );
         assert!(config.paths.balanced_nprobe >= 1);
         assert!(config.paths.balanced_rerank >= 10);
         assert_eq!(report.corpus_n, n);
@@ -761,7 +765,7 @@ mod tests {
             IvfIndex::build(&corpus(n, d, 11), d, &cfg, RerankPrecision::F32).expect("build");
         let mut config = cfg.clone();
         let spec = CalibrationSpec {
-            floor: 0.99,          // min_n = 381 <= 400: the gate passes
+            floor: 0.99, // min_n = 381 <= 400: the gate passes
             k: 10,
             max_queries: 400,
             budget_ms: 1e-6, // ...but no real point is this fast
@@ -769,8 +773,14 @@ mod tests {
         };
         let err = run_calibration(&index, &mut config, &spec).expect_err("impossible budget");
         match &err {
-            CalibError::Infeasible { diagnosis, suggestion } => {
-                assert!(diagnosis.contains("recall_lb") || diagnosis.contains("nprobe"), "{diagnosis}");
+            CalibError::Infeasible {
+                diagnosis,
+                suggestion,
+            } => {
+                assert!(
+                    diagnosis.contains("recall_lb") || diagnosis.contains("nprobe"),
+                    "{diagnosis}"
+                );
                 assert!(!suggestion.is_empty());
             }
             other => panic!("expected Infeasible, got {other:?}"),

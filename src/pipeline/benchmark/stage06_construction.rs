@@ -52,11 +52,7 @@ fn artifact_stem_for(dataset: &str) -> String {
     }
 }
 
-pub fn run(
-    ctx: &PipelineCtx,
-    prep: &Prepared,
-    plan: &Plan,
-) -> Result<BuiltIndex, PipelineError> {
+pub fn run(ctx: &PipelineCtx, prep: &Prepared, plan: &Plan) -> Result<BuiltIndex, PipelineError> {
     let stage = PipelineStage::Construction;
     if ctx.cancelled() {
         return Err(PipelineError::new(stage, ErrorKind::Cancelled, "cancelled"));
@@ -70,20 +66,21 @@ pub fn run(
     if ctx.cfg.reuse_index {
         let spill = plan.executed.spill;
         let residual = plan.executed.residual;
-        let candidates =
-            crate::engines::benchmark::calibrated_index_candidates(&ctx.cfg.dataset, spill, residual);
+        let candidates = crate::engines::benchmark::calibrated_index_candidates(
+            &ctx.cfg.dataset,
+            spill,
+            residual,
+        );
         for cand in candidates {
             if std::path::Path::new(&cand).is_file() {
                 let storage = StorageEngine::new(plan.config.storage.clone());
-                let index = storage
-                    .load_index(&cand)
-                    .map_err(|e| {
-                        PipelineError::new(
-                            stage,
-                            ErrorKind::MalformedFile,
-                            format!("reuse load {cand}: {e}"),
-                        )
-                    })?;
+                let index = storage.load_index(&cand).map_err(|e| {
+                    PipelineError::new(
+                        stage,
+                        ErrorKind::MalformedFile,
+                        format!("reuse load {cand}: {e}"),
+                    )
+                })?;
                 let artifact_path = std::path::PathBuf::from(&cand);
                 let fp = crate::report::dataset_fingerprint(&artifact_path);
                 // dataset_fingerprint returns (hash, size, method) — the same
@@ -289,13 +286,15 @@ pub fn run(
         .join("artifacts")
         .join(format!("{}.index", artifact_stem_for(&ctx.cfg.dataset)));
     let storage = StorageEngine::new(plan.config.storage.clone());
-    storage.save_index(&index, &artifact_path.to_string_lossy()).map_err(|e| {
-        PipelineError::new(
-            stage,
-            ErrorKind::Io,
-            format!("artifact save {}: {e}", artifact_path.display()),
-        )
-    })?;
+    storage
+        .save_index(&index, &artifact_path.to_string_lossy())
+        .map_err(|e| {
+            PipelineError::new(
+                stage,
+                ErrorKind::Io,
+                format!("artifact save {}: {e}", artifact_path.display()),
+            )
+        })?;
     let artifact_bytes = std::fs::metadata(&artifact_path)
         .map(|m| m.len())
         .unwrap_or(0);
@@ -394,9 +393,10 @@ mod tests {
     fn empty_corpus_is_a_named_refusal_before_rc() {
         // Stage 03 refuses an empty corpus upstream; verify the pipeline
         // error path stays named if an empty file ever got here.
-        let res = crate::engines::benchmark::Fvecs::load(std::path::Path::new(
-            "definitely-missing.fvecs",
-        ), None);
+        let res = crate::engines::benchmark::Fvecs::load(
+            std::path::Path::new("definitely-missing.fvecs"),
+            None,
+        );
         assert!(matches!(
             res,
             Err(crate::engines::benchmark::DatasetError::Io(_))

@@ -12,8 +12,8 @@
 //| shutdown contract). Absence pin: no signal/term config surface.
 
 use crate::cx689::*;
-use proxicord::events::{check_cancel, set_cancellation_token};
 use proxicord::events::cancel::CancellationToken;
+use proxicord::events::{check_cancel, set_cancellation_token};
 
 #[test]
 fn item_245_signals_absent_cancel_surface_pinned() {
@@ -32,7 +32,9 @@ fn item_245_signals_absent_cancel_surface_pinned() {
     assert!(!check_cancel());
     for b in 0..3 {
         let off = b * 8 * dim;
-        engine.add_vectors(&adds[off..off + 8 * dim], dim).expect("batch add");
+        engine
+            .add_vectors(&adds[off..off + 8 * dim], dim)
+            .expect("batch add");
         engine.merge_shadow().expect("batch merge");
     }
     let n_mid = engine.index_info().unwrap().n;
@@ -50,7 +52,9 @@ fn item_245_signals_absent_cancel_surface_pinned() {
 
     // The landed batches are intact (no half-batch corruption).
     assert_eq!(engine.index_info().unwrap().n, n_mid);
-    let r = engine.search(&vec![0.5f32; dim], 5).expect("search after cancel");
+    let r = engine
+        .search(&vec![0.5f32; dim], 5)
+        .expect("search after cancel");
     assert!(!r.hits.is_empty());
 
     // Token restored: the remaining batches land and a fresh build works.
@@ -58,7 +62,9 @@ fn item_245_signals_absent_cancel_surface_pinned() {
     assert!(!check_cancel());
     for b in 3..5 {
         let off = b * 8 * dim;
-        engine.add_vectors(&adds[off..off + 8 * dim], dim).expect("post-restore add");
+        engine
+            .add_vectors(&adds[off..off + 8 * dim], dim)
+            .expect("post-restore add");
     }
     engine.merge_shadow().expect("post-restore merge");
     assert_eq!(engine.index_info().unwrap().n, n_mid + 16);

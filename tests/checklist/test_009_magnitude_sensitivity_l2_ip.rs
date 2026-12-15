@@ -36,7 +36,7 @@ fn scaling_a_corpus_row_shifts_l2_ranking_and_derived_ip_exactly() {
     // Scaled corpus: row 0 becomes 1000x.
     let scaled: Vec<f32> = vec![
         1000.0, 0.0, 0.0, 0.0, // row 0: 1000x
-        0.0, 1.0, 0.0, 0.0,    // row 1: y
+        0.0, 1.0, 0.0, 0.0, // row 1: y
     ];
     let index2 = build(&scaled, d, &cfg);
     let d2_scaled = index2.rerank().dist(0, &q);
@@ -71,7 +71,11 @@ fn magnitude_sensitivity_is_monotone_in_the_scale_factor() {
     // For a fixed target row w != 0, d2(s*q, w) grows monotonically for
     // s beyond the projection length (here s >= 1 with 0 < q.w < |q|^2).
     let w = row(&vectors, d, n / 2).to_vec();
-    let qw: f64 = q.iter().zip(&w).map(|(a, b)| (*a as f64) * (*b as f64)).sum();
+    let qw: f64 = q
+        .iter()
+        .zip(&w)
+        .map(|(a, b)| (*a as f64) * (*b as f64))
+        .sum();
     let w_norm: f64 = w.iter().map(|x| (*x as f64) * (*x as f64)).sum();
     let mut prev: Option<f64> = None;
     for scale in [1.0f32, 10.0, 100.0, 1000.0] {

@@ -76,7 +76,10 @@ fn equal_total_norms_tie_from_the_origin_and_split_exactly_off_axis() {
     let d2_dom0 = index.rerank().dist(0, &origin);
     let d2_even0 = index.rerank().dist(1, &origin);
     assert!((d2_dom0 - 10000.0).abs() <= 1e-2, "dominant row: {d2_dom0}");
-    assert!((d2_even0 - 10000.0).abs() <= 1e-2, "spread row: {d2_even0} (norm-only tie)");
+    assert!(
+        (d2_even0 - 10000.0).abs() <= 1e-2,
+        "spread row: {d2_even0} (norm-only tie)"
+    );
 
     // From [50, 0, ...]: exact per-vector algebra (f64 references).
     let q = {

@@ -36,7 +36,11 @@ fn item_083_self_query_of_a_purged_row_never_returns_it() {
             re.hits.iter().all(|h| h.id != x as u32),
             "X's id must be absent from its own query's exact answer (k={k})"
         );
-        assert_eq!(re.hits.len(), k, "the exact surface must fill K with live rows");
+        assert_eq!(
+            re.hits.len(),
+            k,
+            "the exact surface must fill K with live rows"
+        );
         let rp = e.search(&xq, k).expect("pipeline self-query post-purge");
         assert!(
             rp.hits.iter().all(|h| h.id != x as u32),

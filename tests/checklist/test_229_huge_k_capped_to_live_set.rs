@@ -28,18 +28,30 @@ fn item_229_huge_k_capped_to_live_set() {
             "k={k}: returned {} hits — the live set caps the answer",
             r.hits.len()
         );
-        assert_eq!(r.hits.len(), n, "k={k}: the exact small lane returns the full corpus");
+        assert_eq!(
+            r.hits.len(),
+            n,
+            "k={k}: the exact small lane returns the full corpus"
+        );
         assert_hits_sorted_unique(&r.hits);
     }
     let x = e.exact_search(&q, i32::MAX as usize).expect("huge-k exact");
     assert_eq!(x.hits.len(), n);
 
     // The BMP text-protocol k path carries the same value.
-    let payload = q.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",");
+    let payload = q
+        .iter()
+        .map(|v| v.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
     let mut req = EngineRequest::with_payload(OP_SEARCH, payload);
     req.params.insert("k".to_string(), (i32::MAX).to_string());
     let resp = futures::executor::block_on(e.execute(&req));
-    assert!(resp.success, "huge k via BMP must answer: {:?}", resp.message);
+    assert!(
+        resp.success,
+        "huge k via BMP must answer: {:?}",
+        resp.message
+    );
     let hits = resp.payload.split(' ').filter(|s| !s.is_empty()).count();
     assert_eq!(hits, n, "BMP huge-k answer must cap to the live set");
 }

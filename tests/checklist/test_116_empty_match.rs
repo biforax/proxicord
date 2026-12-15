@@ -10,7 +10,6 @@
 /// hard-purged index answers empty on every lane (extends item 127's pin
 /// to the enumeration surface: rows stay but the facade filters them).
 /// Status: ADAPTED.
-
 use crate::cx34::*;
 
 #[test]
@@ -39,10 +38,21 @@ fn item_116_zero_qualifying_matches_yield_empty() {
         .copied()
         .filter(|(_, dist)| *dist <= tiny_radius)
         .collect();
-    assert!(matches.is_empty(), "0 qualifying points must produce an empty result");
+    assert!(
+        matches.is_empty(),
+        "0 qualifying points must produce an empty result"
+    );
     // And with a radius that DOES include the nearest row: exactly 1.
-    let one: Vec<(u32, f32)> = all.iter().copied().filter(|(_, dist)| *dist <= nearest_true).collect();
-    assert_eq!(one.len(), 1, "the boundary radius includes exactly the nearest row");
+    let one: Vec<(u32, f32)> = all
+        .iter()
+        .copied()
+        .filter(|(_, dist)| *dist <= nearest_true)
+        .collect();
+    assert_eq!(
+        one.len(),
+        1,
+        "the boundary radius includes exactly the nearest row"
+    );
 
     // (b) The engine's own empty answer: after a full purge every lane
     // returns empty (rows stay in the store; the facade filters).

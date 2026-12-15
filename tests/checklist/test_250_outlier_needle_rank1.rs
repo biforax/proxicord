@@ -39,5 +39,8 @@ fn item_250_outlier_needle_rank1() {
     let (bal_hits, _stats) = engine
         .search(&index, &outlier, 10, &bal, ExecutionPath::Balanced)
         .expect("balanced needle query");
-    assert_eq!(bal_hits[0].0, outlier_id, "balanced-lane needle lost rank 1");
+    assert_eq!(
+        bal_hits[0].0, outlier_id,
+        "balanced-lane needle lost rank 1"
+    );
 }

@@ -41,7 +41,10 @@ fn item_302_error_clarity_audit() {
     let err = IvfIndex::build(&data, 0, &small_config(10, dim), RerankPrecision::F32)
         .map(|_| ())
         .expect_err("dim 0");
-    assert!(err.to_string().contains("dim must be positive"), "got: {err}");
+    assert!(
+        err.to_string().contains("dim must be positive"),
+        "got: {err}"
+    );
 
     // 6. non-finite insert batch.
     let mut poisoned = data.clone();
@@ -50,14 +53,19 @@ fn item_302_error_clarity_audit() {
     assert!(err.contains("non-finite"), "got: {err}");
 
     // 7. buffer length not divisible by dim.
-    let err = e.add_vectors(&data[..5 * dim + 1], dim).expect_err("ragged buffer");
+    let err = e
+        .add_vectors(&data[..5 * dim + 1], dim)
+        .expect_err("ragged buffer");
     assert!(err.contains("not divisible by dim"), "got: {err}");
 
     // 8. duplicate / deleted id.
     let err = e
         .add_vectors_with_ids(&data[..2 * dim], &[5, 5], dim)
         .expect_err("duplicate id");
-    assert!(err.contains("duplicate or deleted vector ID 5"), "got: {err}");
+    assert!(
+        err.contains("duplicate or deleted vector ID 5"),
+        "got: {err}"
+    );
 
     // 9. shadow dim mismatch (buffer length divisible by the WRONG dim so
     // the divisibility gate passes and the dim-match gate fires).
@@ -70,19 +78,26 @@ fn item_302_error_clarity_audit() {
     let dir = tempfile::tempdir().expect("tmp");
     let zero = dir.path().join("zero.bin");
     std::fs::write(&zero, b"").expect("write");
-    let err = e.load_index(Some(zero.to_str().unwrap())).expect_err("bad magic");
+    let err = e
+        .load_index(Some(zero.to_str().unwrap()))
+        .expect_err("bad magic");
     assert!(err.contains("bad magic"), "got: {err}");
 
     // 11. missing artifact.
     let missing = dir.path().join("nope.bin");
-    let err = e.load_index(Some(missing.to_str().unwrap())).expect_err("missing file");
+    let err = e
+        .load_index(Some(missing.to_str().unwrap()))
+        .expect_err("missing file");
     assert!(err.starts_with("storage io"), "got: {err}");
 
     // 12. ID count mismatch (build path).
     let err = e
         .build_with_ids(data.clone(), &[1, 2, 3], dim)
         .expect_err("id count mismatch");
-    assert!(err.contains("ID count must equal vector count"), "got: {err}");
+    assert!(
+        err.contains("ID count must equal vector count"),
+        "got: {err}"
+    );
 
     // 13. duplicate public id at the parser level (forged IDMP map).
     let mut cfg = small_config(10, dim);
@@ -96,9 +111,9 @@ fn item_302_error_clarity_audit() {
     )
     .expect("distinct ids build");
     let payload = idx.to_bytes();
-    assert!(matches!(
-        IvfIndex::from_bytes(&payload),
-        Ok(_)
-    ), "honest payload parses");
+    assert!(
+        matches!(IvfIndex::from_bytes(&payload), Ok(_)),
+        "honest payload parses"
+    );
     let _ = IndexError::NotBuilt; // family referenced for the audit list
 }

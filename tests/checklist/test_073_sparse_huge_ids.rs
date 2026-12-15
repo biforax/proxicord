@@ -21,15 +21,25 @@ fn item_073_sparse_huge_u32_ids_build_and_search() {
     // representable extreme (u32::MAX itself is pinned by item 304).
     let ids = [5u32, 70_000, 1_000_000_000, u32::MAX - 1, 42];
     let vectors = corpus(ids.len(), d, 1073);
-    let index = IvfIndex::build_with_ids(&vectors, d, &ids, &fast_cfg(ids.len(), d), RerankPrecision::F32)
-        .unwrap_or_else(|e| panic!("sparse-id build refused: {e}"));
+    let index = IvfIndex::build_with_ids(
+        &vectors,
+        d,
+        &ids,
+        &fast_cfg(ids.len(), d),
+        RerankPrecision::F32,
+    )
+    .unwrap_or_else(|e| panic!("sparse-id build refused: {e}"));
 
     // Count semantics: O(n) rows, never a dense max_id-sized structure.
     assert_eq!(index.n, 5, "the index holds 5 rows, not max_id+1");
 
     // Every sparse id maps to its row, both directions.
     for (row_i, &id) in ids.iter().enumerate() {
-        assert_eq!(index.public_id(row_i as u32), Some(id), "public_id(row {row_i})");
+        assert_eq!(
+            index.public_id(row_i as u32),
+            Some(id),
+            "public_id(row {row_i})"
+        );
         assert_eq!(index.row_for_id(id), Some(row_i as u32), "row_for_id({id})");
     }
 
@@ -38,7 +48,11 @@ fn item_073_sparse_huge_u32_ids_build_and_search() {
     let extreme_row = 3usize; // id u32::MAX-1
     let q = vectors[extreme_row * d..(extreme_row + 1) * d].to_vec();
     let hits = index.exact_search(&q, 5);
-    assert_eq!(hits[0].0, u32::MAX - 1, "the extreme sparse id is rank 1 for its own query");
+    assert_eq!(
+        hits[0].0,
+        u32::MAX - 1,
+        "the extreme sparse id is rank 1 for its own query"
+    );
     assert!(hits[0].1.abs() < 1e-3, "self distance ~0");
     // And the f64 truth in the sparse id space agrees on the full top-5.
     let mut truth: Vec<(f64, u32)> = (0..ids.len())

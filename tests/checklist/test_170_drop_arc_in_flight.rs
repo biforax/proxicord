@@ -22,7 +22,15 @@ fn item_170_drop_arc_with_queries_in_flight() {
         .collect();
     let baseline: Vec<Vec<u32>> = queries
         .iter()
-        .map(|q| engine.search(q, 10).expect("baseline").hits.iter().map(|h| h.id).collect())
+        .map(|q| {
+            engine
+                .search(q, 10)
+                .expect("baseline")
+                .hits
+                .iter()
+                .map(|h| h.id)
+                .collect()
+        })
         .collect();
 
     // (a) Drop the LAST owner Arc while 8 query threads hold clones — the
@@ -53,8 +61,8 @@ fn item_170_drop_arc_with_queries_in_flight() {
             })
             .collect();
         drop(engine); // the LAST owner releases while... the scope keeps the
-        // threads joined above, so this is after completion — the Rust law:
-        // no query could be mid-flight on a dropped engine.
+                      // threads joined above, so this is after completion — the Rust law:
+                      // no query could be mid-flight on a dropped engine.
         answers
     });
     assert_eq!(answers.len(), 8);

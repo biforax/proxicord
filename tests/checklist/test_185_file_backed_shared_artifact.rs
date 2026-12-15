@@ -20,17 +20,18 @@ fn item_185_file_backed_shared_artifact() {
     let dim = 16;
     let n = 1200;
     // F16 store (the file-backed/mmap lane's precision).
-    let index = ix_build(
-        &corpus(n, dim, 185),
-        dim,
-        &{
-            let mut c = fast_cfg(n, dim);
-            c.quant.rerank_precision = RerankPrecision::F16;
-            c
-        },
-    );
+    let index = ix_build(&corpus(n, dim, 185), dim, &{
+        let mut c = fast_cfg(n, dim);
+        c.quant.rerank_precision = RerankPrecision::F16;
+        c
+    });
     let dir = tempfile::tempdir().expect("tempdir");
-    let path_str = dir.path().join("shared185.bin").to_str().unwrap().to_string();
+    let path_str = dir
+        .path()
+        .join("shared185.bin")
+        .to_str()
+        .unwrap()
+        .to_string();
     let storage = StorageEngine::new(StorageConfig::default());
     storage
         .save_index_file_backed(&index, &path_str)
@@ -53,9 +54,7 @@ fn item_185_file_backed_shared_artifact() {
     // same computation).
     let mapped_ref: Vec<(u32, u32)> = {
         let st = StorageEngine::new(StorageConfig::default());
-        let idx = st
-            .load_index(&path_str)
-            .expect("reference mapping load");
+        let idx = st.load_index(&path_str).expect("reference mapping load");
         assert!(idx.rerank().is_file_backed(), "store must be mmap-backed");
         idx.exact_search(&q, 10)
             .iter()
@@ -76,7 +75,10 @@ fn item_185_file_backed_shared_artifact() {
                 let idx = st
                     .load_index(&p)
                     .unwrap_or_else(|e| panic!("t{t}: shared artifact load failed: {e}"));
-                assert!(idx.rerank().is_file_backed(), "t{t}: store must be mmap-backed");
+                assert!(
+                    idx.rerank().is_file_backed(),
+                    "t{t}: store must be mmap-backed"
+                );
                 assert_eq!(idx.n, n, "t{t}: mapping geometry wrong");
                 for i in 0..12 {
                     let hits = idx.exact_search(&q, 10);

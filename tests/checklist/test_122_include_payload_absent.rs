@@ -10,7 +10,6 @@
 /// capability list names no metadata surface; (c) the search result type
 /// carries only (id, distance) pairs — a Candidate has no payload field.
 /// Status: N/A (no metadata surface exists to align).
-
 use crate::cx34::*;
 use proxicord::engine_interface::BmpEngine;
 

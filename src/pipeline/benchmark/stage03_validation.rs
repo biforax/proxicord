@@ -41,11 +41,11 @@ pub fn run(
     let mut hard_ok = true;
 
     let check = |ctx: &PipelineCtx,
-                     checks: &mut Vec<CheckOutcome>,
-                     hard_ok: &mut bool,
-                     name: &'static str,
-                     status: CheckStatus,
-                     detail: String| {
+                 checks: &mut Vec<CheckOutcome>,
+                 hard_ok: &mut bool,
+                 name: &'static str,
+                 status: CheckStatus,
+                 detail: String| {
         if status == CheckStatus::Fail {
             *hard_ok = false;
         }
@@ -67,7 +67,9 @@ pub fn run(
     let base_meta = std::fs::metadata(&base_path);
     let base_records = insp.base.records.unwrap_or(0);
     let base_dim = insp.base.dim.unwrap_or(0);
-    let base_readable = base_meta.is_ok() && base_records > 0 && base_dim > 0
+    let base_readable = base_meta.is_ok()
+        && base_records > 0
+        && base_dim > 0
         && insp.base.format.starts_with("fvecs");
     // An ambiguous role (content-derived base whose name disagrees) is a
     // disclosure, not a refusal — it warns and the manifest carries it.
@@ -162,7 +164,11 @@ pub fn run(
                 insp.query.as_ref().and_then(|q| q.dim)
             )
         } else {
-            format!("base {base_dim}d; query {:?}d; gt {:?}d(topk)", insp.query.as_ref().and_then(|q| q.dim), insp.gt.as_ref().and_then(|g| g.dim))
+            format!(
+                "base {base_dim}d; query {:?}d; gt {:?}d(topk)",
+                insp.query.as_ref().and_then(|q| q.dim),
+                insp.gt.as_ref().and_then(|g| g.dim)
+            )
         },
     );
 
@@ -179,10 +185,7 @@ pub fn run(
                         &mut hard_ok,
                         "gt_ids_in_domain",
                         CheckStatus::Pass,
-                        format!(
-                            "all ids in {} within [0, {base_n}) (full scan)",
-                            g.file
-                        ),
+                        format!("all ids in {} within [0, {base_n}) (full scan)", g.file),
                     );
                     true
                 }
@@ -273,9 +276,8 @@ pub fn run(
         }
     }
     if finite_detail.is_empty() {
-        finite_detail = format!(
-            "no NaN/Inf in the first {SAMPLE_ROWS} base rows and every query row"
-        );
+        finite_detail =
+            format!("no NaN/Inf in the first {SAMPLE_ROWS} base rows and every query row");
     }
     check(
         ctx,
@@ -356,14 +358,18 @@ fn scan_gt_domain(path: &std::path::Path, base_n: u64) -> Result<(), String> {
     // the headers are NOT ids (the old flat scan read each row's header as an
     // id; it passed silently on the certified boards only because topk <<
     // base_n — a latent bug this fixture exposed).
-    f.seek(std::io::SeekFrom::Start(0)).map_err(|e| e.to_string())?;
+    f.seek(std::io::SeekFrom::Start(0))
+        .map_err(|e| e.to_string())?;
     let rows = size / row;
     let mut row_buf = vec![0u8; row as usize];
     for r in 0..rows {
-        f.read_exact(&mut row_buf).map_err(|e| format!("read row {r}: {e}"))?;
+        f.read_exact(&mut row_buf)
+            .map_err(|e| format!("read row {r}: {e}"))?;
         let hdr = i32::from_le_bytes([row_buf[0], row_buf[1], row_buf[2], row_buf[3]]);
         if hdr as u64 != topk {
-            return Err(format!("row {r}: dim header {hdr} != {topk} (corrupted GT)"));
+            return Err(format!(
+                "row {r}: dim header {hdr} != {topk} (corrupted GT)"
+            ));
         }
         for (i, c) in row_buf[4..].chunks_exact(4).enumerate() {
             let id = i32::from_le_bytes([c[0], c[1], c[2], c[3]]);
@@ -390,7 +396,8 @@ fn scan_finite(path: &std::path::Path, dim: usize, rows: u64) -> Result<(), Stri
         return Err(format!("size {size} < one {row}-byte record"));
     }
     let scan_rows = rows.min(size / row);
-    f.seek(std::io::SeekFrom::Start(4)).map_err(|e| e.to_string())?;
+    f.seek(std::io::SeekFrom::Start(4))
+        .map_err(|e| e.to_string())?;
     let mut val = [0u8; 4];
     let mut i = 0u64;
     while i < scan_rows {
@@ -476,13 +483,16 @@ mod tests {
         let disc = discovery_for(dir, names, dataset);
         // These unit tests exercise validation of datasets AS SUPPLIED.
         // Disable companion derivation so a missing GT stays missing.
-        super::super::stage02_inspection::run(&make_ctx(
-            PipelineConfig {
-                derive_missing: false,
-                ..Default::default()
-            },
-            &dir.join("run"),
-        ), &disc)
+        super::super::stage02_inspection::run(
+            &make_ctx(
+                PipelineConfig {
+                    derive_missing: false,
+                    ..Default::default()
+                },
+                &dir.join("run"),
+            ),
+            &disc,
+        )
         .unwrap()
     }
 
@@ -506,10 +516,7 @@ mod tests {
         assert_eq!(val.checks.len(), 7);
         assert!(val.ok);
         assert!(val.gt_usable);
-        assert!(val
-            .checks
-            .iter()
-            .all(|c| c.status == CheckStatus::Pass));
+        assert!(val.checks.iter().all(|c| c.status == CheckStatus::Pass));
     }
 
     #[test]
@@ -560,9 +567,7 @@ mod tests {
             .iter()
             .filter(|c| c.name.contains("gt"))
             .collect();
-        assert!(gt_checks
-            .iter()
-            .all(|c| c.status == CheckStatus::Warn));
+        assert!(gt_checks.iter().all(|c| c.status == CheckStatus::Warn));
     }
 
     #[test]

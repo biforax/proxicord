@@ -33,10 +33,11 @@ fn item_067_bulk_vs_streaming_bit_identical() {
     .unwrap_or_else(|e| panic!("streaming build (chunk 64) refused: {e}"));
     let s64_ms = t_s64.elapsed().as_millis();
 
-    let s512 = IvfIndex::build_streaming_chunked(n, d, &cfg, RerankPrecision::F32, 512, &|r, out| {
-        out.copy_from_slice(row(&vectors, d, r));
-    })
-    .unwrap_or_else(|e| panic!("streaming build (chunk 512) refused: {e}"));
+    let s512 =
+        IvfIndex::build_streaming_chunked(n, d, &cfg, RerankPrecision::F32, 512, &|r, out| {
+            out.copy_from_slice(row(&vectors, d, r));
+        })
+        .unwrap_or_else(|e| panic!("streaming build (chunk 512) refused: {e}"));
 
     // Determinism law: chunk size must not change the artifact.
     assert_eq!(
@@ -56,8 +57,14 @@ fn item_067_bulk_vs_streaming_bit_identical() {
         let a = bulk.exact_search(&q, 10);
         let b = s64.exact_search(&q, 10);
         let c = s512.exact_search(&q, 10);
-        assert_eq!(a, b, "bulk vs streaming(chunk 64) must be bit-identical (query row {qi})");
-        assert_eq!(b, c, "chunk 64 vs chunk 512 must be bit-identical (query row {qi})");
+        assert_eq!(
+            a, b,
+            "bulk vs streaming(chunk 64) must be bit-identical (query row {qi})"
+        );
+        assert_eq!(
+            b, c,
+            "chunk 64 vs chunk 512 must be bit-identical (query row {qi})"
+        );
         assert_self_rank1(&a, qi as u32);
     }
 
@@ -67,12 +74,18 @@ fn item_067_bulk_vs_streaming_bit_identical() {
     let q = vectors[200 * d..201 * d].to_vec();
     let hits_bulk = search_exact(&bulk, &engine, &budget, &q, 10);
     let hits_stream = search_exact(&s64, &engine, &budget, &q, 10);
-    assert_eq!(hits_bulk, hits_stream, "pipeline answers must match across build paths");
+    assert_eq!(
+        hits_bulk, hits_stream,
+        "pipeline answers must match across build paths"
+    );
 
     // Latency REPORTED (never asserted — the checklist's latency comparison
     // is host-noise dominated at this scale).
     println!(
         "item 67 build latencies (debug profile, informational): bulk={bulk_ms}ms streaming64={s64_ms}ms"
     );
-    assert!(bulk_ms < 60_000 && s64_ms < 60_000, "builds must stay bounded");
+    assert!(
+        bulk_ms < 60_000 && s64_ms < 60_000,
+        "builds must stay bounded"
+    );
 }

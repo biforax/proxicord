@@ -22,7 +22,10 @@ fn item_294_deterministic_seed_byte_identical() {
     assert_eq!(a.ann_index_bytes(), b.ann_index_bytes());
     let bytes_a = a.to_bytes();
     let bytes_b = b.to_bytes();
-    assert_eq!(bytes_a, bytes_b, "same seed + same order must be byte-identical");
+    assert_eq!(
+        bytes_a, bytes_b,
+        "same seed + same order must be byte-identical"
+    );
 
     // Identical search answers (self-queries: every corpus row finds itself).
     for i in [0usize, 100, 555, 799] {

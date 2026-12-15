@@ -48,7 +48,9 @@ fn item_061_search_surfaces_refuse_before_any_index() {
     let q = vec![0.5f32; d];
 
     // The pipeline search surface: named refusal, no segfault.
-    let err = e.search(&q, 10).expect_err("search must refuse with no index");
+    let err = e
+        .search(&q, 10)
+        .expect_err("search must refuse with no index");
     assert!(
         err.contains("no index built"),
         "search refusal must NAME the missing index, got: {err}"
@@ -73,7 +75,8 @@ fn item_061_search_surfaces_refuse_before_any_index() {
 
     // And after a real build the same engine answers normally — the refusal
     // left nothing poisoned.
-    e.build(corpus(64, d, 61), d).expect("late build must succeed");
+    e.build(corpus(64, d, 61), d)
+        .expect("late build must succeed");
     let hits = e.search(&q, 5).expect("search after late build");
     assert_eq!(hits.hits.len(), 5, "a built engine answers");
 }

@@ -144,7 +144,10 @@ pub fn execute(
 
 /// Merge a cascade stage's per-step trace into the outcome (the accounting
 /// the A/B artifact and the gap diagnostics read).
-fn record_cascade_trace(stage: &crate::pipeline::stages::PipelineStage, outcome: &mut PipelineOutcome) {
+fn record_cascade_trace(
+    stage: &crate::pipeline::stages::PipelineStage,
+    outcome: &mut PipelineOutcome,
+) {
     if let crate::pipeline::stages::PipelineStage::Cascade(c) = stage {
         for step in &c.trace.steps {
             outcome

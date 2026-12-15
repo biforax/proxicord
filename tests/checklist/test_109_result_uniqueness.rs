@@ -42,7 +42,12 @@ fn item_109_no_duplicates_on_any_surface() {
             assert_unique(&index.exact_search(&q, k));
             assert_unique(&search_exact(&index, &engine, &budget, &q, k));
             let r = facade.search(&q, k).expect("facade");
-            assert_unique(&r.hits.iter().map(|h| (h.id, h.distance)).collect::<Vec<_>>());
+            assert_unique(
+                &r.hits
+                    .iter()
+                    .map(|h| (h.id, h.distance))
+                    .collect::<Vec<_>>(),
+            );
         }
     }
 }
@@ -54,10 +59,7 @@ fn item_109_batch_lane_uniqueness() {
     let vectors = corpus(n, d, 2109);
     let cfg = fast_cfg(n, d);
     let index = build(&vectors, d, &cfg);
-    let ex = ExecutionEngine::new(
-        RetrievalEngine::new(cfg.pipeline.clone()),
-        cfg.clone(),
-    );
+    let ex = ExecutionEngine::new(RetrievalEngine::new(cfg.pipeline.clone()), cfg.clone());
     let routing = RoutingEngine::new(cfg.routing.clone());
     let queries: Vec<Query> = (0..16)
         .map(|i| Query::new(i as u64, vectors[i * 73 * d..(i * 73 + 1) * d].to_vec(), 50))

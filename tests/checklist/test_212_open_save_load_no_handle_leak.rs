@@ -31,7 +31,9 @@ fn process_handle_count() -> u32 {
 #[cfg(not(windows))]
 fn process_handle_count() -> u32 {
     // Fallback: count open fds via /proc (linux hosts).
-    std::fs::read_dir("/proc/self/fd").map(|d| d.count() as u32).unwrap_or(0)
+    std::fs::read_dir("/proc/self/fd")
+        .map(|d| d.count() as u32)
+        .unwrap_or(0)
 }
 
 #[test]
@@ -52,7 +54,10 @@ fn item_212_open_save_load_no_handle_leak() {
     for i in 0..500 {
         engine.save_index(&index, &path).expect("save in loop");
         let loaded = engine.load_index(&path).expect("load in loop");
-        assert_eq!(loaded.n, 400, "iteration {i}: loaded index must stay intact");
+        assert_eq!(
+            loaded.n, 400,
+            "iteration {i}: loaded index must stay intact"
+        );
     }
     let after = process_handle_count();
 
@@ -62,7 +67,5 @@ fn item_212_open_save_load_no_handle_leak() {
         "handle count grew by {growth} over 500 save/load cycles — a file \
          descriptor leak (a real leak would add ~1-2 per iteration)"
     );
-    eprintln!(
-        "item 212 (informational): handle count {before} -> {after} over 500 cycles"
-    );
+    eprintln!("item 212 (informational): handle count {before} -> {after} over 500 cycles");
 }

@@ -37,7 +37,10 @@ fn item_246_anti_hub_orthogonal_queries() {
     // The orthonormal basis of the centroid span (modified Gram-Schmidt).
     let mut basis: Vec<Vec<f64>> = Vec::new();
     for c in 0..built {
-        let mut v: Vec<f64> = cents[c * d..(c + 1) * d].iter().map(|f| *f as f64).collect();
+        let mut v: Vec<f64> = cents[c * d..(c + 1) * d]
+            .iter()
+            .map(|f| *f as f64)
+            .collect();
         for b in &basis {
             let dot: f64 = v.iter().zip(b.iter()).map(|(a, x)| a * x).sum();
             for j in 0..d {
@@ -70,7 +73,10 @@ fn item_246_anti_hub_orthogonal_queries() {
             ortho_queries.push(v.iter().map(|a| (*a / norm) as f32).collect::<Vec<f32>>());
         }
     }
-    assert!(!ortho_queries.is_empty(), "null space must be reachable at d=32");
+    assert!(
+        !ortho_queries.is_empty(),
+        "null space must be reachable at d=32"
+    );
 
     // Verify the construction: each query is ORTHOGONAL to every centroid
     // (|q . c_i| at the numerical-noise floor) — the router's reference
@@ -110,9 +116,15 @@ fn item_246_anti_hub_orthogonal_queries() {
             .search(&index, q, 10, &bal, ExecutionPath::Balanced)
             .expect("balanced search");
         let truth = brute_f64(&vectors, dim, q, 10);
-        recalls.push(recall_at(&hits, &truth.iter().map(|t| t.0).collect::<Vec<_>>()));
+        recalls.push(recall_at(
+            &hits,
+            &truth.iter().map(|t| t.0).collect::<Vec<_>>(),
+        ));
     }
     let min_recall = recalls.iter().cloned().fold(1.0f64, f64::min);
     println!("item 246: anti-hub partial-budget recalls={recalls:?} (min {min_recall})");
-    assert!(min_recall >= 0.1, "anti-hub recall collapsed to {min_recall}");
+    assert!(
+        min_recall >= 0.1,
+        "anti-hub recall collapsed to {min_recall}"
+    );
 }

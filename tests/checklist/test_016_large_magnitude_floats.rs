@@ -63,7 +63,10 @@ fn large_magnitude_distances_stay_finite_and_exact() {
     let d2_sib = rerank.dist(0, row(&vectors, d, 2));
     let d2_15 = rerank.dist(0, row(&vectors, d, 1));
     let d2_one = rerank.dist(0, row(&vectors, d, 3));
-    assert!(d2_sib < d2_15 && d2_15 < d2_one, "ordering: sibling {d2_sib} < 1.5e18 row {d2_15} < 1.0 row {d2_one}");
+    assert!(
+        d2_sib < d2_15 && d2_15 < d2_one,
+        "ordering: sibling {d2_sib} < 1.5e18 row {d2_15} < 1.0 row {d2_one}"
+    );
 }
 
 #[test]
@@ -71,7 +74,7 @@ fn large_magnitude_pipeline_search_preserves_ordering() {
     let d = 8usize;
     let n = 32usize;
     let mut vectors = corpus(n, d, 16001); // rows 0..31 normal scale
-    // Row 0 becomes a 1e18-scale row.
+                                           // Row 0 becomes a 1e18-scale row.
     for x in vectors.iter_mut().take(d) {
         *x = 1e18 + (*x as f64) as f32;
     }
@@ -84,7 +87,10 @@ fn large_magnitude_pipeline_search_preserves_ordering() {
     let hits = search_exact(&index, &engine, &budget, &q, n);
     for (id, dist) in &hits {
         assert!((*id as usize) < n);
-        assert!(dist.is_finite(), "distance {dist} not finite (FINDING if NaN)");
+        assert!(
+            dist.is_finite(),
+            "distance {dist} not finite (FINDING if NaN)"
+        );
     }
     for w in hits.windows(2) {
         assert!(w[0].1 <= w[1].1, "answer must ascend");

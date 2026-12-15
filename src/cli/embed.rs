@@ -56,10 +56,16 @@ pub fn embed_query(text: &str) -> Result<Vec<f32>, String> {
     let status = resp.status();
     if !status.is_success() {
         let body = resp.text().unwrap_or_default();
-        let body = if body.len() > 400 { body[..400].to_string() } else { body };
+        let body = if body.len() > 400 {
+            body[..400].to_string()
+        } else {
+            body
+        };
         return Err(format!("embedding provider returned {status}: {body}"));
     }
-    let v: serde_json::Value = resp.json().map_err(|e| format!("embedding response: {e}"))?;
+    let v: serde_json::Value = resp
+        .json()
+        .map_err(|e| format!("embedding response: {e}"))?;
     let arr = v
         .get("data")
         .and_then(|d| d.get(0))

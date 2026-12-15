@@ -36,7 +36,10 @@ unsafe impl std::alloc::GlobalAlloc for CountingAlloc {
     }
     unsafe fn realloc(&self, ptr: *mut u8, layout: std::alloc::Layout, new_size: usize) -> *mut u8 {
         ALLOC_EVENTS.fetch_add(1, Ordering::Relaxed);
-        ALLOC_BYTES.fetch_add(new_size.saturating_sub(layout.size()) as u64, Ordering::Relaxed);
+        ALLOC_BYTES.fetch_add(
+            new_size.saturating_sub(layout.size()) as u64,
+            Ordering::Relaxed,
+        );
         unsafe { std::alloc::System.realloc(ptr, layout, new_size) }
     }
 }
@@ -59,13 +62,17 @@ fn item_221_alloc_window_child() {
         .collect();
     // Warmup: steady state (page tables, allocator arenas, trace buffers).
     for i in 0..200 {
-        let _ = engine.search(&queries[i % queries.len()], 10).expect("warmup");
+        let _ = engine
+            .search(&queries[i % queries.len()], 10)
+            .expect("warmup");
     }
 
     let before_events = ALLOC_EVENTS.load(Ordering::Relaxed);
     let before_bytes = ALLOC_BYTES.load(Ordering::Relaxed);
     for i in 0..1000 {
-        let _ = engine.search(&queries[i % queries.len()], 10).expect("audit query");
+        let _ = engine
+            .search(&queries[i % queries.len()], 10)
+            .expect("audit query");
     }
     let events = ALLOC_EVENTS.load(Ordering::Relaxed) - before_events;
     let bytes = ALLOC_BYTES.load(Ordering::Relaxed) - before_bytes;

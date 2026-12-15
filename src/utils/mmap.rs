@@ -186,11 +186,7 @@ impl Mmap {
             // SAFETY: `ptr`/`len` are the live mapping's range (page aligned
             // by mmap's own contract); the advice is purely a hint.
             unsafe {
-                libc::madvise(
-                    self.ptr as *mut libc::c_void,
-                    self.len,
-                    libc::MADV_DONTNEED,
-                ) == 0
+                libc::madvise(self.ptr as *mut libc::c_void, self.len, libc::MADV_DONTNEED) == 0
             }
         }
     }

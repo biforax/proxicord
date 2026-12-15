@@ -22,8 +22,12 @@ fn item_309_double_close_unrepresentable() {
     let path = dir.path().join("idx309.bin");
     e.save_index(Some(path.to_str().unwrap())).expect("save");
     let mut twice = ProxicordEngine::new(small_config(400, dim));
-    twice.load_index(Some(path.to_str().unwrap())).expect("load 1");
-    twice.load_index(Some(path.to_str().unwrap())).expect("load 2 (idempotent)");
+    twice
+        .load_index(Some(path.to_str().unwrap()))
+        .expect("load 1");
+    twice
+        .load_index(Some(path.to_str().unwrap()))
+        .expect("load 2 (idempotent)");
     assert_eq!(twice.index_info().map(|i| i.n), Some(400));
     let q = vec![0.5f32; dim];
     let r = twice.search(&q, 5).expect("query after double load");
@@ -33,15 +37,22 @@ fn item_309_double_close_unrepresentable() {
     // accounting lives in the vector_deletes counter (the BMP payload
     // reports the requested-id count, not the dedup) — the second delete
     // must not move it.
-    let d1 = futures::executor::block_on(twice.execute(&EngineRequest::with_payload(OP_DELETE, "5")));
+    let d1 =
+        futures::executor::block_on(twice.execute(&EngineRequest::with_payload(OP_DELETE, "5")));
     assert!(d1.success, "{:?}", d1.message);
     let after_first = crate::common::read_counter(&twice.metrics(), "vector_deletes");
     assert_eq!(after_first, 1, "got: {}", d1.payload);
-    let d2 = futures::executor::block_on(twice.execute(&EngineRequest::with_payload(OP_DELETE, "5")));
-    assert!(d2.success, "the second delete must be a clean no-op: {:?}", d2.message);
+    let d2 =
+        futures::executor::block_on(twice.execute(&EngineRequest::with_payload(OP_DELETE, "5")));
+    assert!(
+        d2.success,
+        "the second delete must be a clean no-op: {:?}",
+        d2.message
+    );
     let after_second = crate::common::read_counter(&twice.metrics(), "vector_deletes");
     assert_eq!(
-        after_second, after_first,
+        after_second,
+        after_first,
         "re-deleting the same id must be an honest no-op (counter moved by {})",
         after_second - after_first
     );

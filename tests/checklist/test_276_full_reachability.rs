@@ -28,8 +28,11 @@ fn item_276_full_reachability() {
     let mut want: Vec<u32> = (0..n as u32).collect();
     got.sort_unstable();
     want.sort_unstable();
-    assert_eq!(got, want, "REACHABILITY HOLE: some rows are unreachable \
-        through the probed lists");
+    assert_eq!(
+        got, want,
+        "REACHABILITY HOLE: some rows are unreachable \
+        through the probed lists"
+    );
     for w in hits.windows(2) {
         assert!(w[0].1 <= w[1].1, "the full answer must stay sorted");
     }

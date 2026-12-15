@@ -35,9 +35,7 @@ fn item_233_prefetch_lane_parity() {
         );
     }
     let t_scalar = t1.elapsed();
-    println!(
-        "item 233: sequential prefetched={t_seq:?} scalar-loop={t_scalar:?} (reported)"
-    );
+    println!("item 233: sequential prefetched={t_seq:?} scalar-loop={t_scalar:?} (reported)");
 
     // (c) Far-jump (wor-case for prefetch) id order — values unchanged.
     let mut s = 233u64 | 1;

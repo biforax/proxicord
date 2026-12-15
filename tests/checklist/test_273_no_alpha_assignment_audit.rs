@@ -31,7 +31,10 @@ fn item_273_no_alpha_assignment_audit() {
         );
         let d = index.dim;
         let cents = index.centroids();
-        let best_d = l2sq_f64(&cents[best * d..(best + 1) * d], &vectors[row * d..(row + 1) * d]);
+        let best_d = l2sq_f64(
+            &cents[best * d..(best + 1) * d],
+            &vectors[row * d..(row + 1) * d],
+        );
         let eng_d = l2sq_f64(
             &cents[engine_list * d..(engine_list + 1) * d],
             &vectors[row * d..(row + 1) * d],
@@ -49,7 +52,6 @@ fn item_273_no_alpha_assignment_audit() {
     println!(
         "item 273: assignment audit — {}/{} rows exactly on their nearest centroid \
          (remainder within the tie envelope)",
-        exact,
-        n
+        exact, n
     );
 }

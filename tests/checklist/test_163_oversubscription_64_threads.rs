@@ -24,7 +24,15 @@ fn item_163_oversubscription_64_threads() {
     );
     let baseline: Vec<Vec<u32>> = queries
         .iter()
-        .map(|q| engine.search(q, 10).expect("baseline").hits.iter().map(|h| h.id).collect())
+        .map(|q| {
+            engine
+                .search(q, 10)
+                .expect("baseline")
+                .hits
+                .iter()
+                .map(|h| h.id)
+                .collect()
+        })
         .collect();
 
     let t0 = Instant::now();

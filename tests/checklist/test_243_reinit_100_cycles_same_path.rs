@@ -14,7 +14,11 @@ fn item_243_reinit_100_cycles_same_path() {
     let dim = 16;
     let n = 400;
     let dir = tempfile::tempdir().expect("tmp");
-    let path = dir.path().join("reinit243.bin").to_string_lossy().to_string();
+    let path = dir
+        .path()
+        .join("reinit243.bin")
+        .to_string_lossy()
+        .to_string();
     let data = synthetic(n, dim, 4, 243);
     let q = vec![0.25f32; dim];
 

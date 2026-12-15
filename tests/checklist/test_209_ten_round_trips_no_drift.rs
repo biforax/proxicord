@@ -15,7 +15,8 @@ fn item_209_ten_round_trips_no_drift() {
     let e = build_engine(600, dim, 209);
     let dir = tempfile::tempdir().expect("tmp");
     let path = dir.path().join("idx209.bin");
-    e.save_index(Some(path.to_str().unwrap())).expect("initial save");
+    e.save_index(Some(path.to_str().unwrap()))
+        .expect("initial save");
 
     let mut expected_n = 600usize;
     for cycle in 0..10 {
@@ -42,16 +43,22 @@ fn item_209_ten_round_trips_no_drift() {
             "cycle {cycle}: newly inserted vector not retrievable: {:?}",
             r.hits
         );
-        fresh.save_index(Some(path.to_str().unwrap())).expect("cycle save");
+        fresh
+            .save_index(Some(path.to_str().unwrap()))
+            .expect("cycle save");
     }
 
     // Byte stability: loading the final artifact and saving it again must
     // produce IDENTICAL bytes (no progressive serialization bloat/drift).
     let final_bytes = std::fs::read(&path).expect("read final");
     let mut fresh = ProxicordEngine::new(crate::common::small_config(600, dim));
-    fresh.load_index(Some(path.to_str().unwrap())).expect("final load");
+    fresh
+        .load_index(Some(path.to_str().unwrap()))
+        .expect("final load");
     let copy_path = dir.path().join("idx209_copy.bin");
-    fresh.save_index(Some(copy_path.to_str().unwrap())).expect("copy save");
+    fresh
+        .save_index(Some(copy_path.to_str().unwrap()))
+        .expect("copy save");
     let copy_bytes = std::fs::read(&copy_path).expect("read copy");
     assert_eq!(
         final_bytes, copy_bytes,

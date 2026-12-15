@@ -17,7 +17,9 @@ fn item_190_truncated_index_load() {
 
     for frac in [0.10f64, 0.50, 0.99] {
         let cut = ((bytes.len() as f64) * frac) as usize;
-        let truncated_path = dir.path().join(format!("idx190_cut{}.bin", (frac * 100.0) as u32));
+        let truncated_path = dir
+            .path()
+            .join(format!("idx190_cut{}.bin", (frac * 100.0) as u32));
         std::fs::write(&truncated_path, &bytes[..cut.max(0)]).expect("write truncated");
         let err = e
             .load_index(Some(truncated_path.to_str().unwrap()))

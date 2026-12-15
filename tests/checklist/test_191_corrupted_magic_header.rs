@@ -20,7 +20,9 @@ fn item_191_corrupted_magic_header() {
     magic_flip[0] ^= 0x01;
     let p = dir.path().join("idx191_magic.bin");
     std::fs::write(&p, &magic_flip).expect("write");
-    let err = e.load_index(Some(p.to_str().unwrap())).expect_err("magic flip must refuse");
+    let err = e
+        .load_index(Some(p.to_str().unwrap()))
+        .expect_err("magic flip must refuse");
     assert!(err.contains("bad magic"), "got: {err}");
 
     // Byte 8: the low byte of the little-endian version field (5) -> a
@@ -29,7 +31,9 @@ fn item_191_corrupted_magic_header() {
     ver_flip[8] ^= 0xFF;
     let p = dir.path().join("idx191_version.bin");
     std::fs::write(&p, &ver_flip).expect("write");
-    let err = e.load_index(Some(p.to_str().unwrap())).expect_err("version flip must refuse");
+    let err = e
+        .load_index(Some(p.to_str().unwrap()))
+        .expect_err("version flip must refuse");
     assert!(
         err.contains("unsupported format version"),
         "version-field corruption must be named, got: {err}"
@@ -40,6 +44,8 @@ fn item_191_corrupted_magic_header() {
     sum_flip[15] ^= 0x01;
     let p = dir.path().join("idx191_checksum.bin");
     std::fs::write(&p, &sum_flip).expect("write");
-    let err = e.load_index(Some(p.to_str().unwrap())).expect_err("checksum flip must refuse");
+    let err = e
+        .load_index(Some(p.to_str().unwrap()))
+        .expect_err("checksum flip must refuse");
     assert!(err.contains("checksum mismatch"), "got: {err}");
 }

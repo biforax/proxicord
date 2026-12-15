@@ -34,7 +34,10 @@ fn item_068_500_identical_rows_all_retrievable_at_k500() {
     let hits = index.exact_search(&vectors[..d], n);
     assert_eq!(hits.len(), n, "K=500 must return all 500 rows");
     for (rank, (id, dist)) in hits.iter().enumerate() {
-        assert_eq!(*id as usize, rank, "exact ties must resolve by ascending id");
+        assert_eq!(
+            *id as usize, rank,
+            "exact ties must resolve by ascending id"
+        );
         assert_eq!(*dist, 0.0, "an identical query is at distance exactly 0.0");
     }
 
@@ -42,11 +45,21 @@ fn item_068_500_identical_rows_all_retrievable_at_k500() {
     let mut q2 = vec![2.5f32; d];
     q2[0] += 1.0;
     let hits2 = index.exact_search(&q2, n);
-    assert_eq!(hits2.len(), n, "K=500 with a shifted query must still return all rows");
+    assert_eq!(
+        hits2.len(),
+        n,
+        "K=500 with a shifted query must still return all rows"
+    );
     let d0 = hits2[0].1;
-    assert!((d0 - 1.0).abs() < 1e-3, "the shifted coordinate contributes exactly 1.0, got {d0}");
+    assert!(
+        (d0 - 1.0).abs() < 1e-3,
+        "the shifted coordinate contributes exactly 1.0, got {d0}"
+    );
     let mut ids: Vec<u32> = hits2.iter().map(|h| h.0).collect();
-    assert!(ids.iter().enumerate().all(|(i, id)| *id == i as u32), "ties by ascending id");
+    assert!(
+        ids.iter().enumerate().all(|(i, id)| *id == i as u32),
+        "ties by ascending id"
+    );
     ids.sort_unstable();
     assert_eq!(ids, (0..n as u32).collect::<Vec<u32>>());
 
@@ -55,5 +68,8 @@ fn item_068_500_identical_rows_all_retrievable_at_k500() {
     let budget = exact_budget(nlist_built(&index, d), n);
     let hits3 = search_exact(&index, &engine, &budget, &vectors[..d], n);
     assert_eq!(hits3.len(), n, "pipeline K=500 must return all 500 rows");
-    assert!(hits3.iter().all(|(_, dist)| dist.abs() < 1e-3), "pipeline distances ~0");
+    assert!(
+        hits3.iter().all(|(_, dist)| dist.abs() < 1e-3),
+        "pipeline distances ~0"
+    );
 }

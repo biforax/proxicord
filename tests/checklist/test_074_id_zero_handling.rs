@@ -34,8 +34,16 @@ fn item_074_id_zero_is_a_first_class_id() {
         .unwrap_or_else(|e| panic!("build refused: {e}"));
 
     // The mapping treats 0 as data, not a sentinel.
-    assert_eq!(index.row_for_id(0), Some(n as u32 - 1), "id 0 resolves to the last row");
-    assert_eq!(index.public_id(n as u32 - 1), Some(0), "the last row's public id is 0");
+    assert_eq!(
+        index.row_for_id(0),
+        Some(n as u32 - 1),
+        "id 0 resolves to the last row"
+    );
+    assert_eq!(
+        index.public_id(n as u32 - 1),
+        Some(0),
+        "the last row's public id is 0"
+    );
 
     // Search returns id 0 as an answer.
     let q = vectors[(n - 1) * d..n * d].to_vec();
@@ -47,13 +55,24 @@ fn item_074_id_zero_is_a_first_class_id() {
     // vector: rank 1 for its own query, and the purged id 0 never
     // resurfaces there.
     let mut e = ProxicordEngine::new(engine_cfg(n, d));
-    e.build_with_ids(vectors.clone(), &ids, d).expect("facade build");
+    e.build_with_ids(vectors.clone(), &ids, d)
+        .expect("facade build");
     let re = e.exact_search(&q, 5).expect("facade exact search");
-    assert_eq!(re.hits[0].id, 0, "facade exact: id 0 is rank 1 for its own query");
+    assert_eq!(
+        re.hits[0].id, 0,
+        "facade exact: id 0 is rank 1 for its own query"
+    );
     e.remove_vectors(&[0]).expect("purge id 0");
     let re = e.exact_search(&q, 5).expect("facade exact after purge");
-    assert!(re.hits.iter().all(|h| h.id != 0), "purged id 0 must never resurface (exact lane)");
-    assert_eq!(re.hits.len(), 5, "the exact lane still fills K with live rows");
+    assert!(
+        re.hits.iter().all(|h| h.id != 0),
+        "purged id 0 must never resurface (exact lane)"
+    );
+    assert_eq!(
+        re.hits.len(),
+        5,
+        "the exact lane still fills K with live rows"
+    );
 
     // And the strict id space refuses to resurrect id 0 — by name.
     let fresh = vec![9.0f32; d];
@@ -82,7 +101,8 @@ fn item_074_finding_accelerated_lane_must_report_public_ids() {
     let vectors = corpus(n, d, 3074);
     let ids: Vec<u32> = (0..n as u32).rev().collect();
     let mut e = ProxicordEngine::new(engine_cfg(n, d));
-    e.build_with_ids(vectors.clone(), &ids, d).expect("facade build");
+    e.build_with_ids(vectors.clone(), &ids, d)
+        .expect("facade build");
     let q = vectors[(n - 1) * d..n * d].to_vec();
     let r = e.search(&q, 5).expect("facade search");
     assert_eq!(
@@ -118,7 +138,8 @@ fn item_074_gpu_purged_rows_never_resurface_live_ids_fill_k() {
         ids[r] = (r - 48) as u32;
     }
     let mut e = ProxicordEngine::new(engine_cfg(n, d));
-    e.build_with_ids(vectors.clone(), &ids, d).expect("facade build");
+    e.build_with_ids(vectors.clone(), &ids, d)
+        .expect("facade build");
 
     // The machine gate: a probe search must ride the accelerated lane.
     let probe = e.search(&vectors[..d], 5).expect("probe search");
@@ -135,7 +156,8 @@ fn item_074_gpu_purged_rows_never_resurface_live_ids_fill_k() {
     // Hard-purge the 16 far-cluster public ids (0..15 — tombstoning rows
     // 48..63 under this mapping).
     let purged: Vec<u32> = (0..16u32).collect();
-    e.remove_vectors(&purged).expect("purge the far cluster ids");
+    e.remove_vectors(&purged)
+        .expect("purge the far cluster ids");
     let live: std::collections::HashSet<u32> = ids[..48].iter().copied().collect();
 
     for row in 0..n {

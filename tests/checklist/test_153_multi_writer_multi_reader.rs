@@ -19,8 +19,11 @@ fn item_153_multi_writer_multi_reader() {
     let dim = 16;
     let n = 1200;
     let engine = Arc::new(engine_cpu(n, dim, 153));
-    let queries: Arc<Vec<Vec<f32>>> =
-        Arc::new((0..32).map(|i| vec![((i % 11) as f32) * 0.4; dim]).collect());
+    let queries: Arc<Vec<Vec<f32>>> = Arc::new(
+        (0..32)
+            .map(|i| vec![((i % 11) as f32) * 0.4; dim])
+            .collect(),
+    );
 
     let adds = Arc::new(synthetic(WRITERS * BATCHES * BATCH, dim, 5, 1531));
 

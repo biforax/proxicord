@@ -522,7 +522,9 @@ pub fn default_stages(
     // the default ladder is byte-identical to the pre-cascade pipeline.
     let cascade_policy = cascade::query_policy();
     if cascade_policy.enabled {
-        stages.push(PipelineStage::Cascade(CascadeStage::new(cascade_policy.clone())));
+        stages.push(PipelineStage::Cascade(CascadeStage::new(
+            cascade_policy.clone(),
+        )));
     }
     stages.push(PipelineStage::ExactRerank(ExactRerankStage {
         k,
@@ -638,8 +640,11 @@ mod tests {
             let mut seen = std::collections::HashSet::new();
             pool.iter().filter(|c| seen.insert(c.id)).copied().collect()
         };
-        let baseline =
-            ExactRerankStage { k, exact_top: manual.len() }.process(manual, &rt);
+        let baseline = ExactRerankStage {
+            k,
+            exact_top: manual.len(),
+        }
+        .process(manual, &rt);
         let key = |c: &Scored| (c.id, c.dist.to_bits());
         let a: Vec<_> = out.iter().map(key).collect();
         let b: Vec<_> = baseline.iter().map(key).collect();
@@ -675,11 +680,7 @@ mod tests {
         }
         .process(pool.clone(), &rt);
         assert!(out.is_empty(), "k=0 must return an empty result");
-        let out = ExactRerankStage {
-            k: 5,
-            exact_top: 0,
-        }
-        .process(pool, &rt);
+        let out = ExactRerankStage { k: 5, exact_top: 0 }.process(pool, &rt);
         assert!(out.is_empty(), "exact_top=0 must score nothing");
         let out = PqRefinedStage { top: 0 }.process(
             vec![Scored {

@@ -27,7 +27,11 @@ fn item_065_n10_k10_returns_every_element() {
     assert_wellformed(&hits, n, n);
     let mut ids: Vec<u32> = hits.iter().map(|h| h.0).collect();
     ids.sort_unstable();
-    assert_eq!(ids, (0..n as u32).collect::<Vec<u32>>(), "the answer IS the corpus");
+    assert_eq!(
+        ids,
+        (0..n as u32).collect::<Vec<u32>>(),
+        "the answer IS the corpus"
+    );
 
     // Exact-budget pipeline: identical set.
     let hits = search_exact(&index, &engine, &budget, &q, k);

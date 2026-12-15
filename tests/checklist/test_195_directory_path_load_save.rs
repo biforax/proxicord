@@ -33,12 +33,7 @@ fn item_195_directory_path_load_save() {
     let residue: Vec<_> = std::fs::read_dir(dir.path())
         .expect("list dir")
         .filter_map(|entry| entry.ok())
-        .filter(|entry| {
-            entry
-                .file_name()
-                .to_string_lossy()
-                .contains(".tmp-")
-        })
+        .filter(|entry| entry.file_name().to_string_lossy().contains(".tmp-"))
         .collect();
     assert!(
         residue.is_empty(),
@@ -50,8 +45,10 @@ fn item_195_directory_path_load_save() {
 
     // A sibling valid artifact saved before the failure stays intact.
     let good = dir.path().join("good.bin");
-    e.save_index(Some(good.to_str().unwrap())).expect("save good");
+    e.save_index(Some(good.to_str().unwrap()))
+        .expect("save good");
     let mut e2 = ProxicordEngine::new(crate::common::small_config(400, 16));
-    e2.load_index(Some(good.to_str().unwrap())).expect("sibling artifact intact");
+    e2.load_index(Some(good.to_str().unwrap()))
+        .expect("sibling artifact intact");
     assert_eq!(e2.index_info().map(|i| i.n), Some(400));
 }

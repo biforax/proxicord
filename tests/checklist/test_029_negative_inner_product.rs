@@ -46,7 +46,11 @@ fn all_negative_ips_rank_exactly_by_l2() {
         let w = row(&vectors, d, *id as usize);
         let w_sq: f64 = w.iter().map(|x| (*x as f64) * (*x as f64)).sum();
         let ip = (w_sq + q_sq - *dist as f64) / 2.0;
-        let direct: f64 = w.iter().zip(q.iter()).map(|(a, b)| (*a as f64) * (*b as f64)).sum();
+        let direct: f64 = w
+            .iter()
+            .zip(q.iter())
+            .map(|(a, b)| (*a as f64) * (*b as f64))
+            .sum();
         assert!(
             ip < 0.0 && direct < 0.0,
             "rank {rank}: derived IP {ip} / direct {direct} must be negative"

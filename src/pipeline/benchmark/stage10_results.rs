@@ -54,8 +54,8 @@ pub fn run(
             log.iter()
                 .any(|r| r.stage == s.id() && r.status == crate::events::StageStatus::Complete)
         });
-    let construction_ok = ctx.stage_status(PipelineStage::Construction)
-        == Some(crate::events::StageStatus::Complete);
+    let construction_ok =
+        ctx.stage_status(PipelineStage::Construction) == Some(crate::events::StageStatus::Complete);
     let status = if ctx.cancelled() {
         RunStatus::Cancelled
     } else if all_complete && verif.status != VerificationStatus::Failed {
@@ -118,19 +118,22 @@ pub fn run(
             "notes": prep.notes,
         }),
     )?;
-    write_json(&ds_dir.join("inspection.json"), &serde_json::json!({
-        "dataset": insp.element_type,
-        "dim": insp.dim,
-        "base_n": insp.base_n,
-        "query_n": insp.query_n,
-        "gt_topk": insp.gt_topk,
-        "element_type": insp.element_type,
-        "base_role": insp.base,
-        "query_role": insp.query,
-        "gt_role": insp.gt,
-        "aux": insp.aux,
-        "derived": insp.derived,
-    }))?;
+    write_json(
+        &ds_dir.join("inspection.json"),
+        &serde_json::json!({
+            "dataset": insp.element_type,
+            "dim": insp.dim,
+            "base_n": insp.base_n,
+            "query_n": insp.query_n,
+            "gt_topk": insp.gt_topk,
+            "element_type": insp.element_type,
+            "base_role": insp.base,
+            "query_role": insp.query,
+            "gt_role": insp.gt,
+            "aux": insp.aux,
+            "derived": insp.derived,
+        }),
+    )?;
     write_json(
         &ds_dir.join("validation.json"),
         &serde_json::json!({ "checks": val.checks, "ok": val.ok, "gt_usable": val.gt_usable }),
@@ -154,43 +157,164 @@ pub fn run(
 
     // -- metrics.csv -----------------------------------------------------------------
     let mut rows: Vec<(String, f64, String, String)> = vec![
-        ("build_ms".into(), built.build_ms, "ms".into(), "measured".into()),
+        (
+            "build_ms".into(),
+            built.build_ms,
+            "ms".into(),
+            "measured".into(),
+        ),
         ("qps".into(), search.qps, "qps".into(), "measured".into()),
         ("p50_us".into(), p50 as f64, "us".into(), "measured".into()),
         ("p95_us".into(), p95 as f64, "us".into(), "measured".into()),
         ("p99_us".into(), p99 as f64, "us".into(), "measured".into()),
         (
             "recall@1".into(),
-            if recall.measured { recall.recall1 } else { f64::NAN },
+            if recall.measured {
+                recall.recall1
+            } else {
+                f64::NAN
+            },
             "ratio".into(),
-            if recall.measured { "derived".into() } else { "not_measured".into() },
+            if recall.measured {
+                "derived".into()
+            } else {
+                "not_measured".into()
+            },
         ),
-        ("recall@10".into(), if recall.measured { recall.recall10 } else { f64::NAN }, "ratio".into(), if recall.measured { "derived".into() } else { "not_measured".into() }),
-        ("recall@20".into(), if recall.measured { recall.recall20 } else { f64::NAN }, "ratio".into(), if recall.measured { "derived".into() } else { "not_measured".into() }),
-        ("recall@50".into(), if recall.measured { recall.recall50 } else { f64::NAN }, "ratio".into(), if recall.measured { "derived".into() } else { "not_measured".into() }),
-        ("recall@100".into(), if recall.measured { recall.recall100 } else { f64::NAN }, "ratio".into(), if recall.measured { "derived".into() } else { "not_measured".into() }),
+        (
+            "recall@10".into(),
+            if recall.measured {
+                recall.recall10
+            } else {
+                f64::NAN
+            },
+            "ratio".into(),
+            if recall.measured {
+                "derived".into()
+            } else {
+                "not_measured".into()
+            },
+        ),
+        (
+            "recall@20".into(),
+            if recall.measured {
+                recall.recall20
+            } else {
+                f64::NAN
+            },
+            "ratio".into(),
+            if recall.measured {
+                "derived".into()
+            } else {
+                "not_measured".into()
+            },
+        ),
+        (
+            "recall@50".into(),
+            if recall.measured {
+                recall.recall50
+            } else {
+                f64::NAN
+            },
+            "ratio".into(),
+            if recall.measured {
+                "derived".into()
+            } else {
+                "not_measured".into()
+            },
+        ),
+        (
+            "recall@100".into(),
+            if recall.measured {
+                recall.recall100
+            } else {
+                f64::NAN
+            },
+            "ratio".into(),
+            if recall.measured {
+                "derived".into()
+            } else {
+                "not_measured".into()
+            },
+        ),
         // Legacy field: value is MiB, label kept as "MB" for existing
         // consumers; the unit is documented as MiB. New unambiguous fields
         // follow it (schema_version in summary/manifest).
-        ("rss_mb".into(), search.rss_mb, "MB".into(), "measured".into()),
-        ("rss_final_mib".into(), rss_final_mb, "MiB".into(), "measured".into()),
-        ("rss_final_bytes".into(), rss_final_bytes as f64, "bytes".into(), "measured".into()),
-        ("rss_peak_mib".into(), rss_peak_mb, "MiB".into(), "measured".into()),
-        ("rss_peak_bytes".into(), rss_peak_bytes as f64, "bytes".into(), "measured".into()),
-        ("index_ann_mb".into(), ann_mb, "MB".into(), "measured".into()),
-        ("index_rerank_mb".into(), rerank_mb, "MB".into(), "measured".into()),
-        ("queries_processed".into(), search.queries_processed as f64, "count".into(), "measured".into()),
-        ("query_failures".into(), search.errors.len() as f64, "count".into(), "measured".into()),
-        ("workers_requested".into(), search.meta.workers_requested as f64, "count".into(), "measured".into()),
-        ("workers_created".into(), search.meta.workers_created as f64, "count".into(), "measured".into()),
+        (
+            "rss_mb".into(),
+            search.rss_mb,
+            "MB".into(),
+            "measured".into(),
+        ),
+        (
+            "rss_final_mib".into(),
+            rss_final_mb,
+            "MiB".into(),
+            "measured".into(),
+        ),
+        (
+            "rss_final_bytes".into(),
+            rss_final_bytes as f64,
+            "bytes".into(),
+            "measured".into(),
+        ),
+        (
+            "rss_peak_mib".into(),
+            rss_peak_mb,
+            "MiB".into(),
+            "measured".into(),
+        ),
+        (
+            "rss_peak_bytes".into(),
+            rss_peak_bytes as f64,
+            "bytes".into(),
+            "measured".into(),
+        ),
+        (
+            "index_ann_mb".into(),
+            ann_mb,
+            "MB".into(),
+            "measured".into(),
+        ),
+        (
+            "index_rerank_mb".into(),
+            rerank_mb,
+            "MB".into(),
+            "measured".into(),
+        ),
+        (
+            "queries_processed".into(),
+            search.queries_processed as f64,
+            "count".into(),
+            "measured".into(),
+        ),
+        (
+            "query_failures".into(),
+            search.errors.len() as f64,
+            "count".into(),
+            "measured".into(),
+        ),
+        (
+            "workers_requested".into(),
+            search.meta.workers_requested as f64,
+            "count".into(),
+            "measured".into(),
+        ),
+        (
+            "workers_created".into(),
+            search.meta.workers_created as f64,
+            "count".into(),
+            "measured".into(),
+        ),
     ];
     rows.retain(|(_, v, _, _)| v.is_finite());
     let mut csv = String::from("name,value,unit,kind\n");
     for (name, v, unit, kind) in &rows {
         csv.push_str(&format!("{name},{v},{unit},{kind}\n"));
     }
-    std::fs::write(ctx.run_dir.join("metrics.csv"), csv)
-        .map_err(|e| PipelineError::new(stage, super::ErrorKind::Io, format!("metrics.csv: {e}")))?;
+    std::fs::write(ctx.run_dir.join("metrics.csv"), csv).map_err(|e| {
+        PipelineError::new(stage, super::ErrorKind::Io, format!("metrics.csv: {e}"))
+    })?;
 
     // -- summary.json -----------------------------------------------------------------
     let mut summary = serde_json::json!({
@@ -397,7 +521,8 @@ pub fn run(
         search_json["rerank_us"] = serde_json::json!(search.rerank_us);
     }
     // The audit-layer summary.json carries the same cells.
-    summary["search"]["distance_kernel_us_measured"] = serde_json::json!(search.distance_kernel_us > 0.0);
+    summary["search"]["distance_kernel_us_measured"] =
+        serde_json::json!(search.distance_kernel_us > 0.0);
     if search.distance_kernel_us > 0.0 {
         summary["search"]["distance_kernel_us"] = serde_json::json!(search.distance_kernel_us);
     }
@@ -426,13 +551,21 @@ pub fn run(
 }
 
 fn write_json(path: &std::path::Path, value: &serde_json::Value) -> Result<(), PipelineError> {
-    let text = serde_json::to_string_pretty(value)
-        .map_err(|e| PipelineError::new(PipelineStage::Results, super::ErrorKind::Internal, format!("serialize {}: {e}", path.display())))?;
+    let text = serde_json::to_string_pretty(value).map_err(|e| {
+        PipelineError::new(
+            PipelineStage::Results,
+            super::ErrorKind::Internal,
+            format!("serialize {}: {e}", path.display()),
+        )
+    })?;
     std::fs::write(path, text).map_err(|e| {
         PipelineError::new(
             PipelineStage::Results,
             super::ErrorKind::Io,
-            format!("write {}: {e} (disk full or permission denied?)", path.display()),
+            format!(
+                "write {}: {e} (disk full or permission denied?)",
+                path.display()
+            ),
         )
     })
 }

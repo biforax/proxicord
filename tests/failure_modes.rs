@@ -54,13 +54,18 @@ fn fixture(
     name: &str,
     seed: u64,
     floor: f64,
-) -> (std::path::PathBuf, IvfIndex, CalibrationReport, CalibrationHeader) {
+) -> (
+    std::path::PathBuf,
+    IvfIndex,
+    CalibrationReport,
+    CalibrationHeader,
+) {
     let index_path = dir.join(format!("{name}.index"));
     let d = 16;
     let n = 4000;
     let cfg = L2Config::from_shape(n, d);
-    let built = IvfIndex::build(&corpus(n, d, seed), d, &cfg, RerankPrecision::F32)
-        .expect("fixture build");
+    let built =
+        IvfIndex::build(&corpus(n, d, seed), d, &cfg, RerankPrecision::F32).expect("fixture build");
     std::fs::write(&index_path, built.to_bytes()).expect("write index");
     let spec = CalibrationSpec {
         floor,
@@ -489,7 +494,10 @@ fn health_check_reports_degraded_on_an_impossible_floor() {
     assert!(matches!(healthy, HealthStatus::Healthy { .. }), "{healthy}");
     // Degraded at an unreachable floor (the honest "I can no longer hold 1.0").
     let degraded = verified.health_check(0.9999999);
-    assert!(matches!(degraded, HealthStatus::Degraded { .. }), "{degraded}");
+    assert!(
+        matches!(degraded, HealthStatus::Degraded { .. }),
+        "{degraded}"
+    );
     assert!(degraded.to_string().contains("Degraded"));
 }
 

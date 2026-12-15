@@ -24,14 +24,22 @@ fn item_296_stats_accuracy() {
     for _ in 0..10 {
         e.search(&q, 5).expect("search");
     }
-    assert_eq!(read_counter(&e.metrics(), "queries_total"), 10, "queries_total must be exact");
+    assert_eq!(
+        read_counter(&e.metrics(), "queries_total"),
+        10,
+        "queries_total must be exact"
+    );
 
     // 100 shadow inserts -> shadow_len 100; merge -> n 1100.
     let extra = synthetic(100, dim, 10, 2961);
     e.add_vectors(&extra, dim).expect("shadow add");
     assert_eq!(e.shadow_len(), 100, "shadow_len must track pending adds");
     e.merge_shadow().expect("merge");
-    assert_eq!(e.index_info().map(|i| i.n), Some(1100), "rows must track merges");
+    assert_eq!(
+        e.index_info().map(|i| i.n),
+        Some(1100),
+        "rows must track merges"
+    );
     assert_eq!(e.shadow_len(), 0, "merge must flush the shadow");
 
     // 300 hard-purges -> vector_deletes exactly 300; deleted ids never

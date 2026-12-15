@@ -497,17 +497,14 @@ mod tests {
         let a_tags = a.0.lock().unwrap();
         let b_tags = b.0.lock().unwrap();
         assert_eq!(
-            a_tags.iter().filter(|t| *t == "metric:x" || *t == "metric:y").count(),
+            a_tags
+                .iter()
+                .filter(|t| *t == "metric:x" || *t == "metric:y")
+                .count(),
             2
         );
-        assert_eq!(
-            b_tags.iter().filter(|t| *t == "metric:x").count(),
-            1
-        );
-        assert_eq!(
-            b_tags.iter().filter(|t| *t == "metric:y").count(),
-            0
-        );
+        assert_eq!(b_tags.iter().filter(|t| *t == "metric:x").count(), 1);
+        assert_eq!(b_tags.iter().filter(|t| *t == "metric:y").count(), 0);
     }
 
     #[test]

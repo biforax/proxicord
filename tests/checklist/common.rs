@@ -126,7 +126,8 @@ pub fn completes_within<F: FnOnce() + Send + 'static>(body: F, secs: u64) -> boo
         body();
         let _ = tx.send(());
     });
-    rx.recv_timeout(std::time::Duration::from_secs(secs)).is_ok()
+    rx.recv_timeout(std::time::Duration::from_secs(secs))
+        .is_ok()
 }
 
 /// Build + calibrate + persist the load.rs calibration fixture (the known-good
@@ -260,9 +261,7 @@ pub fn build_lock() -> std::sync::MutexGuard<'static, ()> {
 const CANCEL_ERR: &str = "cancel";
 
 fn retry_cancel_sleep(attempt: u32) {
-    std::thread::sleep(std::time::Duration::from_millis(
-        250 * (attempt as u64 + 1),
-    ));
+    std::thread::sleep(std::time::Duration::from_millis(250 * (attempt as u64 + 1)));
 }
 
 /// `build_engine` acquired under the build window (auto-id engine, auto
@@ -288,10 +287,8 @@ pub fn build_engine_cpu_locked(n: usize, dim: usize, seed: u64) -> ProxicordEngi
     let data = synthetic(n, dim, (n / 8).max(2), seed);
     let cfg = small_config(n, dim);
     for attempt in 0..10u32 {
-        let mut e = ProxicordEngine::with_backend(
-            cfg.clone(),
-            proxicord::runtime::BackendKind::Cpu,
-        );
+        let mut e =
+            ProxicordEngine::with_backend(cfg.clone(), proxicord::runtime::BackendKind::Cpu);
         match e.build(data.clone(), dim) {
             Ok(_) => return e,
             Err(err) if err.contains(CANCEL_ERR) => retry_cancel_sleep(attempt),
@@ -359,11 +356,7 @@ fn collect_keys(v: &serde_json::Value, out: &mut Vec<String>) {
 pub fn assert_no_metadata_surface(item: u32) {
     assert_config_free_of(item, &["metadata", "hybrid", "attribute", "payload"]);
     let ops = retrieval_ops(item);
-    assert_eq!(
-        ops.len(),
-        8,
-        "item {item}: unexpected op surface {ops:?}"
-    );
+    assert_eq!(ops.len(), 8, "item {item}: unexpected op surface {ops:?}");
 }
 
 /// The honest N/A pin for persistence rows targeting surfaces proxicord does

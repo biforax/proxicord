@@ -27,7 +27,11 @@ fn item_254_bimodal_quantization_collapse() {
     }
     for _ in 0..n_out {
         for j in 0..dim {
-            vectors.push(if j < 2 { 1000.0 + lcg(&mut s) } else { 0.001 + lcg(&mut s) * 1e-4 });
+            vectors.push(if j < 2 {
+                1000.0 + lcg(&mut s)
+            } else {
+                0.001 + lcg(&mut s) * 1e-4
+            });
         }
     }
 
@@ -59,9 +63,15 @@ fn item_254_bimodal_quantization_collapse() {
             .search(&index, &q, 10, &bal, ExecutionPath::Balanced)
             .expect("bimodal balanced search");
         let truth = brute_f64(&vectors, dim, &q, 10);
-        recalls.push(recall_at(&hits, &truth.iter().map(|t| t.0).collect::<Vec<_>>()));
+        recalls.push(recall_at(
+            &hits,
+            &truth.iter().map(|t| t.0).collect::<Vec<_>>(),
+        ));
     }
     let min_r = recalls.iter().cloned().fold(1.0f64, f64::min);
     println!("item 254: partial-budget body recalls={recalls:?} (min {min_r})");
-    assert!(min_r >= 0.3, "body recall collapsed to {min_r} under bimodal outliers");
+    assert!(
+        min_r >= 0.3,
+        "body recall collapsed to {min_r} under bimodal outliers"
+    );
 }

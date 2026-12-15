@@ -23,11 +23,13 @@ fn item_248_sequential_drift_two_stage() {
     e.build(a, dim).expect("stage-1 build");
 
     // Stage 2: distant cluster B drifts in (centers +1000).
-    let centers_b: Vec<Vec<f32>> = (0..4).map(|c| {
-        let mut v = vec![c as f32 * 10.0; dim];
-        v[0] += 1000.0;
-        v
-    }).collect();
+    let centers_b: Vec<Vec<f32>> = (0..4)
+        .map(|c| {
+            let mut v = vec![c as f32 * 10.0; dim];
+            v[0] += 1000.0;
+            v
+        })
+        .collect();
     let b = clustered_around(&centers_b, n_b, 0.25, 2482);
     e.add_vectors(&b, dim).expect("stage-2 shadow add");
     e.merge_shadow().expect("stage-2 merge");
@@ -55,7 +57,14 @@ fn item_248_sequential_drift_two_stage() {
         v.extend(clustered_around(&centers_b, n_b, 0.25, 2482));
         v
     };
-    for &qi in &[0usize, n_a / 4, n_a / 2, n_a + 5, n_a + n_b / 2, n_a + n_b - 1] {
+    for &qi in &[
+        0usize,
+        n_a / 4,
+        n_a / 2,
+        n_a + 5,
+        n_a + n_b / 2,
+        n_a + n_b - 1,
+    ] {
         let q = merged[qi * dim..(qi + 1) * dim].to_vec();
         let hits = search_exact(&idx, &re, &budget, &q, 10);
         let truth = brute_f64(&merged, dim, &q, 10);

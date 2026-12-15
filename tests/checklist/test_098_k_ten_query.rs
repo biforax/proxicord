@@ -26,7 +26,10 @@ fn item_098_k10_recall1_and_wellformed() {
         assert_wellformed(&hits, 10, n);
         let truth = brute_f64(&vectors, d, &q, 10);
         let rec = recall_at(&hits, &truth.iter().map(|t| t.0).collect::<Vec<_>>());
-        assert_eq!(rec, 1.0, "top-10 must be exact under the exact budget (query {qi})");
+        assert_eq!(
+            rec, 1.0,
+            "top-10 must be exact under the exact budget (query {qi})"
+        );
         // Distance fidelity for the whole answer.
         for (id, dist) in &hits {
             let ref_d = l2sq_f64(row(&vectors, d, *id as usize), &q);

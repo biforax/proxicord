@@ -38,13 +38,19 @@ fn item_216_asan_absent_layout_verified() {
     // Byte-accounting laws: the engine's own totals are additive and real
     // (no phantom zero or overflowed accounting).
     let total = index.total_bytes();
-    assert!(total >= index.ann_index_bytes(), "total bytes below the ANN figure");
+    assert!(
+        total >= index.ann_index_bytes(),
+        "total bytes below the ANN figure"
+    );
     assert!(index.rerank_store_bytes() > 0, "rerank accounting empty");
     let breakdown: usize = index.memory_breakdown().iter().map(|(_, b)| b).sum();
     assert!(breakdown > 0, "memory breakdown empty");
     println!(
         "item 216: breakdown={} total={} ann={} rerank={}",
-        breakdown, total, index.ann_index_bytes(), index.rerank_store_bytes()
+        breakdown,
+        total,
+        index.ann_index_bytes(),
+        index.rerank_store_bytes()
     );
 
     // Raw-row round trip: row_f32 over the WHOLE store is bit-exact (the

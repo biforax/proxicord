@@ -54,15 +54,16 @@ fn inf_refusals_leave_the_index_uncorrupted() {
     let cfg = fast_cfg(n, d);
     let index = build(&vectors, d, &cfg);
     let routing = RoutingEngine::new(cfg.routing.clone());
-    let execution = ExecutionEngine::new(
-        RetrievalEngine::new(cfg.pipeline.clone()),
-        cfg.clone(),
-    );
+    let execution = ExecutionEngine::new(RetrievalEngine::new(cfg.pipeline.clone()), cfg.clone());
 
     // A burst of refused poisoned queries.
     for i in 0..8 {
         let mut q = vectors[(i * d)..(i * d + d)].to_vec();
-        q[i % d] = if i % 2 == 0 { f32::INFINITY } else { f32::NEG_INFINITY };
+        q[i % d] = if i % 2 == 0 {
+            f32::INFINITY
+        } else {
+            f32::NEG_INFINITY
+        };
         let err = execution
             .execute(&index, &routing, &Query::new(i as u64, q, 10), None)
             .expect_err("poisoned query must be refused");

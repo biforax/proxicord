@@ -33,11 +33,7 @@ use crate::engines::benchmark::{
 };
 use crate::engines::config::L2Config;
 
-pub fn run(
-    ctx: &PipelineCtx,
-    insp: &Inspection,
-    prep: &Prepared,
-) -> Result<Plan, PipelineError> {
+pub fn run(ctx: &PipelineCtx, insp: &Inspection, prep: &Prepared) -> Result<Plan, PipelineError> {
     let stage = PipelineStage::Planning;
     if ctx.cancelled() {
         return Err(PipelineError::new(stage, ErrorKind::Cancelled, "cancelled"));
@@ -82,9 +78,8 @@ pub fn run(
     } else {
         auto.estimated_resident_mb
     };
-    memory_preflight(auto.raw_f32_mb, est_resident, available_ram_mb).map_err(|msg| {
-        PipelineError::new(stage, ErrorKind::InsufficientMemory, msg)
-    })?;
+    memory_preflight(auto.raw_f32_mb, est_resident, available_ram_mb)
+        .map_err(|msg| PipelineError::new(stage, ErrorKind::InsufficientMemory, msg))?;
     if let Some(w) = auto.ram_warning(available_ram_mb) {
         ctx.warn(w);
     }
@@ -272,7 +267,12 @@ mod tests {
     use super::*;
     use crate::pipeline::benchmark::PipelineConfig;
 
-    fn shape_upstream(g: &TempDir, dataset: &str, n: usize, d: usize) -> (PipelineCtx, Inspection, Prepared) {
+    fn shape_upstream(
+        g: &TempDir,
+        dataset: &str,
+        n: usize,
+        d: usize,
+    ) -> (PipelineCtx, Inspection, Prepared) {
         let ds = g.dir.join(dataset);
         std::fs::create_dir_all(&ds).unwrap();
         let mut buf = Vec::new();
@@ -310,7 +310,10 @@ mod tests {
         let g = TempDir::new("px_stage05_cert");
         let (ctx, insp, prep) = shape_upstream(&g, "sift1m", 1000, 128);
         let plan = run(&ctx, &insp, &prep).unwrap();
-        assert_eq!(plan.recommended.source, crate::engines::benchmark::PointSource::Certified);
+        assert_eq!(
+            plan.recommended.source,
+            crate::engines::benchmark::PointSource::Certified
+        );
         assert_eq!(plan.executed.balanced_nprobe, 96);
         assert_eq!(plan.executed.balanced_rerank, 2000);
         assert_eq!(plan.executed.spill, 2);
@@ -327,10 +330,16 @@ mod tests {
         // 50k x 384 -> m48/s8 per the subdivisibility matrix.
         let (ctx, insp, prep) = shape_upstream(&g, "myset384", 50_000, 384);
         let plan = run(&ctx, &insp, &prep).unwrap();
-        assert_eq!(plan.recommended.source, crate::engines::benchmark::PointSource::AutoScaled);
+        assert_eq!(
+            plan.recommended.source,
+            crate::engines::benchmark::PointSource::AutoScaled
+        );
         assert_eq!(plan.executed.subdim, 8);
         assert_eq!(plan.executed.nlist, 447); // round(2*sqrt(50000))
-        assert!(plan.official.is_none(), "no official point for an unknown dataset");
+        assert!(
+            plan.official.is_none(),
+            "no official point for an unknown dataset"
+        );
     }
 
     #[test]
@@ -343,7 +352,10 @@ mod tests {
         std::env::remove_var("L2_BALANCED_NPROBE");
         let plan = plan.unwrap();
         assert_eq!(plan.executed.balanced_nprobe, 32);
-        assert_eq!(plan.recommended.balanced_nprobe, 96, "recommended unchanged");
+        assert_eq!(
+            plan.recommended.balanced_nprobe, 96,
+            "recommended unchanged"
+        );
         assert!(plan
             .override_note
             .as_deref()

@@ -58,10 +58,13 @@ fn item_232_cold_icache_correctness() {
         let r = engine.search(q, 10).expect("thrashed pass");
         let thrashed = t.elapsed().as_secs_f64() * 1000.0;
         max_delta = max_delta.max(thrashed);
-        let got: Vec<(u32, u32)> = r.hits.iter().map(|h| (h.id, h.distance.to_bits())).collect();
+        let got: Vec<(u32, u32)> = r
+            .hits
+            .iter()
+            .map(|h| (h.id, h.distance.to_bits()))
+            .collect();
         assert_eq!(
-            got,
-            baseline[i],
+            got, baseline[i],
             "query {i}: icache-thrashed answer diverged (bit-level)"
         );
         std::hint::spin_loop();

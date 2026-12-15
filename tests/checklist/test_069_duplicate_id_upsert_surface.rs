@@ -37,7 +37,10 @@ fn item_069_upsert_half_holds_and_reinsert_refuses_by_name() {
         );
     }
     let exact = e.exact_search(&a, 5).expect("exact after purge");
-    assert!(exact.hits.iter().all(|h| h.id != 42), "exact lane must honor the purge");
+    assert!(
+        exact.hits.iter().all(|h| h.id != 42),
+        "exact lane must honor the purge"
+    );
 
     // The re-insert leg: vector B under id 42 REFUSES by name.
     let mut b = vec![50.0f32; d];
@@ -54,6 +57,9 @@ fn item_069_upsert_half_holds_and_reinsert_refuses_by_name() {
     e.add_vectors(&b, d).expect("auto-id add");
     e.merge_shadow().expect("merge");
     let hits = e.search(&b, 10).expect("search for B");
-    assert_eq!(hits.hits[0].id, n as u32, "B's self-query must return its fresh id");
+    assert_eq!(
+        hits.hits[0].id, n as u32,
+        "B's self-query must return its fresh id"
+    );
     assert!(hits.hits.iter().all(|h| h.id != 42), "A's id stays gone");
 }

@@ -168,9 +168,12 @@ fn escalation_concurrency_field_defaults_to_unlimited_and_roundtrips() {
     )
     .expect("capped table must parse");
     assert_eq!(capped.max_concurrent(), 6);
-    assert_eq!(capped.escalation_wait_us(), 0, "absent wait_us = deny immediately");
-    let back: PolicyTable =
-        serde_json::from_str(&serde_json::to_string(&capped).unwrap()).unwrap();
+    assert_eq!(
+        capped.escalation_wait_us(),
+        0,
+        "absent wait_us = deny immediately"
+    );
+    let back: PolicyTable = serde_json::from_str(&serde_json::to_string(&capped).unwrap()).unwrap();
     assert_eq!(capped, back);
     // Without an escalation block at all: unlimited.
     let no_block: PolicyTable = serde_json::from_str(

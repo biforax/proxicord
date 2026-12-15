@@ -11,8 +11,8 @@
 //! all land; (d) save counts complete.
 
 use crate::cx689::*;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 #[test]
 fn item_159_save_during_writes_and_loads() {
@@ -32,7 +32,8 @@ fn item_159_save_during_writes_and_loads() {
         s.spawn(move || {
             for b in 0..10 {
                 let off = b * 8 * dim;
-                e.add_vectors(&adds[off..off + 8 * dim], dim).expect("writer add");
+                e.add_vectors(&adds[off..off + 8 * dim], dim)
+                    .expect("writer add");
                 e.merge_shadow().expect("writer merge");
             }
         });
@@ -64,8 +65,7 @@ fn item_159_save_during_writes_and_loads() {
                         Ok(_) => break,
                         Err(err)
                             if attempt < 19
-                                && (err.contains("os error")
-                                    || err.contains("storage io")) =>
+                                && (err.contains("os error") || err.contains("storage io")) =>
                         {
                             continue; // artifact not published yet — keep waiting
                         }
@@ -79,7 +79,8 @@ fn item_159_save_during_writes_and_loads() {
                         // Point-in-time consistency: n must be a legal
                         // snapshot value — n0 or n0 + a merged multiple of 8.
                         assert!(
-                            info.n == n || (info.n > n && (info.n - n) % 8 == 0 && info.n <= n + 80),
+                            info.n == n
+                                || (info.n > n && (info.n - n) % 8 == 0 && info.n <= n + 80),
                             "loaded snapshot n={} is not a legal point-in-time value",
                             info.n
                         );
@@ -94,8 +95,16 @@ fn item_159_save_during_writes_and_loads() {
         });
     });
 
-    assert_eq!(loads_total.load(Ordering::Relaxed), 5, "all loads attempted");
-    assert_eq!(loads_ok.load(Ordering::Relaxed), 5, "all loads clean + consistent");
+    assert_eq!(
+        loads_total.load(Ordering::Relaxed),
+        5,
+        "all loads attempted"
+    );
+    assert_eq!(
+        loads_ok.load(Ordering::Relaxed),
+        5,
+        "all loads clean + consistent"
+    );
     engine.merge_shadow().expect("final merge");
     assert_eq!(engine.index_info().unwrap().n, n + 80);
 }
