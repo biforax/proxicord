@@ -12,8 +12,10 @@
 name: Build macOS dylib
 
 on:
-  push:
-    branches: [main]
+  # Temporarily disabled push trigger due to GitHub-hosted macOS runner capacity
+  # shortages (jobs never get acquired). Re-enable when capacity recovers:
+  # push:
+  #   branches: [main]
   workflow_dispatch:
 
 jobs:
