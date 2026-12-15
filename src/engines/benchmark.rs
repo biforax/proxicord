@@ -2948,20 +2948,36 @@ mod tests {
         // fresh clone or a CI runner does not have them. Skip-honest there
         // (disclosed on stdout); the gate re-arms the moment the local tree
         // carries the rebuilt certified indexes again.
-        if !std::path::Path::new("artifacts").is_dir() {
-            eprintln!(
-                "skipped: no local artifacts/ tree (fresh clone or CI) — \
-                 the certified artifact pin only runs on a bench-equipped host"
-            );
-            return;
-        }
+        // Each certified artifact is checked independently. A missing file
+        // is a loud failure ONLY when its source dataset is staged locally
+        // (datasets/<name> with a base fvecs) — i.e. the artifact could and
+        // must have been bootstrapped on this host. When the dataset is not
+        // staged (fresh clone, CI, docs-only checkout) the artifact cannot
+        // exist and its absence is disclosed, not failed.
         for name in ["deep1m", "sift1m"] {
             let cal = calibrated_defaults(name).expect("certified board");
             let cand = calibrated_index_candidates(name, cal.spill, cal.residual);
             let head = &cand[0];
+            let (base_rel, _, _) = dataset_files(name);
+            let dataset_dir = resolve_dataset_dir("datasets", name);
+            let dataset_staged = dataset_dir.join(&base_rel).is_file();
+            if std::path::Path::new(head).is_file() {
+                let bytes = std::fs::metadata(head).map(|m| m.len()).unwrap_or(0);
+                assert!(bytes > 0, "certified artifact {head} exists but is empty");
+                continue;
+            }
             assert!(
-                std::path::Path::new(head).is_file(),
-                "certified artifact {head} missing (the default-env board cannot reproduce)"
+                !dataset_staged,
+                "certified artifact {head} missing but dataset {name} is staged \
+                 at {} — bootstrap it (scripts/bootstrap_certified_artifacts.ps1); \
+                 the default-env board cannot reproduce without it",
+                dataset_dir.display()
+            );
+            eprintln!(
+                "skipped {name}: certified artifact {head} absent and dataset \
+                 {name} is not staged under {} (fresh clone or CI) — the \
+                 certified artifact pin only runs on a bench-equipped host",
+                dataset_dir.display()
             );
         }
     }

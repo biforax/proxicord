@@ -426,6 +426,7 @@ mod tests {
 
     #[test]
     fn measures_a_pass_and_counts_failures_honestly() {
+        let _env = super::super::test_support::temp_env_lock();
         let g = TempDir::new("px_stage07");
         let ds = g.dir.join("tiny");
         std::fs::create_dir_all(&ds).unwrap();
@@ -478,6 +479,7 @@ mod tests {
     /// rows (never the last pass's) — stage10 emits them verbatim.
     #[test]
     fn burst_searcheval_cells_are_the_median_row_cells() {
+        let _env = super::super::test_support::temp_env_lock();
         let g = TempDir::new("px_stage07_burst");
         let ds = g.dir.join("tiny");
         std::fs::create_dir_all(&ds).unwrap();

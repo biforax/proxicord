@@ -492,8 +492,22 @@ mod tests {
             unit: Unit::Count,
             kind: MetricKind::Measured,
         });
-        assert_eq!(a.0.lock().unwrap().len(), 2);
-        assert_eq!(b.0.lock().unwrap().len(), 1);
+        // Count only the events this test emitted (other tests in the same
+        // binary may legitimately emit into a globally subscribed sink).
+        let a_tags = a.0.lock().unwrap();
+        let b_tags = b.0.lock().unwrap();
+        assert_eq!(
+            a_tags.iter().filter(|t| *t == "metric:x" || *t == "metric:y").count(),
+            2
+        );
+        assert_eq!(
+            b_tags.iter().filter(|t| *t == "metric:x").count(),
+            1
+        );
+        assert_eq!(
+            b_tags.iter().filter(|t| *t == "metric:y").count(),
+            0
+        );
     }
 
     #[test]
